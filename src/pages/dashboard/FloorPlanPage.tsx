@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Printer, Trash2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import TableSeat, { TableStatusLegend } from "../../components/pos/TableSeat";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../lib/supabase";
 import type { FloorPlan, FloorTable, RestaurantOrderingSettings } from "../../lib/types";
@@ -83,7 +84,7 @@ export default function FloorPlanPage() {
     );
   }
 
-  async function addTable() {
+  async function addTable(shape: "rect" | "circle" = "rect") {
     if (!restaurant || !plan) return;
     const n = tables.length + 1;
     const { data, error } = await supabase
@@ -91,12 +92,15 @@ export default function FloorPlanPage() {
       .insert({
         restaurant_id: restaurant.id,
         floor_plan_id: plan.id,
-        label: String(n),
-        x: 40 + (n % 6) * 120,
-        y: 40 + Math.floor(n / 6) * 100,
-        w: 100,
-        h: 80,
+        label: `T-${n}`,
+        shape,
+        seat_count: shape === "circle" ? 6 : 4,
+        x: 60 + (n % 6) * 140,
+        y: 60 + Math.floor(n / 6) * 120,
+        w: 110,
+        h: 100,
         sort_order: n,
+        zone: "",
       })
       .select("*")
       .single();
@@ -120,12 +124,12 @@ export default function FloorPlanPage() {
     if (selectedId === table.id) setSelectedId(null);
   }
 
-  function onPointerDown(e: React.PointerEvent, table: FloorTable) {
+  function onPointerDown(e: React.PointerEvent, table: FloorTable, el: HTMLElement) {
     e.preventDefault();
     setSelectedId(table.id);
-    const svg = (e.target as Element).closest("svg");
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
+    const board = el.closest("[data-floor-board]") as HTMLElement | null;
+    if (!board) return;
+    const rect = board.getBoundingClientRect();
     const scaleX = (plan?.canvas.width ?? 1200) / rect.width;
     const scaleY = (plan?.canvas.height ?? 800) / rect.height;
     setDragging({
@@ -133,26 +137,24 @@ export default function FloorPlanPage() {
       ox: (e.clientX - rect.left) * scaleX - Number(table.x),
       oy: (e.clientY - rect.top) * scaleY - Number(table.y),
     });
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    el.setPointerCapture(e.pointerId);
   }
 
   function onPointerMove(e: React.PointerEvent) {
     if (!dragging || !plan) return;
-    const svg = e.currentTarget as SVGSVGElement;
-    const rect = svg.getBoundingClientRect();
+    const board = e.currentTarget as HTMLElement;
+    const rect = board.getBoundingClientRect();
     const scaleX = plan.canvas.width / rect.width;
     const scaleY = plan.canvas.height / rect.height;
     const x = Math.max(
       0,
-      Math.min(plan.canvas.width - 40, (e.clientX - rect.left) * scaleX - dragging.ox)
+      Math.min(plan.canvas.width - 80, (e.clientX - rect.left) * scaleX - dragging.ox)
     );
     const y = Math.max(
       0,
-      Math.min(plan.canvas.height - 40, (e.clientY - rect.top) * scaleY - dragging.oy)
+      Math.min(plan.canvas.height - 80, (e.clientY - rect.top) * scaleY - dragging.oy)
     );
-    setTables((list) =>
-      list.map((t) => (t.id === dragging.id ? { ...t, x, y } : t))
-    );
+    setTables((list) => list.map((t) => (t.id === dragging.id ? { ...t, x, y } : t)));
   }
 
   async function onPointerUp() {
@@ -160,10 +162,7 @@ export default function FloorPlanPage() {
     const table = tables.find((t) => t.id === dragging.id);
     setDragging(null);
     if (table) {
-      await supabase
-        .from("floor_tables")
-        .update({ x: table.x, y: table.y })
-        .eq("id", table.id);
+      await supabase.from("floor_tables").update({ x: table.x, y: table.y }).eq("id", table.id);
     }
   }
 
@@ -179,7 +178,7 @@ export default function FloorPlanPage() {
         <div>
           <h1 className="text-2xl font-semibold">Floor plan</h1>
           <p className="mt-1 text-sm text-smoke">
-            Design tables for per-table QR, or switch to one restaurant code.
+            Drag tables like a seating map. POS uses this layout live.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -195,6 +194,9 @@ export default function FloorPlanPage() {
           >
             Tables mode
           </button>
+          <Link to="/app/pos" className="btn-secondary">
+            Open POS floor
+          </Link>
           <Link to="/app/print-qr/table-tents" className="btn-ghost">
             <Printer size={14} /> Print table QRs
           </Link>
@@ -207,79 +209,71 @@ export default function FloorPlanPage() {
         </div>
       )}
 
+      <div className="mt-4">
+        <TableStatusLegend />
+      </div>
+
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
-        <div className="overflow-auto rounded-2xl border border-mist bg-[#f7f5f2] p-3">
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="h-auto w-full touch-none"
-            onPointerMove={onPointerMove}
-            onPointerUp={() => void onPointerUp()}
-            onPointerLeave={() => void onPointerUp()}
-          >
-            <rect x={0} y={0} width={width} height={height} fill="#f7f5f2" />
-            {tables.map((table) => {
-              const selectedStyle = table.id === selectedId;
-              const fill =
-                table.status === "occupied"
-                  ? "#FF6B2C33"
-                  : table.status === "dirty"
-                    ? "#F5A52433"
-                    : "#ffffff";
-              const stroke = selectedStyle ? "#FF6B2C" : "#C9CDD3";
-              return (
-                <g
-                  key={table.id}
-                  onPointerDown={(e) => onPointerDown(e, table)}
-                  style={{ cursor: "grab" }}
-                >
-                  {table.shape === "circle" ? (
-                    <ellipse
-                      cx={Number(table.x) + Number(table.w) / 2}
-                      cy={Number(table.y) + Number(table.h) / 2}
-                      rx={Number(table.w) / 2}
-                      ry={Number(table.h) / 2}
-                      fill={fill}
-                      stroke={stroke}
-                      strokeWidth={selectedStyle ? 3 : 2}
-                    />
-                  ) : (
-                    <rect
-                      x={Number(table.x)}
-                      y={Number(table.y)}
-                      width={Number(table.w)}
-                      height={Number(table.h)}
-                      rx={12}
-                      fill={fill}
-                      stroke={stroke}
-                      strokeWidth={selectedStyle ? 3 : 2}
-                    />
-                  )}
-                  <text
-                    x={Number(table.x) + Number(table.w) / 2}
-                    y={Number(table.y) + Number(table.h) / 2}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize={18}
-                    fontWeight={600}
-                    fill="#1A1C1E"
-                  >
-                    {table.label}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+        <div
+          data-floor-board
+          className="relative overflow-hidden rounded-3xl border border-mist bg-[#EAF2FB] touch-none"
+          style={{ aspectRatio: `${width} / ${height}` }}
+          onPointerMove={onPointerMove}
+          onPointerUp={() => void onPointerUp()}
+          onPointerLeave={() => void onPointerUp()}
+        >
+          {tables.map((table) => (
+            <div
+              key={table.id}
+              className="absolute cursor-grab active:cursor-grabbing"
+              style={{
+                left: `${(Number(table.x) / width) * 100}%`,
+                top: `${(Number(table.y) / height) * 100}%`,
+              }}
+              onPointerDown={(e) => onPointerDown(e, table, e.currentTarget)}
+            >
+              <TableSeat
+                table={table}
+                status={
+                  table.status === "occupied"
+                    ? "occupied"
+                    : table.status === "dirty"
+                      ? "dirty"
+                      : "open"
+                }
+                selected={table.id === selectedId}
+                editing
+                onClick={() => setSelectedId(table.id)}
+                onDelete={() => void removeTable(table)}
+              />
+              {table.zone && (
+                <p className="text-center text-[9px] font-medium uppercase tracking-wide text-smoke">
+                  {table.zone}
+                </p>
+              )}
+            </div>
+          ))}
+          {tables.length === 0 && (
+            <div className="absolute inset-0 flex items-center justify-center text-sm text-smoke">
+              Add tables to start designing your room
+            </div>
+          )}
         </div>
 
         <aside className="space-y-4">
-          <button className="btn-primary w-full" onClick={() => void addTable()}>
-            <Plus size={16} /> Add table
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button className="btn-primary" onClick={() => void addTable("rect")}>
+              <Plus size={16} /> Table
+            </button>
+            <button className="btn-secondary" onClick={() => void addTable("circle")}>
+              <Plus size={16} /> Round
+            </button>
+          </div>
 
           {selected ? (
             <div className="card space-y-3 p-4">
               <div className="flex items-center justify-between">
-                <h2 className="font-semibold">Table {selected.label}</h2>
+                <h2 className="font-semibold">{selected.label}</h2>
                 <button
                   className="btn-ghost text-alert"
                   onClick={() => void removeTable(selected)}
@@ -293,6 +287,15 @@ export default function FloorPlanPage() {
                   className="input mt-1"
                   value={selected.label}
                   onChange={(e) => void saveTable(selected, { label: e.target.value })}
+                />
+              </label>
+              <label className="block text-xs font-medium text-smoke">
+                Zone (e.g. Main Dining)
+                <input
+                  className="input mt-1"
+                  value={selected.zone ?? ""}
+                  onChange={(e) => void saveTable(selected, { zone: e.target.value })}
+                  placeholder="Main Dining Area"
                 />
               </label>
               <label className="block text-xs font-medium text-smoke">
@@ -335,15 +338,14 @@ export default function FloorPlanPage() {
               </div>
             </div>
           ) : (
-            <p className="text-sm text-smoke">Select a table to edit or print its QR.</p>
+            <p className="text-sm text-smoke">Select a table to edit label, zone, seats, or QR.</p>
           )}
 
           <div className="card p-4 text-sm text-smoke">
-            <p className="font-medium text-ink">Mode</p>
+            <p className="font-medium text-ink">Tip</p>
             <p className="mt-1">
-              {settings?.mode === "tables"
-                ? "Guests must scan a table QR (or staff assigns a table in POS)."
-                : "One restaurant QR on /r/… — guests can optionally enter a table name."}
+              Drag tables on the blue canvas. Open <strong>POS</strong> to see live occupied /
+              ready / paid colors on the same layout.
             </p>
           </div>
         </aside>

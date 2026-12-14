@@ -501,6 +501,7 @@ export interface FloorTable {
   seat_count: number;
   status: FloorTableStatus;
   shape: "rect" | "circle";
+  zone: string;
   x: number;
   y: number;
   w: number;
@@ -516,6 +517,7 @@ export interface Order {
   source: OrderSource;
   table_id: string | null;
   guest_label: string | null;
+  guest_count?: number;
   status: OrderStatus;
   payment_status: PaymentStatus;
   subtotal: number;
