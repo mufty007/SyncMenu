@@ -73,12 +73,15 @@ body {
     transform: scale(0.98);
   }
 
-  /* Award-tier marketing CTAs */
+  /* Award-tier marketing CTAs — no @apply group (Tailwind v4 rejects it) */
   .btn-cta {
-    @apply group inline-flex items-center gap-3 rounded-full bg-brand py-2.5 pl-6 pr-2 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(255,107,44,0.28)] transition-[background-color,transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ember hover:shadow-[0_14px_36px_rgba(228,80,26,0.32)] active:scale-[0.98];
+    @apply inline-flex items-center gap-3 rounded-full bg-brand py-2.5 pl-6 pr-2 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(255,107,44,0.28)] transition-[background-color,transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ember hover:shadow-[0_14px_36px_rgba(228,80,26,0.32)] active:scale-[0.98];
   }
   .btn-cta-icon {
-    @apply flex size-8 items-center justify-center rounded-full bg-white/20 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:scale-105;
+    @apply flex size-8 items-center justify-center rounded-full bg-white/20 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)];
+  }
+  .btn-cta:hover .btn-cta-icon {
+    transform: translateX(2px) scale(1.05);
   }
   .btn-cta-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/10 bg-white/70 px-6 py-3 text-sm font-semibold text-ink backdrop-blur-sm transition-[background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-ink/20 hover:bg-white active:scale-[0.98];
