@@ -13,8 +13,10 @@
   --color-amber: #ffb020;
 
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  /* Marketing display; menu board templates may still use their own faces. */
-  --font-display: "Space Grotesk", "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Montserrat", "Poppins", ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-soft: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html {
@@ -26,14 +28,15 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-ember disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-medium text-white transition-[background-color,transform] duration-200 hover:bg-ember disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-mist bg-white px-5 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:border-smoke/40 hover:bg-cloud disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-mist bg-white px-5 py-2.5 text-sm font-medium text-ink transition-[background-color,border-color,transform] duration-200 hover:border-smoke/40 hover:bg-cloud disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-smoke transition-colors duration-200 hover:bg-mist/60 hover:text-ink disabled:pointer-events-none disabled:opacity-50;
@@ -57,18 +60,55 @@ body {
     font-family: var(--font-display);
   }
   .marketing-shell {
-    @apply min-h-[100dvh] bg-white text-ink;
+    @apply relative min-h-[100dvh] bg-[#FAFBFC] text-ink;
   }
   .auth-shell {
     @apply flex min-h-[100dvh] items-center justify-center bg-cloud p-6;
   }
   .feature-row {
-    @apply grid gap-3 border-t border-mist py-7 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] sm:gap-8;
+    @apply grid gap-3 border-t border-mist/80 py-8 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.5fr)] sm:gap-10 sm:py-9;
   }
   .btn-primary:active,
   .btn-secondary:active {
     transform: scale(0.98);
   }
+
+  /* Award-tier marketing CTAs */
+  .btn-cta {
+    @apply group inline-flex items-center gap-3 rounded-full bg-brand py-2.5 pl-6 pr-2 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(255,107,44,0.28)] transition-[background-color,transform,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ember hover:shadow-[0_14px_36px_rgba(228,80,26,0.32)] active:scale-[0.98];
+  }
+  .btn-cta-icon {
+    @apply flex size-8 items-center justify-center rounded-full bg-white/20 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:scale-105;
+  }
+  .btn-cta-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/10 bg-white/70 px-6 py-3 text-sm font-semibold text-ink backdrop-blur-sm transition-[background-color,border-color,transform] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-ink/20 hover:bg-white active:scale-[0.98];
+  }
+
+  .bezel {
+    @apply rounded-[1.75rem] border border-ink/[0.06] bg-ink/[0.035] p-1.5 shadow-[0_20px_60px_rgba(31,41,51,0.08)];
+  }
+  .bezel-inner {
+    @apply overflow-hidden rounded-[calc(1.75rem-0.375rem)] bg-white shadow-[inset_0_1px_0_rgba(255,255,255,0.65)];
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-ink/8 bg-white/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-smoke;
+  }
+
+  .section-pad {
+    @apply py-24 sm:py-32;
+  }
+}
+
+/* Fixed grain — pointer-events none, GPU safe */
+.grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Player slide transitions */
@@ -100,36 +140,58 @@ body {
 /* Scroll-reveal animations (marketing pages) */
 .reveal {
   opacity: 0;
-  transform: translateY(26px);
+  transform: translateY(36px);
+  filter: blur(6px);
   transition:
-    opacity 650ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
+    opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform, filter;
 }
 .reveal-visible {
   opacity: 1;
   transform: none;
+  filter: blur(0);
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;
     transform: none;
+    filter: none;
     transition: none;
   }
   html {
     scroll-behavior: auto;
+  }
+  .marquee-track {
+    animation: none !important;
   }
 }
 
 /* Gentle card lift */
 .lift {
   transition:
-    transform 200ms ease-out,
-    box-shadow 200ms ease-out;
+    transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    box-shadow 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 .lift:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 32px rgba(31, 41, 51, 0.1);
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgba(31, 41, 51, 0.1);
+}
+
+/* Kinetic marquee */
+@keyframes marquee-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-x 32s linear infinite;
 }
 
 /* Print kit (QR posters, tents, stickers) */
@@ -146,6 +208,9 @@ body {
   }
   .print-sheet {
     box-shadow: none !important;
+  }
+  .grain::before {
+    display: none !important;
   }
 }
 
@@ -189,12 +254,12 @@ body {
 /* Signature sync pulse */
 @keyframes sync-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(255, 107, 44, 0.55);
+    box-shadow: 0 0 0 0 rgba(255, 107, 44, 0.45);
   }
   100% {
-    box-shadow: 0 0 0 18px rgba(255, 107, 44, 0);
+    box-shadow: 0 0 0 22px rgba(255, 107, 44, 0);
   }
 }
 .sync-pulse {
-  animation: sync-pulse 700ms ease-out;
+  animation: sync-pulse 750ms cubic-bezier(0.16, 1, 0.3, 1);
 }

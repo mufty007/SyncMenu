@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  ArrowUpRight,
   Check,
   CheckCircle2,
   CookingPot,
@@ -25,6 +26,17 @@ import type { TemplateId } from "../lib/types";
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
 
+const MARQUEE = [
+  "Live menu boards",
+  "Instant sync",
+  "Clover + delivery",
+  "QR ordering",
+  "Staff POS",
+  "Kitchen tickets",
+  "Offline resilient",
+  "Any TV browser",
+];
+
 const OLD_WAY = [
   "Redesign the menu file every time a price changes",
   "Update Clover inventory separately from your TVs",
@@ -40,22 +52,10 @@ const NEW_WAY = [
 ];
 
 const CLOVER_FLOW = [
-  {
-    label: "You edit once",
-    detail: "Prices, items, sold-outs — all in SyncMenu",
-  },
-  {
-    label: "TVs update live",
-    detail: "Every menu board in your shop, instantly",
-  },
-  {
-    label: "Clover gets the push",
-    detail: "Your POS menu stays matched",
-  },
-  {
-    label: "Delivery apps follow",
-    detail: "Uber Eats, DoorDash & Grubhub when linked in Clover",
-  },
+  { label: "You edit once", detail: "Prices, items, sold-outs — all in SyncMenu" },
+  { label: "TVs update live", detail: "Every menu board in your shop, instantly" },
+  { label: "Clover gets the push", detail: "Your POS menu stays matched" },
+  { label: "Delivery apps follow", detail: "Uber Eats, DoorDash & Grubhub when linked in Clover" },
 ];
 
 const DELIVERY_APPS = [
@@ -146,26 +146,30 @@ const STEPS = [
   {
     n: "01",
     title: "Build your menu",
-    body: "Add sections and items, pick a template — or design your own. Photos, featured items, the lot.",
+    body: "Add sections and items, pick a template — or design your own.",
+    span: "md:col-span-7 md:row-span-2",
     tone: "bg-brand text-white",
   },
   {
     n: "02",
     title: "Pair your TV",
-    body: "Open one link on the TV browser and scan the QR with your phone. Takes about a minute.",
+    body: "Open one link on the TV and scan the QR. About a minute.",
+    span: "md:col-span-5",
     tone: "bg-ink text-white",
   },
   {
     n: "03",
     title: "Connect Clover",
-    body: "Optional. Link your account and pick your delivery menu. Push once — POS and apps follow.",
-    tone: "bg-cloud text-ink border border-mist",
+    body: "Optional. Push once — POS and delivery apps follow.",
+    span: "md:col-span-5",
+    tone: "bg-white text-ink border border-mist",
   },
   {
     n: "04",
     title: "Stay in sync",
-    body: "Every edit goes live on screens, Clover, and delivery. Sold out? Price change? Two taps.",
-    tone: "bg-white text-ink border border-mist",
+    body: "Sold out? Price change? Two taps. Everywhere updates.",
+    span: "md:col-span-7",
+    tone: "bg-cloud text-ink border border-mist/80",
   },
 ];
 
@@ -277,6 +281,26 @@ function demoSections(wingsPrice: number) {
   ];
 }
 
+function TvBezel({
+  children,
+  pulse = false,
+  className = "",
+}: {
+  children: ReactNode;
+  pulse?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`bezel ${className}`}>
+      <div
+        className={`bezel-inner border-[7px] border-ink bg-ink ${pulse ? "sync-pulse" : ""}`}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function SpotlightVisual({
   kind,
   demoData,
@@ -294,11 +318,7 @@ function SpotlightVisual({
 }) {
   if (kind === "board" || kind === "sync") {
     return (
-      <div
-        className={`overflow-hidden rounded-2xl border-[6px] border-ink bg-ink shadow-[0_24px_60px_rgba(31,41,51,0.18)] ${
-          pulse && kind === "sync" ? "sync-pulse" : ""
-        }`}
-      >
+      <TvBezel pulse={pulse && kind === "sync"}>
         <ScaledFrame designWidth={1920} designHeight={1080}>
           <MenuBoard
             data={demoData}
@@ -307,18 +327,18 @@ function SpotlightVisual({
             orientation="landscape"
           />
         </ScaledFrame>
-      </div>
+      </TvBezel>
     );
   }
 
   if (kind === "clover") {
     return (
-      <div className="rounded-2xl border border-mist bg-cloud p-6 sm:p-8">
-        <div className="space-y-3">
+      <div className="bezel">
+        <div className="bezel-inner space-y-3 bg-cloud p-5 sm:p-7">
           {CLOVER_FLOW.map((step, i) => (
             <div
               key={step.label}
-              className="flex items-start gap-3 rounded-xl border border-mist/80 bg-white px-4 py-3"
+              className="flex items-start gap-3 rounded-2xl border border-mist/70 bg-white px-4 py-3.5"
             >
               <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
                 {i + 1}
@@ -329,17 +349,17 @@ function SpotlightVisual({
               </div>
             </div>
           ))}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-2">
-          {DELIVERY_APPS.map((app) => (
-            <span
-              key={app.name}
-              className="inline-flex items-center gap-2 rounded-full border border-mist bg-white px-3 py-1.5 text-xs font-medium"
-            >
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: app.color }} />
-              {app.name}
-            </span>
-          ))}
+          <div className="flex flex-wrap gap-2 pt-1">
+            {DELIVERY_APPS.map((app) => (
+              <span
+                key={app.name}
+                className="inline-flex items-center gap-2 rounded-full border border-mist bg-white px-3 py-1.5 text-xs font-medium"
+              >
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: app.color }} />
+                {app.name}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -353,12 +373,14 @@ function SpotlightVisual({
         { icon: CookingPot, title: "Kitchen board", body: "Tickets that clear as you go" },
         { icon: ListVideo, title: "Print station", body: "Thermal tickets from the queue" },
       ].map(({ icon: Icon, title, body }) => (
-        <div key={title} className="rounded-2xl border border-mist bg-white p-5">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
-            <Icon size={20} strokeWidth={1.75} />
+        <div key={title} className="bezel">
+          <div className="bezel-inner p-5">
+            <div className="flex size-10 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+              <Icon size={20} strokeWidth={1.5} />
+            </div>
+            <p className="mt-3 text-sm font-semibold">{title}</p>
+            <p className="mt-1 text-sm text-smoke">{body}</p>
           </div>
-          <p className="mt-3 text-sm font-semibold">{title}</p>
-          <p className="mt-1 text-sm text-smoke">{body}</p>
         </div>
       ))}
     </div>
@@ -389,42 +411,56 @@ export default function Landing() {
   };
 
   return (
-    <div className="marketing-shell">
+    <div className="marketing-shell grain">
       <SiteHeader />
 
-      {/* Hero — brand-first, left-weighted, product as anchor */}
-      <section className="relative overflow-hidden border-b border-mist bg-[radial-gradient(1200px_600px_at_80%_-10%,rgba(255,107,44,0.12),transparent_55%),linear-gradient(180deg,#fff_0%,#F5F7FA_100%)]">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:pb-24">
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 -top-32 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(255,107,44,0.18),transparent_68%)]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-20 top-40 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(31,41,51,0.05),transparent_70%)]"
+        />
+
+        <div className="mx-auto grid max-w-6xl items-end gap-14 px-4 pb-20 pt-10 sm:px-6 sm:pb-28 sm:pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
           <Reveal>
-            <p className="font-display text-sm font-semibold tracking-tight text-brand">SyncMenu</p>
-            <h1 className="font-display mt-4 max-w-xl text-4xl font-bold leading-[1.05] tracking-tight text-ink sm:text-5xl md:text-6xl">
-              Your menu.{" "}
-              <span className="text-brand">Every screen.</span> Always in sync.
+            <span className="eyebrow">
+              <span className="h-1.5 w-1.5 rounded-full bg-live" />
+              Menus that keep up with you
+            </span>
+            <h1 className="font-display mt-6 max-w-[11ch] text-[2.75rem] font-extrabold leading-[0.98] tracking-[-0.04em] text-ink sm:text-6xl md:text-[4.25rem]">
+              Your menu.
+              <br />
+              <span className="text-brand">Every screen.</span>
+              <br />
+              Always in sync.
             </h1>
-            <p className="mt-5 max-w-[38ch] text-base leading-relaxed text-smoke sm:text-lg">
+            <p className="mt-6 max-w-[36ch] text-base font-light leading-relaxed text-smoke sm:text-lg">
               Digital menu boards, Clover delivery sync, QR ordering, and staff
               POS — edit once from your phone and everything stays matched.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/signup" className="btn-primary px-7 py-3 text-base">
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link to="/signup" className="btn-cta">
                 Start free trial
+                <span className="btn-cta-icon">
+                  <ArrowUpRight size={14} strokeWidth={2} />
+                </span>
               </Link>
-              <button type="button" onClick={changePrice} className="btn-secondary px-7 py-3 text-base">
+              <button type="button" onClick={changePrice} className="btn-cta-ghost">
                 See it live
               </button>
             </div>
-            <p className="mt-3 text-xs text-smoke">
-              14 days free · No credit card to try it · Live in 15 minutes
+            <p className="mt-4 text-xs font-medium tracking-wide text-smoke/80">
+              14 days free · No credit card · Live in 15 minutes
             </p>
           </Reveal>
 
-          <Reveal delay={100}>
-            <div className="relative">
-              <div
-                className={`overflow-hidden rounded-[1.35rem] border-[8px] border-ink bg-ink shadow-[0_28px_70px_rgba(31,41,51,0.22)] transition-shadow ${
-                  pulse ? "sync-pulse" : ""
-                }`}
-              >
+          <Reveal delay={120}>
+            <div className="relative lg:mb-2">
+              <TvBezel pulse={pulse} className="relative z-10">
                 <ScaledFrame designWidth={1920} designHeight={1080}>
                   <MenuBoard
                     data={demoData}
@@ -433,60 +469,79 @@ export default function Landing() {
                     orientation="landscape"
                   />
                 </ScaledFrame>
-              </div>
+              </TvBezel>
               <button
                 type="button"
                 onClick={changePrice}
-                className="btn-primary absolute -bottom-5 left-4 w-max shadow-lg sm:left-1/2 sm:-translate-x-1/2"
+                className="btn-cta absolute -bottom-5 left-4 z-20 text-xs shadow-[0_16px_40px_rgba(255,107,44,0.35)] sm:left-1/2 sm:-translate-x-1/2"
               >
-                <Zap size={16} strokeWidth={1.75} />
-                Change the wings price — watch it sync
+                <Zap size={14} strokeWidth={2} />
+                Change the wings price
+                <span className="btn-cta-icon">
+                  <ArrowRight size={13} strokeWidth={2} />
+                </span>
               </button>
             </div>
           </Reveal>
         </div>
       </section>
 
-      {/* Clover chain */}
-      <section id="clover" className="scroll-mt-20 border-b border-mist bg-white py-20 sm:py-24">
+      {/* Kinetic marquee */}
+      <div className="overflow-hidden border-y border-mist/70 bg-white py-4">
+        <div className="marquee-track gap-10 px-4">
+          {[...MARQUEE, ...MARQUEE].map((item, i) => (
+            <span
+              key={`${item}-${i}`}
+              className="inline-flex items-center gap-10 whitespace-nowrap font-display text-sm font-semibold tracking-tight text-ink/70"
+            >
+              {item}
+              <span className="inline-block size-1.5 rounded-full bg-brand" aria-hidden />
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Clover */}
+      <section id="clover" className="section-pad scroll-mt-24 bg-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
-                Clover integration
-              </p>
-              <h2 className="font-display mt-3 text-3xl font-bold tracking-tight md:text-4xl">
+              <span className="eyebrow">Clover integration</span>
+              <h2 className="font-display mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
                 Stop updating the same menu three times
               </h2>
-              <p className="mt-4 text-lg leading-relaxed text-smoke">
+              <p className="mt-5 max-w-[48ch] text-lg font-light leading-relaxed text-smoke">
                 Most shops run boards on TVs, a POS in Clover, and delivery on
-                Uber Eats or DoorDash. SyncMenu ties them together — edit once,
-                and everything stays matched.
+                Uber Eats or DoorDash. SyncMenu ties them together.
               </p>
             </div>
           </Reveal>
 
-          <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {CLOVER_FLOW.map((step, i) => (
-              <Reveal key={step.label} delay={i * 70}>
-                <div className="relative h-full rounded-2xl border border-mist bg-cloud/70 p-5">
+              <Reveal key={step.label} delay={i * 80}>
+                <div className="group relative h-full rounded-[1.5rem] border border-mist/80 bg-[#FAFBFC] p-6 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1">
                   {i < CLOVER_FLOW.length - 1 && (
                     <ArrowRight
-                      size={16}
-                      className="absolute -right-2 top-1/2 z-10 hidden -translate-y-1/2 text-smoke/35 lg:block"
+                      size={15}
+                      className="absolute -right-2 top-1/2 z-10 hidden -translate-y-1/2 text-smoke/30 lg:block"
                       aria-hidden
                     />
                   )}
-                  <p className="text-xs font-semibold text-brand">Step {i + 1}</p>
-                  <h3 className="mt-3 font-semibold text-ink">{step.label}</h3>
+                  <p className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
+                    Step {i + 1}
+                  </p>
+                  <h3 className="mt-4 font-display text-lg font-semibold tracking-tight">
+                    {step.label}
+                  </h3>
                   <p className="mt-2 text-sm leading-relaxed text-smoke">{step.detail}</p>
                 </div>
               </Reveal>
             ))}
           </div>
 
-          <Reveal delay={180}>
-            <div className="mt-10 flex flex-col gap-5 rounded-2xl border border-mist bg-cloud px-6 py-7 sm:flex-row sm:items-center sm:justify-between">
+          <Reveal delay={160}>
+            <div className="mt-10 flex flex-col gap-6 rounded-[1.75rem] border border-mist/80 bg-cloud/80 px-6 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8">
               <div>
                 <p className="text-sm font-medium text-smoke">
                   When these are connected inside Clover, they sync from SyncMenu too
@@ -506,8 +561,11 @@ export default function Landing() {
                   ))}
                 </div>
               </div>
-              <Link to="/signup" className="btn-primary shrink-0 px-6 py-3">
+              <Link to="/signup" className="btn-cta shrink-0">
                 Try it with your menu
+                <span className="btn-cta-icon">
+                  <ArrowUpRight size={14} strokeWidth={2} />
+                </span>
               </Link>
             </div>
           </Reveal>
@@ -515,27 +573,29 @@ export default function Landing() {
       </section>
 
       {/* Old vs new */}
-      <section className="border-b border-mist bg-cloud py-20 sm:py-24">
+      <section className="section-pad bg-[#F3F5F8]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
             <div className="max-w-2xl">
-              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+              <h2 className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
                 Still updating menus in three different places?
               </h2>
-              <p className="mt-3 text-smoke">
+              <p className="mt-4 text-lg font-light text-smoke">
                 The TV file, the Clover inventory, the DoorDash listing —
                 they shouldn't be three separate jobs.
               </p>
             </div>
           </Reveal>
-          <div className="mt-12 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="mt-14 grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
             <Reveal>
-              <div className="h-full rounded-2xl border border-mist bg-white p-7">
-                <p className="text-sm font-semibold text-alert">The old way</p>
-                <ul className="mt-5 space-y-3.5">
+              <div className="h-full rounded-[1.75rem] border border-mist/70 bg-white/70 p-8 backdrop-blur-sm">
+                <p className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-alert">
+                  The old way
+                </p>
+                <ul className="mt-6 space-y-4">
                   {OLD_WAY.map((line) => (
-                    <li key={line} className="flex items-start gap-2.5 text-sm text-smoke">
-                      <X size={17} className="mt-0.5 shrink-0 text-alert" strokeWidth={1.75} />
+                    <li key={line} className="flex items-start gap-3 text-sm text-smoke">
+                      <X size={16} className="mt-0.5 shrink-0 text-alert" strokeWidth={1.5} />
                       {line}
                     </li>
                   ))}
@@ -543,15 +603,17 @@ export default function Landing() {
               </div>
             </Reveal>
             <Reveal delay={100}>
-              <div className="h-full rounded-2xl border border-brand/25 bg-white p-7 ring-1 ring-brand/15">
-                <p className="text-sm font-semibold text-brand">With SyncMenu</p>
-                <ul className="mt-5 space-y-3.5">
+              <div className="h-full rounded-[1.75rem] border border-brand/20 bg-white p-8 shadow-[0_24px_60px_rgba(255,107,44,0.08)]">
+                <p className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
+                  With SyncMenu
+                </p>
+                <ul className="mt-6 space-y-4">
                   {NEW_WAY.map((line) => (
-                    <li key={line} className="flex items-start gap-2.5 text-sm text-ink">
+                    <li key={line} className="flex items-start gap-3 text-sm text-ink">
                       <CheckCircle2
-                        size={17}
+                        size={16}
                         className="mt-0.5 shrink-0 text-live"
-                        strokeWidth={1.75}
+                        strokeWidth={1.5}
                       />
                       {line}
                     </li>
@@ -563,49 +625,48 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Feature spotlights */}
-      <section id="features" className="scroll-mt-20 border-b border-mist bg-white py-20 sm:py-24">
+      {/* Features */}
+      <section id="features" className="section-pad scroll-mt-24 bg-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
             <div className="max-w-2xl">
-              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
-                What SyncMenu sells — boards, sync, orders
+              <span className="eyebrow">What you get</span>
+              <h2 className="font-display mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
+                Boards. Sync. Orders. One system.
               </h2>
-              <p className="mt-3 text-lg text-smoke">
+              <p className="mt-5 text-lg font-light leading-relaxed text-smoke">
                 Built for chicken shops, sandwich counters, and takeaways that
-                run hard. Professional menus without a designer or an IT person.
+                run hard — without a designer or an IT person.
               </p>
             </div>
           </Reveal>
 
-          <div className="mt-16 space-y-20">
+          <div className="mt-20 space-y-24">
             {SPOTLIGHTS.map((spot, i) => {
               const reverse = i % 2 === 1;
               return (
-                <Reveal key={spot.id} delay={40}>
+                <Reveal key={spot.id}>
                   <div
-                    className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-14 ${
+                    className={`grid items-center gap-12 lg:grid-cols-2 lg:gap-16 ${
                       reverse ? "lg:[&>*:first-child]:order-2" : ""
                     }`}
                   >
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
+                      <p className="font-display text-[11px] font-semibold uppercase tracking-[0.2em] text-brand">
                         {spot.eyebrow}
                       </p>
-                      <h3 className="font-display mt-3 text-2xl font-bold tracking-tight md:text-3xl">
+                      <h3 className="font-display mt-4 text-2xl font-bold tracking-[-0.03em] sm:text-4xl">
                         {spot.title}
                       </h3>
-                      <p className="mt-4 max-w-[48ch] text-base leading-relaxed text-smoke">
+                      <p className="mt-5 max-w-[46ch] text-base font-light leading-relaxed text-smoke">
                         {spot.body}
                       </p>
-                      <ul className="mt-6 space-y-2.5">
+                      <ul className="mt-7 space-y-3">
                         {spot.points.map((point) => (
-                          <li key={point} className="flex items-start gap-2.5 text-sm text-ink">
-                            <Check
-                              size={16}
-                              className="mt-0.5 shrink-0 text-brand"
-                              strokeWidth={2}
-                            />
+                          <li key={point} className="flex items-start gap-3 text-sm text-ink">
+                            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10">
+                              <Check size={12} className="text-brand" strokeWidth={2.5} />
+                            </span>
                             {point}
                           </li>
                         ))}
@@ -620,25 +681,29 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Everything included — Shopify-style divided rows */}
-      <section className="border-b border-mist bg-cloud py-20 sm:py-24">
+      {/* Included */}
+      <section className="section-pad bg-[#F3F5F8]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
             <div className="max-w-2xl">
-              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+              <h2 className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
                 Everything included on every plan
               </h2>
-              <p className="mt-3 text-smoke">
+              <p className="mt-4 text-lg font-light text-smoke">
                 Screen limits change by tier. The product does not.
               </p>
             </div>
           </Reveal>
-          <div className="mt-10 border-b border-mist">
+          <div className="mt-12 border-b border-mist/80">
             {INCLUDED.map((row, i) => (
               <Reveal key={row.title} delay={i * 40}>
-                <div className="feature-row">
-                  <h3 className="text-base font-semibold text-ink">{row.title}</h3>
-                  <p className="text-sm leading-relaxed text-smoke sm:text-base">{row.body}</p>
+                <div className="feature-row group">
+                  <h3 className="font-display text-base font-semibold tracking-tight text-ink transition-colors group-hover:text-brand sm:text-lg">
+                    {row.title}
+                  </h3>
+                  <p className="text-sm font-light leading-relaxed text-smoke sm:text-base">
+                    {row.body}
+                  </p>
                 </div>
               </Reveal>
             ))}
@@ -646,36 +711,39 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* How it works — 7shifts-style numbered bento */}
-      <section id="how-it-works" className="scroll-mt-20 border-b border-mist bg-white py-20 sm:py-24">
+      {/* How it works — asymmetric bento */}
+      <section id="how-it-works" className="section-pad scroll-mt-24 bg-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+            <span className="eyebrow">Setup</span>
+            <h2 className="font-display mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
               Live on your TV in minutes
             </h2>
-            <p className="mt-3 max-w-xl text-smoke">
+            <p className="mt-4 max-w-xl text-lg font-light text-smoke">
               Four steps. No installer. No USB stick.
             </p>
           </Reveal>
-          <div className="mt-12 grid gap-4 md:grid-cols-2">
+          <div className="mt-14 grid gap-4 md:grid-cols-12 md:grid-rows-2">
             {STEPS.map((s, i) => (
-              <Reveal key={s.n} delay={i * 70}>
-                <div className={`h-full rounded-2xl p-7 ${s.tone}`}>
+              <Reveal key={s.n} delay={i * 70} className={s.span}>
+                <div className={`flex h-full min-h-[180px] flex-col justify-between rounded-[1.75rem] p-7 sm:p-8 ${s.tone}`}>
                   <p
-                    className={`font-display text-4xl font-bold tracking-tight ${
-                      s.tone.includes("text-white") ? "text-white/35" : "text-brand/40"
+                    className={`font-display text-5xl font-extrabold tracking-[-0.04em] ${
+                      s.tone.includes("text-white") ? "text-white/25" : "text-brand/25"
                     }`}
                   >
                     {s.n}
                   </p>
-                  <h3 className="mt-4 text-xl font-semibold">{s.title}</h3>
-                  <p
-                    className={`mt-2 text-sm leading-relaxed ${
-                      s.tone.includes("text-white") ? "text-white/75" : "text-smoke"
-                    }`}
-                  >
-                    {s.body}
-                  </p>
+                  <div>
+                    <h3 className="font-display text-xl font-semibold tracking-tight">{s.title}</h3>
+                    <p
+                      className={`mt-2 max-w-[32ch] text-sm font-light leading-relaxed ${
+                        s.tone.includes("text-white") ? "text-white/75" : "text-smoke"
+                      }`}
+                    >
+                      {s.body}
+                    </p>
+                  </div>
                 </div>
               </Reveal>
             ))}
@@ -683,33 +751,35 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Template showcase */}
-      <section className="border-b border-ink bg-ink py-20 sm:py-24">
+      {/* Templates */}
+      <section className="section-pad bg-ink">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">
+            <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
               Nine looks. Or design your own.
             </h2>
-            <p className="mt-3 max-w-lg text-white/60">
+            <p className="mt-4 max-w-lg text-base font-light text-white/55">
               Real templates from the product, rendered with a real menu. Your
-              logo, your colors, your photos — without touching a design tool.
+              logo, your colors, your photos.
             </p>
           </Reveal>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {SHOWCASE.map((t, i) => (
-              <Reveal key={t.id} delay={i * 60}>
-                <div>
-                  <div className="overflow-hidden rounded-xl border border-white/10 shadow-xl">
-                    <ScaledFrame designWidth={1920} designHeight={1080}>
-                      <MenuBoard
-                        data={demoData}
-                        templateId={t.id}
-                        config={{ accent: t.accent }}
-                        orientation="landscape"
-                      />
-                    </ScaledFrame>
+              <Reveal key={t.id} delay={i * 50}>
+                <div className="group">
+                  <div className="overflow-hidden rounded-[1.25rem] border border-white/10 bg-white/5 p-1.5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:-translate-y-1">
+                    <div className="overflow-hidden rounded-[calc(1.25rem-0.375rem)]">
+                      <ScaledFrame designWidth={1920} designHeight={1080}>
+                        <MenuBoard
+                          data={demoData}
+                          templateId={t.id}
+                          config={{ accent: t.accent }}
+                          orientation="landscape"
+                        />
+                      </ScaledFrame>
+                    </div>
                   </div>
-                  <p className="mt-3 text-sm font-medium text-white/75">{t.label}</p>
+                  <p className="mt-3 px-1 text-sm font-medium text-white/70">{t.label}</p>
                 </div>
               </Reveal>
             ))}
@@ -718,33 +788,34 @@ export default function Landing() {
       </section>
 
       {/* Hardware */}
-      <section className="border-b border-mist bg-cloud py-20 sm:py-24">
+      <section className="section-pad bg-[#F3F5F8]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+            <h2 className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
               Runs on hardware you already have
             </h2>
-            <p className="mt-3 max-w-lg text-smoke">
-              No proprietary boxes, no installer visits. If it opens a web page,
-              it's a menu board.
+            <p className="mt-4 max-w-lg text-lg font-light text-smoke">
+              No proprietary boxes. If it opens a web page, it's a menu board.
             </p>
           </Reveal>
-          <div className="mt-12 grid items-stretch gap-4 md:grid-cols-3">
+          <div className="mt-14 grid items-stretch gap-4 md:grid-cols-3">
             {HARDWARE.map((h, i) => (
               <Reveal key={h.title} delay={i * 70}>
                 <div
-                  className={`relative h-full rounded-2xl border bg-white p-7 ${
-                    h.recommended ? "border-brand ring-1 ring-brand/30" : "border-mist"
+                  className={`relative h-full rounded-[1.75rem] border bg-white p-8 ${
+                    h.recommended
+                      ? "border-brand/30 shadow-[0_20px_50px_rgba(255,107,44,0.1)]"
+                      : "border-mist/80"
                   }`}
                 >
                   {h.recommended && (
-                    <span className="absolute -top-3 left-5 rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white">
+                    <span className="absolute -top-3 left-6 rounded-full bg-brand px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
                       Recommended
                     </span>
                   )}
-                  <h3 className="font-semibold">{h.title}</h3>
-                  <p className="mt-1 text-xs font-medium text-brand">{h.tag}</p>
-                  <p className="mt-3 text-sm leading-relaxed text-smoke">{h.body}</p>
+                  <h3 className="font-display text-lg font-semibold tracking-tight">{h.title}</h3>
+                  <p className="mt-1 text-xs font-semibold text-brand">{h.tag}</p>
+                  <p className="mt-4 text-sm font-light leading-relaxed text-smoke">{h.body}</p>
                 </div>
               </Reveal>
             ))}
@@ -753,14 +824,15 @@ export default function Landing() {
       </section>
 
       {/* Pricing */}
-      <section id="pricing" className="scroll-mt-20 border-b border-mist bg-white py-20 sm:py-24">
+      <section id="pricing" className="section-pad scroll-mt-24 bg-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
             <div className="mx-auto max-w-2xl text-center">
-              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+              <span className="eyebrow">Pricing</span>
+              <h2 className="font-display mt-5 text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
                 Simple pricing. Pick your screen plan.
               </h2>
-              <p className="mt-3 text-smoke">
+              <p className="mt-4 text-lg font-light text-smoke">
                 Every core feature is included. Add Clover delivery sync only if you need it.
               </p>
             </div>
@@ -768,47 +840,45 @@ export default function Landing() {
           <BillingIntervalToggle
             value={billingInterval}
             onChange={setBillingInterval}
-            className="mt-8"
+            className="mt-10"
           />
-          <div className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
+          <div className="mt-12 grid items-stretch gap-5 md:grid-cols-3">
             {plans.map((plan, i) => {
               const price =
                 billingInterval === "yearly" ? plan.annualMonthly : plan.monthly;
               return (
                 <Reveal key={plan.id} delay={i * 70}>
                   <div
-                    className={`flex h-full flex-col rounded-2xl border p-7 ${
+                    className={`flex h-full flex-col rounded-[1.75rem] border p-8 ${
                       plan.popular
-                        ? "border-brand bg-white ring-1 ring-brand/25"
-                        : "border-mist bg-white"
+                        ? "border-brand/40 bg-white shadow-[0_24px_60px_rgba(255,107,44,0.12)]"
+                        : "border-mist/80 bg-[#FAFBFC]"
                     }`}
                   >
                     {plan.popular && (
-                      <span className="mb-3 w-fit rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white">
+                      <span className="mb-4 w-fit rounded-full bg-brand px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
                         Most popular
                       </span>
                     )}
-                    <p className="font-semibold">{plan.name}</p>
-                    <p className="mt-0.5 min-h-[1.25rem] text-sm text-smoke">{plan.tagline}</p>
-                    <p className="mt-5">
-                      <span className="font-display text-4xl font-bold tabular-nums">
+                    <p className="font-display text-lg font-semibold tracking-tight">{plan.name}</p>
+                    <p className="mt-1 min-h-[1.25rem] text-sm font-light text-smoke">
+                      {plan.tagline}
+                    </p>
+                    <p className="mt-6">
+                      <span className="font-display text-5xl font-extrabold tracking-[-0.04em] tabular-nums">
                         ${price}
                       </span>
                       <span className="text-sm text-smoke">/month</span>
                     </p>
-                    <p className="mt-0.5 text-xs text-smoke">
+                    <p className="mt-1 text-xs text-smoke">
                       {billingInterval === "yearly"
                         ? `billed annually ($${plan.annualMonthly * 12}/yr)`
                         : `or ~$${plan.annualMonthly}/mo billed annually`}
                     </p>
-                    <ul className="mt-6 flex-1 space-y-2.5">
+                    <ul className="mt-7 flex-1 space-y-3">
                       {plan.perks.map((perk) => (
                         <li key={perk} className="flex items-start gap-2.5 text-sm">
-                          <Check
-                            size={15}
-                            className="mt-0.5 shrink-0 text-live"
-                            strokeWidth={2}
-                          />
+                          <Check size={15} className="mt-0.5 shrink-0 text-live" strokeWidth={2} />
                           {perk}
                         </li>
                       ))}
@@ -816,12 +886,17 @@ export default function Landing() {
                     <Link
                       to={planCheckoutPath(plan.id, billingInterval)}
                       className={`${
-                        plan.popular ? "btn-primary" : "btn-secondary"
-                      } mt-7 w-full`}
+                        plan.popular ? "btn-cta justify-between" : "btn-cta-ghost"
+                      } mt-8 w-full`}
                     >
                       {billingInterval === "yearly"
                         ? `Get ${plan.name} — annual`
                         : `Get ${plan.name} — monthly`}
+                      {plan.popular && (
+                        <span className="btn-cta-icon">
+                          <ArrowUpRight size={14} strokeWidth={2} />
+                        </span>
+                      )}
                     </Link>
                   </div>
                 </Reveal>
@@ -830,14 +905,16 @@ export default function Landing() {
           </div>
 
           <Reveal>
-            <div className="mt-8 rounded-2xl border border-mist bg-cloud p-6 md:flex md:items-center md:justify-between md:gap-8">
+            <div className="mt-8 rounded-[1.75rem] border border-mist/80 bg-cloud/80 p-6 md:flex md:items-center md:justify-between md:gap-8 md:p-8">
               <div className="flex items-start gap-4">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                  <Plug size={21} strokeWidth={1.75} />
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+                  <Plug size={20} strokeWidth={1.5} />
                 </div>
                 <div>
-                  <p className="font-semibold">Clover delivery sync add-on</p>
-                  <p className="mt-1 max-w-2xl text-pretty text-sm text-smoke">
+                  <p className="font-display font-semibold tracking-tight">
+                    Clover delivery sync add-on
+                  </p>
+                  <p className="mt-1 max-w-2xl text-pretty text-sm font-light text-smoke">
                     Update one SyncMenu delivery menu and push changes to Clover
                     inventory, including connected delivery apps.
                   </p>
@@ -845,7 +922,7 @@ export default function Landing() {
               </div>
               <div className="mt-5 shrink-0 md:mt-0 md:text-right">
                 <p className="tabular-nums">
-                  <span className="font-display text-3xl font-bold">
+                  <span className="font-display text-3xl font-extrabold tracking-tight">
                     $
                     {billingInterval === "yearly"
                       ? config.clover.pricing.annualMonthly
@@ -860,12 +937,12 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
               {plans.map((plan) => (
                 <Link
                   key={plan.id}
                   to={planSignupPath(plan.id, billingInterval, "clover")}
-                  className="btn-secondary"
+                  className="btn-cta-ghost"
                 >
                   {plan.name} + Clover
                 </Link>
@@ -879,20 +956,22 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* FAQ — two-column, no accordion */}
-      <section className="border-b border-mist bg-white py-20 sm:py-24">
+      {/* FAQ */}
+      <section className="section-pad bg-[#F3F5F8]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+            <h2 className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
               Questions owners actually ask
             </h2>
           </Reveal>
-          <div className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2">
+          <div className="mt-14 grid gap-x-16 gap-y-12 md:grid-cols-2">
             {FAQS.map((f, i) => (
               <Reveal key={f.q} delay={(i % 2) * 60}>
-                <div className="border-t border-mist pt-5">
-                  <h3 className="text-base font-semibold text-ink">{f.q}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-smoke">{f.a}</p>
+                <div className="border-t border-mist pt-6">
+                  <h3 className="font-display text-base font-semibold tracking-tight text-ink">
+                    {f.q}
+                  </h3>
+                  <p className="mt-3 text-sm font-light leading-relaxed text-smoke">{f.a}</p>
                 </div>
               </Reveal>
             ))}
@@ -900,19 +979,19 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* For designers */}
-      <section className="border-b border-mist bg-cloud py-16 sm:py-20">
+      {/* Designers */}
+      <section className="bg-white py-20 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-ink/10 bg-white px-8 py-10 md:flex-row md:items-center">
+            <div className="flex flex-col items-start justify-between gap-8 rounded-[2rem] border border-ink/8 bg-[#FAFBFC] px-8 py-12 md:flex-row md:items-center md:px-12">
               <div className="max-w-xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">
+                <p className="font-display text-[11px] font-semibold uppercase tracking-[0.2em] text-ember">
                   Partner channel
                 </p>
-                <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink md:text-3xl">
+                <h2 className="mt-3 font-display text-2xl font-bold tracking-[-0.03em] text-ink sm:text-4xl">
                   Design menus for restaurants? Use SyncMenu free.
                 </h2>
-                <p className="mt-3 text-smoke">
+                <p className="mt-4 font-light text-smoke">
                   Create boards, invite the shop as a limited operator, and they
                   pay from $15/mo. You keep design control until either side
                   transfers.
@@ -920,9 +999,12 @@ export default function Landing() {
               </div>
               <Link
                 to="/for-designers"
-                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-ink/90 active:scale-[0.98]"
+                className="group inline-flex shrink-0 items-center gap-3 rounded-full bg-ink py-2.5 pl-6 pr-2 text-sm font-semibold text-white transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-ink/90 active:scale-[0.98]"
               >
                 For designers
+                <span className="flex size-8 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 group-hover:translate-x-0.5">
+                  <ArrowUpRight size={14} strokeWidth={2} />
+                </span>
               </Link>
             </div>
           </Reveal>
@@ -930,22 +1012,33 @@ export default function Landing() {
       </section>
 
       {/* Closing CTA */}
-      <section className="bg-white py-16 sm:py-20">
+      <section className="bg-white pb-24 sm:pb-32">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <div className="rounded-2xl bg-brand px-8 py-14 text-center text-white sm:px-12">
-              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+            <div className="relative overflow-hidden rounded-[2rem] bg-brand px-8 py-16 text-center text-white sm:px-14 sm:py-20">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10"
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-ember/40"
+              />
+              <h2 className="relative font-display text-3xl font-extrabold tracking-[-0.03em] sm:text-5xl">
                 Your menu, finally in one place.
               </h2>
-              <p className="mx-auto mt-3 max-w-lg text-white/90">
+              <p className="relative mx-auto mt-4 max-w-lg text-base font-light text-white/90">
                 TVs live tonight. Clover connected in minutes. Delivery apps that
-                follow when you're ready. Start free — no credit card.
+                follow when you're ready.
               </p>
               <Link
                 to="/signup"
-                className="mt-7 inline-flex items-center justify-center rounded-xl bg-white px-7 py-3 text-base font-medium text-ember transition duration-200 hover:bg-cloud active:scale-[0.98]"
+                className="group relative mt-9 inline-flex items-center gap-3 rounded-full bg-white py-2.5 pl-6 pr-2 text-sm font-semibold text-ember transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:bg-cloud active:scale-[0.98]"
               >
                 Start your 14-day free trial
+                <span className="flex size-8 items-center justify-center rounded-full bg-brand/10 transition-transform duration-300 group-hover:translate-x-0.5">
+                  <ArrowUpRight size={14} strokeWidth={2} className="text-brand" />
+                </span>
               </Link>
             </div>
           </Reveal>

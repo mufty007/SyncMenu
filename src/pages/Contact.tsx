@@ -18,19 +18,17 @@ export default function Contact() {
   }
 
   return (
-    <div className="marketing-shell">
+    <div className="marketing-shell grain">
       <SiteHeader />
 
-      <section className="mx-auto max-w-6xl px-4 pb-24 pt-14 sm:px-6 sm:pt-16">
+      <section className="mx-auto max-w-6xl px-4 pb-28 pt-12 sm:px-6 sm:pt-16">
         <Reveal>
           <div className="max-w-2xl">
-            <p className="font-display text-sm font-semibold tracking-tight text-brand">
-              SyncMenu
-            </p>
-            <h1 className="font-display mt-3 text-4xl font-bold tracking-tight md:text-5xl">
+            <span className="eyebrow">Support</span>
+            <h1 className="font-display mt-5 text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">
               Talk to a human
             </h1>
-            <p className="mt-4 max-w-lg text-smoke">
+            <p className="mt-4 max-w-lg text-lg font-light text-smoke">
               Question about screens, pricing, Clover sync, or getting your first
               menu live? We answer fast — owners are busy, we get it.
             </p>

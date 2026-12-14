@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Check, Palette, Store, Wallet } from "lucide-react";
+import { ArrowUpRight, Check, Palette, Store, Wallet } from "lucide-react";
 import { SiteFooter, SiteHeader } from "../components/SiteChrome";
 import Reveal from "../components/Reveal";
 
@@ -29,28 +29,29 @@ const STEPS = [
 
 export default function ForDesigners() {
   return (
-    <div className="marketing-shell">
+    <div className="marketing-shell grain">
       <SiteHeader />
       <main>
-        <section className="border-b border-mist bg-[radial-gradient(900px_420px_at_0%_0%,rgba(255,107,44,0.1),transparent_55%)]">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+        <section className="border-b border-mist/70 bg-[radial-gradient(900px_420px_at_0%_0%,rgba(255,107,44,0.12),transparent_55%)]">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-28">
             <Reveal>
-              <p className="font-display text-sm font-semibold tracking-tight text-brand">
-                SyncMenu for designers
-              </p>
-              <h1 className="mt-4 max-w-3xl font-display text-4xl font-bold tracking-tight text-ink sm:text-6xl">
+              <span className="eyebrow">For menu designers</span>
+              <h1 className="mt-5 max-w-3xl font-display text-4xl font-extrabold tracking-[-0.04em] text-ink sm:text-6xl">
                 Design the boards. Let the restaurant run the shop.
               </h1>
-              <p className="mt-5 max-w-2xl text-pretty text-lg text-smoke">
+              <p className="mt-5 max-w-2xl text-pretty text-lg font-light text-smoke">
                 SyncMenu is free for studios. Add your restaurant clients, design
                 their menus, and invite the owner with limited access — they pay
                 a monthly restaurant fee, not you.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link to="/signup?type=designer" className="btn-primary px-7 py-3 text-base">
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Link to="/signup?type=designer" className="btn-cta">
                   Create a free studio
+                  <span className="btn-cta-icon">
+                    <ArrowUpRight size={14} strokeWidth={2} />
+                  </span>
                 </Link>
-                <Link to="/login" className="btn-secondary px-7 py-3 text-base">
+                <Link to="/login" className="btn-cta-ghost">
                   Log in
                 </Link>
               </div>
