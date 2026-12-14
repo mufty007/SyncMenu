@@ -1,0 +1,13 @@
+{
+  "name": "syncmenu-print-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local agent that claims SyncMenu print_jobs and sends ESC/POS to USB/network printers",
+  "scripts": {
+    "start": "node bridge.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

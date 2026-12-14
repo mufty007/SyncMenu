@@ -37,7 +37,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="auth-shell">
       <div className="w-full max-w-md">
         <div className="mb-8 flex justify-center">
           <Link to="/">
@@ -45,10 +45,12 @@ export default function ResetPassword() {
           </Link>
         </div>
         {loading ? (
-          <div className="card p-8 text-center text-sm text-smoke">Loading…</div>
+          <div className="rounded-2xl border border-mist bg-white p-8 text-center text-sm text-smoke shadow-[0_12px_40px_rgba(31,41,51,0.05)]">
+            Loading…
+          </div>
         ) : !session ? (
-          <div className="card p-8 text-center">
-            <h1 className="text-xl font-semibold">Link expired</h1>
+          <div className="rounded-2xl border border-mist bg-white p-8 text-center shadow-[0_12px_40px_rgba(31,41,51,0.05)]">
+            <h1 className="font-display text-2xl font-bold tracking-tight">Link expired</h1>
             <p className="mt-2 text-sm text-smoke">
               This reset link is invalid or has expired. Request a fresh one
               and try again.
@@ -58,8 +60,11 @@ export default function ResetPassword() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="card p-8">
-            <h1 className="text-xl font-semibold">Choose a new password</h1>
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-2xl border border-mist bg-white p-8 shadow-[0_12px_40px_rgba(31,41,51,0.05)]"
+          >
+            <h1 className="font-display text-2xl font-bold tracking-tight">Choose a new password</h1>
             <p className="mt-1 text-sm text-smoke">
               You're signed in via the reset link — set your new password below.
             </p>

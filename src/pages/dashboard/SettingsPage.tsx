@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useRef, useState, type FormEvent } from "react";
-import { ImagePlus, Plug } from "lucide-react";
+import { ImagePlus, Plug, UtensilsCrossed } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 
@@ -209,6 +209,21 @@ export default function SettingsPage() {
           </div>
         )}
       </form>
+
+      <Link
+        to="/app/ordering"
+        className="card mt-6 flex items-center gap-4 p-6 transition-colors hover:border-brand/30"
+      >
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+          <UtensilsCrossed size={20} />
+        </div>
+        <div>
+          <p className="font-medium">Ordering & printers</p>
+          <p className="text-sm text-smoke">
+            QR orders, POS, kitchen tickets, tax, and thermal printers.
+          </p>
+        </div>
+      </Link>
 
       {canDesign && (
         <Link

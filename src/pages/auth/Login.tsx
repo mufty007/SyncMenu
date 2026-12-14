@@ -34,15 +34,18 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="auth-shell">
       <div className="w-full max-w-md">
         <div className="mb-8 flex justify-center">
           <Link to="/">
             <Logo size={34} />
           </Link>
         </div>
-        <form onSubmit={handleSubmit} className="card p-8">
-          <h1 className="text-xl font-semibold">Welcome back</h1>
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-2xl border border-mist bg-white p-8 shadow-[0_12px_40px_rgba(31,41,51,0.05)]"
+        >
+          <h1 className="font-display text-2xl font-bold tracking-tight">Welcome back</h1>
           <p className="mt-1 text-sm text-smoke">
             Log in to manage your menus and screens.
           </p>

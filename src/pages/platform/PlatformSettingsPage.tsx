@@ -265,6 +265,30 @@ export default function PlatformSettingsPage() {
               </div>
             </div>
           </div>
+          <div className="mt-4 rounded-xl border border-mist bg-cloud p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium">Ordering + POS</p>
+                <p className="mt-1 text-xs text-smoke">
+                  Master switch for QR ordering, kitchen, POS, and printers across the platform.
+                  Trial and paid restaurants are entitled when this is on.
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={config.ordering.enabled}
+                  onChange={(e) =>
+                    setConfig((c) => ({
+                      ...c,
+                      ordering: { ...c.ordering, enabled: e.target.checked },
+                    }))
+                  }
+                />
+                Enabled
+              </label>
+            </div>
+          </div>
         </section>
       </div>
     </div>

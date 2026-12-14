@@ -1,33 +1,56 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../context/AuthContext";
 import { SyncIcon } from "../components/Logo";
+import { supabase } from "../lib/supabase";
+import type { FloorTable } from "../lib/types";
 
-type Format = "poster" | "tent" | "stickers";
+type Format = "poster" | "tent" | "stickers" | "table-tents";
 
-/** Printable QR sheets: A4 poster, table tent, sticker grid. */
+/** Printable QR sheets: A4 poster, table tent, sticker grid, per-table tents. */
 export default function PrintQrPage() {
   const params = useParams();
-  const format = (["poster", "tent", "stickers"].includes(params.format ?? "")
-    ? params.format
-    : "poster") as Format;
+  const format = (
+    ["poster", "tent", "stickers", "table-tents"].includes(params.format ?? "")
+      ? params.format
+      : "poster"
+  ) as Format;
   const { restaurant } = useAuth();
+  const [tables, setTables] = useState<FloorTable[]>([]);
+
+  useEffect(() => {
+    if (!restaurant || format !== "table-tents") return;
+    void supabase
+      .from("floor_tables")
+      .select("*")
+      .eq("restaurant_id", restaurant.id)
+      .order("sort_order")
+      .order("label")
+      .then(({ data }) => setTables((data as FloorTable[]) ?? []));
+  }, [restaurant, format]);
+
   if (!restaurant) return null;
 
   const hubUrl = `${window.location.origin}/r/${restaurant.id}`;
   const accent = restaurant.brand_color || "#FF6B2C";
+  const title =
+    format === "poster"
+      ? "A4 poster"
+      : format === "tent"
+        ? "Table tent"
+        : format === "stickers"
+          ? "Sticker sheet"
+          : "Per-table tents";
 
   return (
     <div className="min-h-screen bg-cloud">
-      {/* toolbar (hidden when printing) */}
       <div className="print-hide sticky top-0 z-10 flex items-center gap-3 border-b border-mist bg-white px-5 py-3">
-        <Link to="/app/public" className="btn-ghost">
+        <Link to={format === "table-tents" ? "/app/floor" : "/app/public"} className="btn-ghost">
           <ArrowLeft size={16} /> Back
         </Link>
-        <p className="font-medium capitalize">
-          {format === "poster" ? "A4 poster" : format === "tent" ? "Table tent" : "Sticker sheet"}
-        </p>
+        <p className="font-medium">{title}</p>
         <button className="btn-primary ml-auto" onClick={() => window.print()}>
           <Printer size={15} /> Print
         </button>
@@ -35,9 +58,24 @@ export default function PrintQrPage() {
 
       <div className="flex justify-center p-8 print:p-0">
         <div className="print-sheet w-[210mm] bg-white shadow-xl print:shadow-none">
-          {format === "poster" && <Poster name={restaurant.name} logo={restaurant.logo_url} accent={accent} url={hubUrl} />}
-          {format === "tent" && <Tent name={restaurant.name} logo={restaurant.logo_url} accent={accent} url={hubUrl} />}
-          {format === "stickers" && <Stickers name={restaurant.name} accent={accent} url={hubUrl} />}
+          {format === "poster" && (
+            <Poster name={restaurant.name} logo={restaurant.logo_url} accent={accent} url={hubUrl} />
+          )}
+          {format === "tent" && (
+            <Tent name={restaurant.name} logo={restaurant.logo_url} accent={accent} url={hubUrl} />
+          )}
+          {format === "stickers" && (
+            <Stickers name={restaurant.name} accent={accent} url={hubUrl} />
+          )}
+          {format === "table-tents" && (
+            <TableTents
+              name={restaurant.name}
+              logo={restaurant.logo_url}
+              accent={accent}
+              tables={tables}
+              origin={window.location.origin}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -94,11 +132,13 @@ function Tent({
   logo,
   accent,
   url,
+  tableLabel,
 }: {
   name: string;
   logo: string | null;
   accent: string;
   url: string;
+  tableLabel?: string;
 }) {
   const panel = (flipped: boolean) => (
     <div
@@ -109,7 +149,9 @@ function Tent({
       <p className="text-sm font-semibold uppercase tracking-[0.25em]" style={{ color: accent }}>
         {name}
       </p>
-      <h2 className="font-display text-3xl font-bold">Scan for our menu</h2>
+      <h2 className="font-display text-3xl font-bold">
+        {tableLabel ? `Table ${tableLabel}` : "Scan for our menu"}
+      </h2>
       <div className="rounded-2xl border-[6px] p-4" style={{ borderColor: accent }}>
         <QRCodeSVG value={url} size={170} />
       </div>
@@ -141,6 +183,44 @@ function Stickers({ name, accent, url }: { name: string; accent: string; url: st
           <p className="text-[8px] uppercase tracking-widest" style={{ color: accent }}>
             Scan for menu
           </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TableTents({
+  name,
+  logo,
+  accent,
+  tables,
+  origin,
+}: {
+  name: string;
+  logo: string | null;
+  accent: string;
+  tables: FloorTable[];
+  origin: string;
+}) {
+  if (tables.length === 0) {
+    return (
+      <div className="flex h-[100mm] flex-col items-center justify-center p-10 text-center">
+        <p className="font-medium">No tables yet</p>
+        <p className="mt-1 text-sm text-smoke">Add tables on the floor plan, then print again.</p>
+      </div>
+    );
+  }
+  return (
+    <div>
+      {tables.map((table) => (
+        <div key={table.id} className="break-after-page">
+          <Tent
+            name={name}
+            logo={logo}
+            accent={accent}
+            url={`${origin}/t/${table.qr_token}`}
+            tableLabel={table.label}
+          />
         </div>
       ))}
     </div>

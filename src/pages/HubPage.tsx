@@ -11,6 +11,11 @@ import {
 } from "lucide-react";
 import Logo from "../components/Logo";
 import CustomerMenuList from "../components/CustomerMenuList";
+import {
+  GuestCartButton,
+  GuestCartSheet,
+  useGuestCart,
+} from "../components/GuestOrderCart";
 import { supabase } from "../lib/supabase";
 import {
   LINK_DEFS,
@@ -37,6 +42,16 @@ interface HubData {
     template_config: Partial<TemplateConfig>;
     sections: (MenuSection & { items: MenuItem[] })[];
   }[];
+}
+
+interface OrderingMeta {
+  status: string;
+  mode?: string;
+  accept_qr_orders?: boolean;
+  tax_rate_bps?: number;
+  tip_prompts?: number[];
+  require_guest_name?: boolean;
+  clover_payments?: boolean;
 }
 
 const ORDER_COLORS: Record<string, string> = {
@@ -66,13 +81,21 @@ function externalHref(raw: string) {
 export default function HubPage() {
   const { restaurantId } = useParams();
   const [data, setData] = useState<HubData | null>(null);
+  const [ordering, setOrdering] = useState<OrderingMeta | null>(null);
   const [menuIndex, setMenuIndex] = useState(0);
+  const [guestTable, setGuestTable] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState<{ number: number; id: string } | null>(null);
+  const cartApi = useGuestCart();
 
   useEffect(() => {
     if (!restaurantId) return;
-    supabase
+    void supabase
       .rpc("get_restaurant_hub", { p_restaurant: restaurantId })
       .then(({ data: d }) => setData((d as HubData) ?? { status: "not_found" }));
+    void supabase
+      .rpc("get_ordering_context", { p_restaurant_id: restaurantId, p_table_token: null })
+      .then(({ data: d }) => setOrdering(d as OrderingMeta));
   }, [restaurantId]);
 
   if (!data) {
@@ -98,6 +121,10 @@ export default function HubPage() {
   const accent = restaurant.brand_color || "#FF6B2C";
   const links = restaurant.links ?? {};
   const menu = menus[Math.min(menuIndex, Math.max(0, menus.length - 1))];
+  const orderable =
+    ordering?.status === "ok" &&
+    ordering.accept_qr_orders &&
+    ordering.mode === "hub_only";
 
   const orderLinks = LINK_DEFS.filter(
     (def) => def.kind === "order" && (links[def.id] ?? "").trim()
@@ -108,9 +135,36 @@ export default function HubPage() {
   const phone = (links.phone ?? "").trim();
   const website = (links.website ?? "").trim();
 
+  if (done != null) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center p-8 text-center">
+        <div
+          className="flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold text-white"
+          style={{ background: accent }}
+        >
+          ✓
+        </div>
+        <h1 className="mt-6 text-2xl font-semibold">Order #{done.number} sent</h1>
+        <p className="mt-2 text-sm text-smoke">The kitchen has your order.</p>
+        <a
+          href={`/order-status/${done.id}`}
+          className="btn-secondary mt-4"
+        >
+          Track order
+        </a>
+        <button
+          className="btn-primary mt-3"
+          style={{ background: accent, borderColor: accent }}
+          onClick={() => setDone(null)}
+        >
+          Order more
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-white pb-16 shadow-sm">
-      {/* header */}
       <header className="px-5 pb-5 pt-10 text-center" style={{ background: `${accent}12` }}>
         {restaurant.logo_url && (
           <img
@@ -121,6 +175,18 @@ export default function HubPage() {
         )}
         <h1 className="font-display text-3xl font-bold">{restaurant.name}</h1>
         {restaurant.about && <p className="mt-1.5 text-sm text-smoke">{restaurant.about}</p>}
+
+        {orderable && (
+          <p className="mt-3 text-sm font-medium" style={{ color: accent }}>
+            Tap Add to order from your table
+          </p>
+        )}
+
+        {ordering?.status === "ok" && ordering.mode === "tables" && (
+          <p className="mt-3 text-sm text-smoke">
+            Scan the QR on your table to place an order here.
+          </p>
+        )}
 
         {(orderLinks.length > 0 || phone || website) && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -188,7 +254,17 @@ export default function HubPage() {
         )}
       </header>
 
-      {/* menu tabs */}
+      {orderable && (
+        <div className="border-b border-mist px-5 py-3">
+          <input
+            className="input"
+            placeholder="Table number or name (optional)"
+            value={guestTable}
+            onChange={(e) => setGuestTable(e.target.value)}
+          />
+        </div>
+      )}
+
       {menus.length > 1 && (
         <div className="scrollbar-none flex gap-2 overflow-x-auto border-b border-mist/60 px-5 py-3">
           {menus.map((m, i) => (
@@ -208,7 +284,6 @@ export default function HubPage() {
         </div>
       )}
 
-      {/* menu content */}
       <div className="px-5">
         {menu ? (
           <CustomerMenuList
@@ -216,6 +291,8 @@ export default function HubPage() {
             accent={accent}
             currency={restaurant.currency}
             badgeText={menu.template_config?.badgeText?.trim() || "Popular"}
+            orderable={orderable}
+            onAddItem={(item) => cartApi.addItem(item)}
           />
         ) : (
           <p className="py-14 text-center text-sm text-smoke">No menus published yet.</p>
@@ -225,6 +302,85 @@ export default function HubPage() {
       <footer className="mt-12 flex justify-center opacity-60">
         <Logo size={18} />
       </footer>
+
+      {orderable && (
+        <>
+          <GuestCartButton
+            count={cartApi.count}
+            accent={accent}
+            onClick={() => cartApi.setOpen(true)}
+          />
+          <GuestCartSheet
+            open={cartApi.open}
+            onClose={() => cartApi.setOpen(false)}
+            cart={cartApi.cart}
+            setCart={cartApi.setCart}
+            updateQty={cartApi.updateQty}
+            subtotal={cartApi.subtotal}
+            taxRateBps={ordering?.tax_rate_bps ?? 0}
+            currency={restaurant.currency}
+            accent={accent}
+            requireGuestName={Boolean(ordering?.require_guest_name)}
+            tipPrompts={(ordering?.tip_prompts as number[]) ?? [15, 18, 20]}
+            cloverPayments={Boolean(ordering?.clover_payments)}
+            submitting={submitting}
+            onSubmit={async ({ guestLabel, notes, tip, payWithClover }) => {
+              setSubmitting(true);
+              try {
+                const label = [guestLabel, guestTable && `Table ${guestTable}`]
+                  .filter(Boolean)
+                  .join(" · ");
+                const { data: result, error } = await supabase.rpc("submit_guest_order", {
+                  p_restaurant_id: restaurant.id,
+                  p_items: cartApi.cart.map((l) => ({
+                    menu_item_id: l.menu_item_id,
+                    qty: l.qty,
+                    instructions: l.instructions,
+                  })),
+                  p_table_id: null,
+                  p_table_token: null,
+                  p_guest_label: label || null,
+                  p_notes: notes || "",
+                  p_tip: tip,
+                });
+                if (error) throw error;
+                const payload = result as {
+                  order: { id: string; order_number: number };
+                };
+                if (payWithClover && payload.order?.id) {
+                  const res = await fetch(
+                    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/clover-create-payment`,
+                    {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+                      },
+                      body: JSON.stringify({ order_id: payload.order.id, guest: true }),
+                    }
+                  );
+                  const body = (await res.json()) as {
+                    checkout_url?: string;
+                    href?: string;
+                  };
+                  const url = body.checkout_url || body.href;
+                  if (res.ok && url) {
+                    window.location.href = url;
+                    return;
+                  }
+                }
+                cartApi.clear();
+                setDone({
+                  number: payload.order.order_number,
+                  id: payload.order.id,
+                });
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+          />
+        </>
+      )}
     </div>
   );
 }

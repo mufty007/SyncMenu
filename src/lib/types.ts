@@ -437,14 +437,172 @@ export interface Subscription {
 
 export interface SubscriptionAddon {
   restaurant_id: string;
-  addon_id: "clover";
-  stripe_subscription_id: string;
-  stripe_subscription_item_id: string;
-  price_id: string;
+  addon_id: "clover" | "ordering";
+  stripe_subscription_id: string | null;
+  stripe_subscription_item_id: string | null;
+  price_id: string | null;
   status: string;
   current_period_end: string | null;
   created_at: string;
   updated_at: string;
+  source?: "stripe" | "admin_grant";
+}
+
+/* ------------------------------------------------------------------ */
+/* Ordering + POS                                                      */
+/* ------------------------------------------------------------------ */
+
+export type OrderingMode = "hub_only" | "tables";
+export type OrderSource = "qr" | "pos";
+export type OrderStatus =
+  | "open"
+  | "submitted"
+  | "in_kitchen"
+  | "ready"
+  | "completed"
+  | "canceled";
+export type PaymentStatus = "unpaid" | "pending" | "paid" | "refunded" | "failed";
+export type KitchenItemStatus = "queued" | "firing" | "ready" | "served" | "voided";
+export type PaymentMethod = "cash" | "external" | "clover";
+export type PrinterType = "bridge" | "network_escpos";
+export type PrinterRole = "receipt" | "kitchen";
+export type FloorTableStatus = "open" | "occupied" | "dirty";
+
+export interface RestaurantOrderingSettings {
+  restaurant_id: string;
+  enabled: boolean;
+  mode: OrderingMode;
+  tax_rate_bps: number;
+  tip_prompts: number[];
+  auto_send_to_kitchen: boolean;
+  accept_qr_orders: boolean;
+  accept_pos_orders: boolean;
+  require_guest_name: boolean;
+  currency_override: string | null;
+  updated_at: string;
+}
+
+export interface FloorPlan {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  canvas: { width: number; height: number };
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FloorTable {
+  id: string;
+  restaurant_id: string;
+  floor_plan_id: string;
+  label: string;
+  qr_token: string;
+  seat_count: number;
+  status: FloorTableStatus;
+  shape: "rect" | "circle";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface Order {
+  id: string;
+  restaurant_id: string;
+  order_number: number;
+  source: OrderSource;
+  table_id: string | null;
+  guest_label: string | null;
+  status: OrderStatus;
+  payment_status: PaymentStatus;
+  subtotal: number;
+  tax: number;
+  tip: number;
+  total: number;
+  notes: string;
+  created_by: string | null;
+  submitted_at: string | null;
+  completed_at: string | null;
+  canceled_at: string | null;
+  void_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  menu_item_id: string | null;
+  name: string;
+  unit_price: number;
+  qty: number;
+  instructions: string;
+  kitchen_status: KitchenItemStatus;
+  line_total: number;
+  created_at: string;
+}
+
+export interface OrderPayment {
+  id: string;
+  order_id: string;
+  restaurant_id: string;
+  method: PaymentMethod;
+  amount: number;
+  status: string;
+  clover_payment_id: string | null;
+  clover_order_id: string | null;
+  recorded_by: string | null;
+  note: string;
+  created_at: string;
+}
+
+export interface Printer {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  type: PrinterType;
+  role: PrinterRole;
+  connection: Record<string, unknown>;
+  enabled: boolean;
+  paper_width: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PrintJob {
+  id: string;
+  restaurant_id: string;
+  printer_id: string | null;
+  order_id: string | null;
+  job_type: "kitchen" | "receipt" | "test";
+  payload: Record<string, unknown>;
+  status: "queued" | "claimed" | "printing" | "done" | "failed" | "canceled";
+  attempts: number;
+  last_error: string | null;
+  claimed_by: string | null;
+  claimed_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface PrintBridgeDevice {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  device_token: string;
+  last_seen_at: string | null;
+  created_at: string;
+}
+
+export interface CartLine {
+  menu_item_id: string;
+  name: string;
+  unit_price: number;
+  qty: number;
+  instructions: string;
 }
 
 export interface Plan {

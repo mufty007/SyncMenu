@@ -13,9 +13,8 @@
   --color-amber: #ffb020;
 
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  /* UI uses Poppins everywhere; display fonts remain available to menu
-     board templates only (they're restaurant content, not app UI). */
-  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  /* Marketing display; menu board templates may still use their own faces. */
+  --font-display: "Space Grotesk", "Poppins", ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -53,6 +52,22 @@ body {
   }
   .page-title {
     @apply text-xl font-semibold sm:text-2xl;
+  }
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .marketing-shell {
+    @apply min-h-[100dvh] bg-white text-ink;
+  }
+  .auth-shell {
+    @apply flex min-h-[100dvh] items-center justify-center bg-cloud p-6;
+  }
+  .feature-row {
+    @apply grid gap-3 border-t border-mist py-7 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] sm:gap-8;
+  }
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: scale(0.98);
   }
 }
 

@@ -4,7 +4,7 @@
 
 **Product name:** SyncMenu — a cloud-based digital menu board platform for small, independent restaurants.
 
-**Summary:** A SaaS platform that lets small restaurants (chicken shops, sandwich shops, halal spots, and similar independent food businesses) create, manage, and display digital menu boards on any screen with a browser — smart TVs, Google TV devices, tablets, or any connected display. Owners manage everything from a web dashboard, and changes sync to their screens instantly, eliminating the current USB-drive-and-redesign workflow.
+**Summary:** A SaaS platform that lets small restaurants (chicken shops, sandwich shops, halal spots, and similar independent food businesses) create, manage, and display digital menu boards on any screen with a browser — smart TVs, Google TV devices, tablets, or any connected display. Owners manage everything from a web dashboard, and changes sync to their screens instantly. SyncMenu is also the **order system of record**: guest QR ordering, staff POS, kitchen tickets, optional Clover payments, cash/mark-paid without a processor, and off-the-shelf thermal printing.
 
 **Problem statement:** Small restaurants currently display menus on TVs using static images or slides designed manually and transferred via USB drives. Any price change, item addition, or design refresh requires redesigning the file, re-exporting it, and physically re-uploading it. This is slow, error-prone, and discourages owners from keeping menus current.
 
@@ -21,11 +21,13 @@ Primary: Independent restaurant owners with one or two locations — chicken sho
 - Real-time updates: any change in the dashboard reflects on connected screens instantly.
 - Professional-looking results via templates, without requiring design skills.
 
-**Non-Goals (v1):**
+**Non-Goals (current milestone):**
 - Analytics (e.g., slide view-time tracking) — explicitly deferred.
-- Ordering/POS integration.
+- Stripe Connect / Terminal for guest pay (Clover + cash/external for now).
+- Structured modifiers/combos (qty + special instructions only).
 - Multi-chain / franchise management features.
-- Native mobile or TV apps (browser-based player only for v1).
+- Native mobile or TV apps (browser-based player only).
+- Full inventory, delivery dispatch, employee PIN timeclock.
 
 ## 4. Core Features
 
@@ -122,6 +124,14 @@ A middle tier with a higher screen allowance is anticipated as the upgrade path 
 - Weekly active dashboards (owners actually updating menus).
 - Support tickets related to pairing/sync (should trend to near zero).
 
-## 10. Future Considerations (Post-v1)
+## 10. Ordering + POS (shipped)
 
-Middle/unlimited-screen tiers, paid add-on modules, analytics (slide engagement), scheduled menus (dayparting), POS integrations, multi-location chain management, native TV apps.
+- Shared `orders` model for QR guests and staff POS.
+- Optional floor-plan / per-table QR, or single restaurant hub QR.
+- Kitchen board with realtime updates; cash / external / Clover tenders.
+- Thermal printers via local print bridge (`tools/print-bridge`) and network ESC/POS.
+- Clover remains menu sync + payment adapter; SyncMenu is order-of-record.
+
+## 11. Future Considerations
+
+Stripe Connect/Terminal, structured modifiers, analytics, dayparting, multi-location chain management, native TV apps, inventory, delivery dispatch.

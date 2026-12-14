@@ -28,7 +28,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="auth-shell">
       <div className="w-full max-w-md">
         <div className="mb-8 flex justify-center">
           <Link to="/">
@@ -36,8 +36,8 @@ export default function ForgotPassword() {
           </Link>
         </div>
         {sent ? (
-          <div className="card p-8 text-center">
-            <h1 className="text-xl font-semibold">Check your inbox</h1>
+          <div className="rounded-2xl border border-mist bg-white p-8 text-center shadow-[0_12px_40px_rgba(31,41,51,0.05)]">
+            <h1 className="font-display text-2xl font-bold tracking-tight">Check your inbox</h1>
             <p className="mt-2 text-sm text-smoke">
               If an account exists for <strong>{email}</strong>, we've sent a
               link to reset your password. It expires after a short while, so
@@ -48,8 +48,11 @@ export default function ForgotPassword() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="card p-8">
-            <h1 className="text-xl font-semibold">Reset your password</h1>
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-2xl border border-mist bg-white p-8 shadow-[0_12px_40px_rgba(31,41,51,0.05)]"
+          >
+            <h1 className="font-display text-2xl font-bold tracking-tight">Reset your password</h1>
             <p className="mt-1 text-sm text-smoke">
               Enter your account email and we'll send you a reset link.
             </p>

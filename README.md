@@ -6,7 +6,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
 (brand system).
 
 **Stack:** React 18 + TypeScript + Vite + Tailwind CSS v4, Supabase
-(Postgres, Auth, Realtime, Storage), Stripe (planned).
+(Postgres, Auth, Realtime, Storage), Stripe (SaaS billing), Clover (menu sync + payments).
 
 ## Setup
 
@@ -20,7 +20,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0007_plan_pricing_limits.sql`.
+   `supabase/migrations/0001_init.sql` through `0019_ordering_admin.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -40,12 +40,19 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
 |---|---|
 | `/` | Marketing landing page |
 | `/signup`, `/login`, `/onboarding` | Auth + restaurant profile setup |
-| `/app/...` | Owner dashboard: menus, screens, playlists, settings, billing |
+| `/app/...` | Owner dashboard: menus, POS, kitchen, floor, ordering, screens, billing |
+| `/app/pos` | Staff POS |
+| `/app/kitchen` | Kitchen ticket board |
+| `/app/floor` | Floor / table designer |
+| `/app/ordering` | Ordering settings + printers + print bridge tokens |
+| `/app/print-station` | Browser print station for queued tickets |
 | `/pair/:code` | Owner-side pairing confirmation (opened from the QR code) |
 | `/play` | Kiosk player — open this on the TV (append `?reset` to un-pair) |
 | `/m/:menuId` | Public customer menu — linked from the per-menu QR code in the editor |
-| `/r/:restaurantId` | Public restaurant hub — menus, ordering links & socials (the QR to print) |
-| `/app/print-qr/:format` | Printable QR kit: `poster`, `tent`, or `stickers` |
+| `/r/:restaurantId` | Public restaurant hub — menus, QR ordering (hub mode), delivery links |
+| `/t/:token` | Per-table guest ordering |
+| `/order` | Guest order without table (`?r=<restaurantId>`) |
+| `/app/print-qr/:format` | Printable QR kit: `poster`, `tent`, `stickers`, or `table-tents` |
 
 ### Pairing flow
 

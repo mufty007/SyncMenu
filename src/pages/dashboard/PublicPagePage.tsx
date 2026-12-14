@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Copy, ExternalLink, Printer } from "lucide-react";
+import { Copy, ExternalLink, Printer, UtensilsCrossed } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
@@ -88,6 +88,23 @@ export default function PublicPagePage() {
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
         {/* left column: links + menus */}
         <form onSubmit={save} className="space-y-6">
+          <div className="card flex flex-wrap items-center justify-between gap-3 border-brand/20 bg-brand/5 p-5">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand">
+                <UtensilsCrossed size={18} />
+              </div>
+              <div>
+                <p className="font-semibold">In-house ordering</p>
+                <p className="mt-0.5 text-sm text-smoke">
+                  Let guests order from this QR (or per-table codes) and send tickets to your kitchen.
+                </p>
+              </div>
+            </div>
+            <Link to="/app/ordering" className="btn-primary">
+              Set up ordering
+            </Link>
+          </div>
+
           <div className="card p-6">
             <label className="label" htmlFor="about">
               Tagline
@@ -193,6 +210,7 @@ export default function PublicPagePage() {
                   ["poster", "A4 poster"],
                   ["tent", "Table tent card"],
                   ["stickers", "Sticker sheet"],
+                  ["table-tents", "Per-table order QRs"],
                 ] as const
               ).map(([format, label]) => (
                 <Link

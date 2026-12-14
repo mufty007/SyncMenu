@@ -4,14 +4,11 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  CookingPot,
   ListVideo,
-  MonitorPlay,
-  Palette,
   Plug,
   QrCode,
-  RefreshCw,
   Store,
-  WifiOff,
   X,
   Zap,
 } from "lucide-react";
@@ -46,22 +43,18 @@ const CLOVER_FLOW = [
   {
     label: "You edit once",
     detail: "Prices, items, sold-outs — all in SyncMenu",
-    accent: "bg-brand/10 text-brand",
   },
   {
     label: "TVs update live",
     detail: "Every menu board in your shop, instantly",
-    accent: "bg-live/10 text-live",
   },
   {
     label: "Clover gets the push",
     detail: "Your POS menu stays matched",
-    accent: "bg-amber/15 text-amber",
   },
   {
     label: "Delivery apps follow",
     detail: "Uber Eats, DoorDash & Grubhub when linked in Clover",
-    accent: "bg-ink/5 text-ink",
   },
 ];
 
@@ -71,64 +64,108 @@ const DELIVERY_APPS = [
   { name: "Grubhub", color: "#F63440" },
 ];
 
-const FEATURES = [
+const SPOTLIGHTS = [
   {
-    icon: Zap,
-    title: "Instant sync",
-    body: "Change a price. It's on your screens in seconds. No USB sticks, no exports, no walking over to the TV.",
+    id: "boards",
+    eyebrow: "Live menu boards",
+    title: "Any TV with a browser becomes a menu board",
+    body: "Smart TVs, Fire sticks, tablets — open one link, scan a QR, and you're live. No USB sticks. No proprietary boxes.",
+    points: [
+      "Pair a screen in about a minute",
+      "Landscape or portrait per screen",
+      "Assign different menus to different TVs",
+    ],
+    visual: "board" as const,
   },
   {
-    icon: RefreshCw,
-    title: "Clover + delivery sync",
-    body: "Connect Clover and push menu changes from one place. Uber Eats, DoorDash, and Grubhub stay updated when they're linked through your Clover account.",
+    id: "sync",
+    eyebrow: "Instant sync",
+    title: "Change a price. It's on every screen in seconds.",
+    body: "SyncMenu is built around one promise: your menu stays matched. Edit once from your phone — boards flip without walking over to the TV.",
+    points: [
+      "Realtime updates over the internet",
+      "86 an item with one toggle",
+      "Last menu cached so screens never go blank",
+    ],
+    visual: "sync" as const,
   },
   {
-    icon: MonitorPlay,
-    title: "Any screen with a browser",
-    body: "Smart TVs, Google TV, tablets — if it opens a web page, it's a menu board. Pair it by scanning a QR code.",
+    id: "clover",
+    eyebrow: "Clover + delivery",
+    title: "Stop updating the same menu three times",
+    body: "Connect Clover and push menu changes from SyncMenu. When Uber Eats, DoorDash, or Grubhub are linked in Clover, those menus follow too.",
+    points: [
+      "One source of truth for POS and boards",
+      "Optional Clover delivery sync add-on",
+      "TVs can show the same menu or a different one",
+    ],
+    visual: "clover" as const,
   },
   {
-    icon: Palette,
+    id: "orders",
+    eyebrow: "QR + orders",
+    title: "QR menus, guest ordering, POS, and kitchen",
+    body: "Print a QR for the live customer menu. Take table or walk-up orders. Run staff POS and kitchen tickets from the same system of record.",
+    points: [
+      "Public menu pages with dietary filters",
+      "Guest QR ordering by table or walk-up",
+      "Staff POS, kitchen board, and thermal print",
+    ],
+    visual: "orders" as const,
+  },
+];
+
+const INCLUDED = [
+  {
     title: "Templates + design studio",
-    body: "Six professional looks, or design your own on a drag-and-drop canvas — fonts, photos, every color.",
+    body: "Nine professional looks, or design your own on a drag-and-drop canvas — fonts, photos, every color.",
   },
   {
-    icon: ListVideo,
     title: "Playlists & rotation",
-    body: "Rotate your main menu, lunch deals and specials on one screen with timed, animated slides.",
+    body: "Rotate your main menu, lunch deals, and specials on one screen with timed slides.",
   },
   {
-    icon: QrCode,
-    title: "QR menus & ordering links",
-    body: "One printable QR — customers get your live menu, dietary filters, Uber Eats & DoorDash buttons and socials.",
-  },
-  {
-    icon: WifiOff,
     title: "Never goes dark",
-    body: "Internet hiccup? Screens keep showing the last menu and reconnect on their own. No blank TVs at rush hour.",
+    body: "Internet hiccup? Screens keep showing the last menu and reconnect on their own.",
+  },
+  {
+    title: "Hardware you already have",
+    body: "If it opens a web page, it's a menu board. ~$25 streaming stick setup for true fullscreen.",
+  },
+  {
+    title: "Media library",
+    body: "Upload item photos and logos with per-plan storage — optimized for bright TV screens.",
+  },
+  {
+    title: "Printable QR kits",
+    body: "Posters, tents, and stickers that open your live menu or ordering flow.",
   },
 ];
 
 const STEPS = [
   {
-    n: "1",
+    n: "01",
     title: "Build your menu",
     body: "Add sections and items, pick a template — or design your own. Photos, featured items, the lot.",
+    tone: "bg-brand text-white",
   },
   {
-    n: "2",
+    n: "02",
     title: "Pair your TV",
-    body: "Open one link on the TV browser and scan the QR code with your phone. Takes about a minute.",
+    body: "Open one link on the TV browser and scan the QR with your phone. Takes about a minute.",
+    tone: "bg-ink text-white",
   },
   {
-    n: "3",
-    title: "Connect Clover (optional)",
-    body: "Already on Clover? Link your account and pick your delivery menu. Push once — POS and delivery apps follow.",
+    n: "03",
+    title: "Connect Clover",
+    body: "Optional. Link your account and pick your delivery menu. Push once — POS and apps follow.",
+    tone: "bg-cloud text-ink border border-mist",
   },
   {
-    n: "4",
+    n: "04",
     title: "Stay in sync",
-    body: "Every edit goes live on screens, Clover, and delivery — instantly. Sold out? Price change? Two taps.",
+    body: "Every edit goes live on screens, Clover, and delivery. Sold out? Price change? Two taps.",
+    tone: "bg-white text-ink border border-mist",
   },
 ];
 
@@ -142,7 +179,7 @@ const HARDWARE = [
   {
     title: "Streaming stick + kiosk app",
     tag: "~$25 — the pro setup",
-    body: "A Fire TV or Google TV stick running a kiosk browser: true fullscreen with zero browser bars, launches on power-on, recovers after power cuts.",
+    body: "A Fire TV or Google TV stick running a kiosk browser: true fullscreen, launches on power-on, recovers after power cuts.",
     recommended: true,
   },
   {
@@ -156,7 +193,7 @@ const HARDWARE = [
 const FAQS = [
   {
     q: "Do I need special hardware?",
-    a: "No. Any TV, tablet or screen with a web browser works. For a rock-solid setup, most shops plug a ~$25 Fire TV or Google TV stick into the TV and run the player in a kiosk browser app — true fullscreen, starts by itself when the power comes on.",
+    a: "No. Any TV, tablet or screen with a web browser works. For a rock-solid setup, most shops plug a ~$25 Fire TV or Google TV stick into the TV and run the player in a kiosk browser app.",
   },
   {
     q: "What happens if my internet drops?",
@@ -172,8 +209,24 @@ const FAQS = [
   },
   {
     q: "I use Clover for POS and delivery. Does SyncMenu work with that?",
-    a: "Yes. Connect your Clover account and choose which menu syncs to delivery. Edits in SyncMenu push to Clover — and if you've linked Uber Eats, DoorDash, or Grubhub inside Clover, those menus update too. Your TVs can show the same menu or a different one.",
+    a: "Yes. Connect your Clover account and choose which menu syncs to delivery. Edits in SyncMenu push to Clover — and if you've linked Uber Eats, DoorDash, or Grubhub inside Clover, those menus update too.",
   },
+  {
+    q: "Is ordering included?",
+    a: "Yes. Guest QR ordering, staff POS, kitchen tickets, and print station support ship with SyncMenu. Clover payments are optional when you connect your account.",
+  },
+];
+
+const SHOWCASE: { id: TemplateId; label: string; accent: string }[] = [
+  { id: "classic", label: "Classic", accent: "#FF6B2C" },
+  { id: "bold", label: "Bold Board", accent: "#FF6B2C" },
+  { id: "chalk", label: "Chalkboard", accent: "#FFB020" },
+  { id: "luxe", label: "Night Luxe", accent: "#D4AF7A" },
+  { id: "market", label: "Fresh Market", accent: "#22B573" },
+  { id: "spotlight", label: "Spotlight", accent: "#1E3A5F" },
+  { id: "vivid", label: "Vivid Zones", accent: "#E5484D" },
+  { id: "promo", label: "Promo Hero", accent: "#3B82F6" },
+  { id: "custom", label: "Your Design", accent: "#FF6B2C" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -224,17 +277,93 @@ function demoSections(wingsPrice: number) {
   ];
 }
 
-const SHOWCASE: { id: TemplateId; label: string; accent: string }[] = [
-  { id: "classic", label: "Classic", accent: "#FF6B2C" },
-  { id: "bold", label: "Bold Board", accent: "#FF6B2C" },
-  { id: "chalk", label: "Chalkboard", accent: "#FFB020" },
-  { id: "luxe", label: "Night Luxe", accent: "#D4AF7A" },
-  { id: "market", label: "Fresh Market", accent: "#22B573" },
-  { id: "spotlight", label: "Spotlight", accent: "#1E3A5F" },
-  { id: "vivid", label: "Vivid Zones", accent: "#E5484D" },
-  { id: "promo", label: "Promo Hero", accent: "#3B82F6" },
-  { id: "custom", label: "Your Design", accent: "#FF6B2C" },
-];
+function SpotlightVisual({
+  kind,
+  demoData,
+  pulse,
+}: {
+  kind: (typeof SPOTLIGHTS)[number]["visual"];
+  demoData: {
+    restaurantName: string;
+    logoUrl: null;
+    currency: string;
+    menuName: string;
+    sections: ReturnType<typeof demoSections>;
+  };
+  pulse: boolean;
+}) {
+  if (kind === "board" || kind === "sync") {
+    return (
+      <div
+        className={`overflow-hidden rounded-2xl border-[6px] border-ink bg-ink shadow-[0_24px_60px_rgba(31,41,51,0.18)] ${
+          pulse && kind === "sync" ? "sync-pulse" : ""
+        }`}
+      >
+        <ScaledFrame designWidth={1920} designHeight={1080}>
+          <MenuBoard
+            data={demoData}
+            templateId="bold"
+            config={{ accent: "#FF6B2C", theme: "light" }}
+            orientation="landscape"
+          />
+        </ScaledFrame>
+      </div>
+    );
+  }
+
+  if (kind === "clover") {
+    return (
+      <div className="rounded-2xl border border-mist bg-cloud p-6 sm:p-8">
+        <div className="space-y-3">
+          {CLOVER_FLOW.map((step, i) => (
+            <div
+              key={step.label}
+              className="flex items-start gap-3 rounded-xl border border-mist/80 bg-white px-4 py-3"
+            >
+              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand">
+                {i + 1}
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink">{step.label}</p>
+                <p className="mt-0.5 text-sm text-smoke">{step.detail}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {DELIVERY_APPS.map((app) => (
+            <span
+              key={app.name}
+              className="inline-flex items-center gap-2 rounded-full border border-mist bg-white px-3 py-1.5 text-xs font-medium"
+            >
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: app.color }} />
+              {app.name}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {[
+        { icon: QrCode, title: "QR menu", body: "Guests scan for the live menu" },
+        { icon: Store, title: "Staff POS", body: "Ring up orders at the counter" },
+        { icon: CookingPot, title: "Kitchen board", body: "Tickets that clear as you go" },
+        { icon: ListVideo, title: "Print station", body: "Thermal tickets from the queue" },
+      ].map(({ icon: Icon, title, body }) => (
+        <div key={title} className="rounded-2xl border border-mist bg-white p-5">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <Icon size={20} strokeWidth={1.75} />
+          </div>
+          <p className="mt-3 text-sm font-semibold">{title}</p>
+          <p className="mt-1 text-sm text-smoke">{body}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 
@@ -260,136 +389,124 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="marketing-shell">
       <SiteHeader />
 
-      {/* hero */}
-      <section className="mx-auto max-w-6xl px-4 pb-20 pt-12 text-center sm:px-6 sm:pb-24 sm:pt-16">
-        <Reveal>
-          <span className="inline-flex items-center gap-2 rounded-full border border-mist bg-cloud px-4 py-1.5 text-xs font-medium text-smoke">
-            <span className="h-1.5 w-1.5 rounded-full bg-live" />
-            Menu boards + Clover delivery sync
-          </span>
-          <h1 className="font-display mx-auto mt-6 max-w-4xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl md:text-7xl">
-            One menu.{" "}
-            <span className="text-brand">Every screen.</span>{" "}
-            Every delivery app.
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-smoke">
-            Update your menu once from your phone — it's live on every TV in your
-            shop, pushed to Clover, and synced to Uber Eats, DoorDash, and Grubhub
-            when they're connected through Clover. No USB sticks. No triple
-            updates. No outdated prices at rush hour.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link to="/signup" className="btn-primary px-7 py-3 text-base">
-              Start free trial
-            </Link>
-            <button onClick={changePrice} className="btn-secondary px-7 py-3 text-base">
-              See it live ↓
-            </button>
-          </div>
-          <p className="mt-3 text-xs text-smoke">
-            14 days free · No credit card to try it · Live in 15 minutes
-          </p>
-        </Reveal>
-
-        {/* interactive TV demo */}
-        <Reveal delay={120}>
-          <div className="relative mx-auto mt-14 max-w-4xl">
-            <div
-              className={`overflow-hidden rounded-3xl border-8 border-ink bg-ink shadow-2xl transition-shadow ${
-                pulse ? "sync-pulse" : ""
-              }`}
-            >
-              <ScaledFrame designWidth={1920} designHeight={1080}>
-                <MenuBoard
-                  data={demoData}
-                  templateId="bold"
-                  config={{ accent: "#FF6B2C", theme: "light" }}
-                  orientation="landscape"
-                />
-              </ScaledFrame>
+      {/* Hero — brand-first, left-weighted, product as anchor */}
+      <section className="relative overflow-hidden border-b border-mist bg-[radial-gradient(1200px_600px_at_80%_-10%,rgba(255,107,44,0.12),transparent_55%),linear-gradient(180deg,#fff_0%,#F5F7FA_100%)]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10 lg:pb-24">
+          <Reveal>
+            <p className="font-display text-sm font-semibold tracking-tight text-brand">SyncMenu</p>
+            <h1 className="font-display mt-4 max-w-xl text-4xl font-bold leading-[1.05] tracking-tight text-ink sm:text-5xl md:text-6xl">
+              Your menu.{" "}
+              <span className="text-brand">Every screen.</span> Always in sync.
+            </h1>
+            <p className="mt-5 max-w-[38ch] text-base leading-relaxed text-smoke sm:text-lg">
+              Digital menu boards, Clover delivery sync, QR ordering, and staff
+              POS — edit once from your phone and everything stays matched.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link to="/signup" className="btn-primary px-7 py-3 text-base">
+                Start free trial
+              </Link>
+              <button type="button" onClick={changePrice} className="btn-secondary px-7 py-3 text-base">
+                See it live
+              </button>
             </div>
-            <button
-              onClick={changePrice}
-              className="btn-primary absolute -bottom-5 left-1/2 w-max -translate-x-1/2 shadow-lg"
-            >
-              <Zap size={16} />
-              Change the wings price — watch it sync
-            </button>
-          </div>
-        </Reveal>
+            <p className="mt-3 text-xs text-smoke">
+              14 days free · No credit card to try it · Live in 15 minutes
+            </p>
+          </Reveal>
+
+          <Reveal delay={100}>
+            <div className="relative">
+              <div
+                className={`overflow-hidden rounded-[1.35rem] border-[8px] border-ink bg-ink shadow-[0_28px_70px_rgba(31,41,51,0.22)] transition-shadow ${
+                  pulse ? "sync-pulse" : ""
+                }`}
+              >
+                <ScaledFrame designWidth={1920} designHeight={1080}>
+                  <MenuBoard
+                    data={demoData}
+                    templateId="bold"
+                    config={{ accent: "#FF6B2C", theme: "light" }}
+                    orientation="landscape"
+                  />
+                </ScaledFrame>
+              </div>
+              <button
+                type="button"
+                onClick={changePrice}
+                className="btn-primary absolute -bottom-5 left-4 w-max shadow-lg sm:left-1/2 sm:-translate-x-1/2"
+              >
+                <Zap size={16} strokeWidth={1.75} />
+                Change the wings price — watch it sync
+              </button>
+            </div>
+          </Reveal>
+        </div>
       </section>
 
-      {/* clover + delivery sync */}
-      <section id="clover" className="scroll-mt-20 border-y border-mist bg-cloud py-20">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* Clover chain */}
+      <section id="clover" className="scroll-mt-20 border-b border-mist bg-white py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <div className="mx-auto max-w-3xl text-center">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-brand">
-                <Store size={14} />
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
                 Clover integration
-              </span>
-              <h2 className="font-display mt-5 text-3xl font-bold md:text-4xl">
+              </p>
+              <h2 className="font-display mt-3 text-3xl font-bold tracking-tight md:text-4xl">
                 Stop updating the same menu three times
               </h2>
               <p className="mt-4 text-lg leading-relaxed text-smoke">
-                Most shops run menu boards on TVs, a POS in Clover, and delivery
-                on Uber Eats or DoorDash. SyncMenu ties them together — edit once,
+                Most shops run boards on TVs, a POS in Clover, and delivery on
+                Uber Eats or DoorDash. SyncMenu ties them together — edit once,
                 and everything stays matched.
               </p>
             </div>
           </Reveal>
 
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {CLOVER_FLOW.map((step, i) => (
-              <Reveal key={step.label} delay={i * 80}>
-                <div className="card lift relative h-full p-6">
+              <Reveal key={step.label} delay={i * 70}>
+                <div className="relative h-full rounded-2xl border border-mist bg-cloud/70 p-5">
                   {i < CLOVER_FLOW.length - 1 && (
                     <ArrowRight
-                      size={18}
-                      className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-smoke/40 lg:block"
+                      size={16}
+                      className="absolute -right-2 top-1/2 z-10 hidden -translate-y-1/2 text-smoke/35 lg:block"
                       aria-hidden
                     />
                   )}
-                  <span
-                    className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${step.accent}`}
-                  >
-                    Step {i + 1}
-                  </span>
-                  <h3 className="mt-4 font-semibold">{step.label}</h3>
+                  <p className="text-xs font-semibold text-brand">Step {i + 1}</p>
+                  <h3 className="mt-3 font-semibold text-ink">{step.label}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-smoke">{step.detail}</p>
                 </div>
               </Reveal>
             ))}
           </div>
 
-          <Reveal delay={200}>
-            <div className="card mx-auto mt-10 max-w-3xl p-8 text-center">
-              <p className="text-sm font-medium text-smoke">
-                When these are connected inside Clover, they sync from SyncMenu too
-              </p>
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                {DELIVERY_APPS.map((app) => (
-                  <span
-                    key={app.name}
-                    className="inline-flex items-center gap-2 rounded-full border border-mist bg-white px-4 py-2 text-sm font-medium"
-                  >
+          <Reveal delay={180}>
+            <div className="mt-10 flex flex-col gap-5 rounded-2xl border border-mist bg-cloud px-6 py-7 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-medium text-smoke">
+                  When these are connected inside Clover, they sync from SyncMenu too
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {DELIVERY_APPS.map((app) => (
                     <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: app.color }}
-                    />
-                    {app.name}
-                  </span>
-                ))}
+                      key={app.name}
+                      className="inline-flex items-center gap-2 rounded-full border border-mist bg-white px-3.5 py-1.5 text-sm font-medium"
+                    >
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: app.color }}
+                      />
+                      {app.name}
+                    </span>
+                  ))}
+                </div>
               </div>
-              <p className="mt-6 text-sm leading-relaxed text-smoke">
-                Wings on special? 86 the coleslaw? Change it in SyncMenu — your TVs
-                flip instantly, Clover gets the update, and delivery menus follow.
-                One source of truth. Finally.
-              </p>
-              <Link to="/signup" className="btn-primary mt-6 inline-flex px-6 py-3">
+              <Link to="/signup" className="btn-primary shrink-0 px-6 py-3">
                 Try it with your menu
               </Link>
             </div>
@@ -397,43 +514,45 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* old way vs new way */}
-      <section className="bg-cloud py-20">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* Old vs new */}
+      <section className="border-b border-mist bg-cloud py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <h2 className="font-display text-center text-3xl font-bold md:text-4xl">
-              Still updating menus in three different places?
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-center text-smoke">
-              The TV file, the Clover inventory, the DoorDash listing — they
-              shouldn't be three separate jobs. Here's the difference:
-            </p>
+            <div className="max-w-2xl">
+              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+                Still updating menus in three different places?
+              </h2>
+              <p className="mt-3 text-smoke">
+                The TV file, the Clover inventory, the DoorDash listing —
+                they shouldn't be three separate jobs.
+              </p>
+            </div>
           </Reveal>
-          <div className="mt-12 grid gap-6 md:grid-cols-2">
+          <div className="mt-12 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
             <Reveal>
-              <div className="card lift h-full p-7">
-                <p className="text-sm font-semibold uppercase tracking-wider text-alert">
-                  The old way
-                </p>
-                <ul className="mt-4 space-y-3">
+              <div className="h-full rounded-2xl border border-mist bg-white p-7">
+                <p className="text-sm font-semibold text-alert">The old way</p>
+                <ul className="mt-5 space-y-3.5">
                   {OLD_WAY.map((line) => (
                     <li key={line} className="flex items-start gap-2.5 text-sm text-smoke">
-                      <X size={17} className="mt-0.5 shrink-0 text-alert" />
+                      <X size={17} className="mt-0.5 shrink-0 text-alert" strokeWidth={1.75} />
                       {line}
                     </li>
                   ))}
                 </ul>
               </div>
             </Reveal>
-            <Reveal delay={120}>
-              <div className="card lift h-full border-brand/30 p-7 ring-1 ring-brand/20">
-                <p className="text-sm font-semibold uppercase tracking-wider text-brand">
-                  With SyncMenu
-                </p>
-                <ul className="mt-4 space-y-3">
+            <Reveal delay={100}>
+              <div className="h-full rounded-2xl border border-brand/25 bg-white p-7 ring-1 ring-brand/15">
+                <p className="text-sm font-semibold text-brand">With SyncMenu</p>
+                <ul className="mt-5 space-y-3.5">
                   {NEW_WAY.map((line) => (
-                    <li key={line} className="flex items-start gap-2.5 text-sm">
-                      <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-live" />
+                    <li key={line} className="flex items-start gap-2.5 text-sm text-ink">
+                      <CheckCircle2
+                        size={17}
+                        className="mt-0.5 shrink-0 text-live"
+                        strokeWidth={1.75}
+                      />
                       {line}
                     </li>
                   ))}
@@ -444,115 +563,187 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* features */}
-      <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-20">
-        <Reveal>
-          <h2 className="font-display text-center text-3xl font-bold md:text-4xl">
-            Everything a busy shop needs — boards, Clover, delivery
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-smoke">
-            Built for chicken shops, sandwich counters, and takeaways that run
-            hard. Professional menus without a designer or an IT person.
-          </p>
-        </Reveal>
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, body }, i) => (
-            <Reveal key={title} delay={(i % 3) * 100}>
-              <div className="card lift h-full p-7">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand/10">
-                  <Icon size={22} className="text-brand" />
-                </div>
-                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-smoke">{body}</p>
-              </div>
-            </Reveal>
-          ))}
+      {/* Feature spotlights */}
+      <section id="features" className="scroll-mt-20 border-b border-mist bg-white py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Reveal>
+            <div className="max-w-2xl">
+              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+                What SyncMenu sells — boards, sync, orders
+              </h2>
+              <p className="mt-3 text-lg text-smoke">
+                Built for chicken shops, sandwich counters, and takeaways that
+                run hard. Professional menus without a designer or an IT person.
+              </p>
+            </div>
+          </Reveal>
+
+          <div className="mt-16 space-y-20">
+            {SPOTLIGHTS.map((spot, i) => {
+              const reverse = i % 2 === 1;
+              return (
+                <Reveal key={spot.id} delay={40}>
+                  <div
+                    className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-14 ${
+                      reverse ? "lg:[&>*:first-child]:order-2" : ""
+                    }`}
+                  >
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
+                        {spot.eyebrow}
+                      </p>
+                      <h3 className="font-display mt-3 text-2xl font-bold tracking-tight md:text-3xl">
+                        {spot.title}
+                      </h3>
+                      <p className="mt-4 max-w-[48ch] text-base leading-relaxed text-smoke">
+                        {spot.body}
+                      </p>
+                      <ul className="mt-6 space-y-2.5">
+                        {spot.points.map((point) => (
+                          <li key={point} className="flex items-start gap-2.5 text-sm text-ink">
+                            <Check
+                              size={16}
+                              className="mt-0.5 shrink-0 text-brand"
+                              strokeWidth={2}
+                            />
+                            {point}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <SpotlightVisual kind={spot.visual} demoData={demoData} pulse={pulse} />
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* template showcase */}
-      <section className="bg-ink py-20">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* Everything included — Shopify-style divided rows */}
+      <section className="border-b border-mist bg-cloud py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <h2 className="font-display text-center text-3xl font-bold text-white md:text-4xl">
-              Nine looks. Or design your own.
-            </h2>
-            <p className="mx-auto mt-3 max-w-lg text-center text-white/60">
-              Real templates from the product, rendered with a real menu. Your
-              logo, your colors, your photos — without touching a design tool.
-            </p>
+            <div className="max-w-2xl">
+              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+                Everything included on every plan
+              </h2>
+              <p className="mt-3 text-smoke">
+                Screen limits change by tier. The product does not.
+              </p>
+            </div>
           </Reveal>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {SHOWCASE.map((t, i) => (
-              <Reveal key={t.id} delay={i * 120}>
-                <div className="lift overflow-hidden rounded-2xl border-4 border-white/10 shadow-xl">
-                  <ScaledFrame designWidth={1920} designHeight={1080}>
-                    <MenuBoard
-                      data={demoData}
-                      templateId={t.id}
-                      config={{ accent: t.accent }}
-                      orientation="landscape"
-                    />
-                  </ScaledFrame>
+          <div className="mt-10 border-b border-mist">
+            {INCLUDED.map((row, i) => (
+              <Reveal key={row.title} delay={i * 40}>
+                <div className="feature-row">
+                  <h3 className="text-base font-semibold text-ink">{row.title}</h3>
+                  <p className="text-sm leading-relaxed text-smoke sm:text-base">{row.body}</p>
                 </div>
-                <p className="mt-3 text-center text-sm font-medium text-white/80">
-                  {t.label}
-                </p>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* how it works */}
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <Reveal>
-          <h2 className="font-display text-center text-3xl font-bold md:text-4xl">
-            Live on your TV in minutes
-          </h2>
-        </Reveal>
-        <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
-            <Reveal key={s.n} delay={i * 120}>
-              <div className="text-center">
-                <div className="font-display mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand text-lg font-bold text-white">
-                  {s.n}
+      {/* How it works — 7shifts-style numbered bento */}
+      <section id="how-it-works" className="scroll-mt-20 border-b border-mist bg-white py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Reveal>
+            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+              Live on your TV in minutes
+            </h2>
+            <p className="mt-3 max-w-xl text-smoke">
+              Four steps. No installer. No USB stick.
+            </p>
+          </Reveal>
+          <div className="mt-12 grid gap-4 md:grid-cols-2">
+            {STEPS.map((s, i) => (
+              <Reveal key={s.n} delay={i * 70}>
+                <div className={`h-full rounded-2xl p-7 ${s.tone}`}>
+                  <p
+                    className={`font-display text-4xl font-bold tracking-tight ${
+                      s.tone.includes("text-white") ? "text-white/35" : "text-brand/40"
+                    }`}
+                  >
+                    {s.n}
+                  </p>
+                  <h3 className="mt-4 text-xl font-semibold">{s.title}</h3>
+                  <p
+                    className={`mt-2 text-sm leading-relaxed ${
+                      s.tone.includes("text-white") ? "text-white/75" : "text-smoke"
+                    }`}
+                  >
+                    {s.body}
+                  </p>
                 </div>
-                <h3 className="mt-4 font-semibold">{s.title}</h3>
-                <p className="mt-2 text-sm text-smoke">{s.body}</p>
-              </div>
-            </Reveal>
-          ))}
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* hardware */}
-      <section className="bg-cloud py-20">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* Template showcase */}
+      <section className="border-b border-ink bg-ink py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <h2 className="font-display text-center text-3xl font-bold md:text-4xl">
-              Runs on hardware you already have
+            <h2 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">
+              Nine looks. Or design your own.
             </h2>
-            <p className="mx-auto mt-3 max-w-lg text-center text-smoke">
-              No proprietary boxes, no installer visits. If it opens a web
-              page, it's a menu board.
+            <p className="mt-3 max-w-lg text-white/60">
+              Real templates from the product, rendered with a real menu. Your
+              logo, your colors, your photos — without touching a design tool.
             </p>
           </Reveal>
-          <div className="mt-12 grid items-stretch gap-6 md:grid-cols-3">
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {SHOWCASE.map((t, i) => (
+              <Reveal key={t.id} delay={i * 60}>
+                <div>
+                  <div className="overflow-hidden rounded-xl border border-white/10 shadow-xl">
+                    <ScaledFrame designWidth={1920} designHeight={1080}>
+                      <MenuBoard
+                        data={demoData}
+                        templateId={t.id}
+                        config={{ accent: t.accent }}
+                        orientation="landscape"
+                      />
+                    </ScaledFrame>
+                  </div>
+                  <p className="mt-3 text-sm font-medium text-white/75">{t.label}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Hardware */}
+      <section className="border-b border-mist bg-cloud py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Reveal>
+            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+              Runs on hardware you already have
+            </h2>
+            <p className="mt-3 max-w-lg text-smoke">
+              No proprietary boxes, no installer visits. If it opens a web page,
+              it's a menu board.
+            </p>
+          </Reveal>
+          <div className="mt-12 grid items-stretch gap-4 md:grid-cols-3">
             {HARDWARE.map((h, i) => (
-              <Reveal key={h.title} delay={i * 120}>
+              <Reveal key={h.title} delay={i * 70}>
                 <div
-                  className={`card lift relative h-full p-7 ${
-                    h.recommended ? "border-brand ring-2 ring-brand" : ""
+                  className={`relative h-full rounded-2xl border bg-white p-7 ${
+                    h.recommended ? "border-brand ring-1 ring-brand/30" : "border-mist"
                   }`}
                 >
                   {h.recommended && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3.5 py-1 text-xs font-semibold text-white">
+                    <span className="absolute -top-3 left-5 rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white">
                       Recommended
                     </span>
                   )}
                   <h3 className="font-semibold">{h.title}</h3>
-                  <p className="mt-0.5 text-xs font-medium text-brand">{h.tag}</p>
+                  <p className="mt-1 text-xs font-medium text-brand">{h.tag}</p>
                   <p className="mt-3 text-sm leading-relaxed text-smoke">{h.body}</p>
                 </div>
               </Reveal>
@@ -561,80 +752,94 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* pricing */}
-      <section id="pricing" className="scroll-mt-20 py-20">
-        <div className="mx-auto max-w-6xl px-6">
+      {/* Pricing */}
+      <section id="pricing" className="scroll-mt-20 border-b border-mist bg-white py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
-            <h2 className="font-display text-center text-3xl font-bold md:text-4xl">
-              Simple pricing. Pick your screen plan.
-            </h2>
-            <p className="mx-auto mt-3 max-w-md text-center text-smoke">
-              Every core feature is included. Add Clover delivery sync only if you need it.
-            </p>
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+                Simple pricing. Pick your screen plan.
+              </h2>
+              <p className="mt-3 text-smoke">
+                Every core feature is included. Add Clover delivery sync only if you need it.
+              </p>
+            </div>
           </Reveal>
           <BillingIntervalToggle
             value={billingInterval}
             onChange={setBillingInterval}
             className="mt-8"
           />
-          <div className="mt-10 grid items-start gap-6 md:grid-cols-3">
+          <div className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
             {plans.map((plan, i) => {
               const price =
                 billingInterval === "yearly" ? plan.annualMonthly : plan.monthly;
               return (
-              <Reveal key={plan.id} delay={i * 120}>
-                <div
-                  className={`card lift relative p-7 ${
-                    plan.popular ? "border-brand ring-2 ring-brand md:-mt-3 md:pb-10" : ""
-                  }`}
-                >
-                  {plan.popular && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3.5 py-1 text-xs font-semibold text-white">
-                      Most popular
-                    </span>
-                  )}
-                  <p className="font-semibold">{plan.name}</p>
-                  <p className="mt-0.5 text-sm text-smoke">{plan.tagline}</p>
-                  <p className="mt-4">
-                    <span className="font-display text-4xl font-bold">${price}</span>
-                    <span className="text-sm text-smoke">/month</span>
-                  </p>
-                  <p className="mt-0.5 text-xs text-smoke">
-                    {billingInterval === "yearly"
-                      ? `billed annually ($${plan.annualMonthly * 12}/yr)`
-                      : `or ~$${plan.annualMonthly}/mo billed annually`}
-                  </p>
-                  <ul className="mt-5 space-y-2.5">
-                    {plan.perks.map((perk) => (
-                      <li key={perk} className="flex items-center gap-2.5 text-sm">
-                        <Check size={15} className="shrink-0 text-live" /> {perk}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    to={planCheckoutPath(plan.id, billingInterval)}
-                    className={`${plan.popular ? "btn-primary" : "btn-secondary"} mt-6 w-full`}
+                <Reveal key={plan.id} delay={i * 70}>
+                  <div
+                    className={`flex h-full flex-col rounded-2xl border p-7 ${
+                      plan.popular
+                        ? "border-brand bg-white ring-1 ring-brand/25"
+                        : "border-mist bg-white"
+                    }`}
                   >
-                    {billingInterval === "yearly"
-                      ? `Get ${plan.name} — annual`
-                      : `Get ${plan.name} — monthly`}
-                  </Link>
-                </div>
-              </Reveal>
-            );
+                    {plan.popular && (
+                      <span className="mb-3 w-fit rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white">
+                        Most popular
+                      </span>
+                    )}
+                    <p className="font-semibold">{plan.name}</p>
+                    <p className="mt-0.5 min-h-[1.25rem] text-sm text-smoke">{plan.tagline}</p>
+                    <p className="mt-5">
+                      <span className="font-display text-4xl font-bold tabular-nums">
+                        ${price}
+                      </span>
+                      <span className="text-sm text-smoke">/month</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-smoke">
+                      {billingInterval === "yearly"
+                        ? `billed annually ($${plan.annualMonthly * 12}/yr)`
+                        : `or ~$${plan.annualMonthly}/mo billed annually`}
+                    </p>
+                    <ul className="mt-6 flex-1 space-y-2.5">
+                      {plan.perks.map((perk) => (
+                        <li key={perk} className="flex items-start gap-2.5 text-sm">
+                          <Check
+                            size={15}
+                            className="mt-0.5 shrink-0 text-live"
+                            strokeWidth={2}
+                          />
+                          {perk}
+                        </li>
+                      ))}
+                    </ul>
+                    <Link
+                      to={planCheckoutPath(plan.id, billingInterval)}
+                      className={`${
+                        plan.popular ? "btn-primary" : "btn-secondary"
+                      } mt-7 w-full`}
+                    >
+                      {billingInterval === "yearly"
+                        ? `Get ${plan.name} — annual`
+                        : `Get ${plan.name} — monthly`}
+                    </Link>
+                  </div>
+                </Reveal>
+              );
             })}
           </div>
+
           <Reveal>
             <div className="mt-8 rounded-2xl border border-mist bg-cloud p-6 md:flex md:items-center md:justify-between md:gap-8">
               <div className="flex items-start gap-4">
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                  <Plug size={21} />
+                  <Plug size={21} strokeWidth={1.75} />
                 </div>
                 <div>
                   <p className="font-semibold">Clover delivery sync add-on</p>
                   <p className="mt-1 max-w-2xl text-pretty text-sm text-smoke">
-                    Update one SyncMenu delivery menu and push changes to Clover inventory,
-                    including connected delivery apps.
+                    Update one SyncMenu delivery menu and push changes to Clover
+                    inventory, including connected delivery apps.
                   </p>
                 </div>
               </div>
@@ -667,87 +872,84 @@ export default function Landing() {
               ))}
             </div>
             <p className="mt-3 text-center text-xs text-smoke">
-              Add-on pricing is set by SyncMenu. Your account is enabled for Clover by the platform
-              team after signup.
+              Add-on pricing is set by SyncMenu. Your account is enabled for
+              Clover by the platform team after signup.
             </p>
           </Reveal>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-6 py-20">
-        <Reveal>
-          <h2 className="font-display text-center text-3xl font-bold md:text-4xl">
-            Questions owners actually ask
-          </h2>
-        </Reveal>
-        <div className="mt-10 space-y-4">
-          {FAQS.map((f, i) => (
-            <Reveal key={f.q} delay={i * 80}>
-              <details className="card group p-5 open:pb-6">
-                <summary className="cursor-pointer list-none font-medium marker:hidden">
-                  <span className="flex items-center justify-between gap-4">
-                    {f.q}
-                    <span className="text-brand transition-transform duration-200 group-open:rotate-45">
-                      +
-                    </span>
-                  </span>
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-smoke">{f.a}</p>
-              </details>
-            </Reveal>
-          ))}
+      {/* FAQ — two-column, no accordion */}
+      <section className="border-b border-mist bg-white py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Reveal>
+            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+              Questions owners actually ask
+            </h2>
+          </Reveal>
+          <div className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2">
+            {FAQS.map((f, i) => (
+              <Reveal key={f.q} delay={(i % 2) * 60}>
+                <div className="border-t border-mist pt-5">
+                  <h3 className="text-base font-semibold text-ink">{f.q}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-smoke">{f.a}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* For designers */}
-      <section className="mx-auto max-w-6xl px-6 pb-16">
-        <Reveal>
-          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-ink/10 bg-white px-8 py-10 md:flex-row md:items-center">
-            <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ember">
-                Partner channel
-              </p>
-              <h2 className="mt-2 font-display text-2xl font-bold text-ink md:text-3xl">
-                Design menus for restaurants? Use SyncMenu free.
-              </h2>
-              <p className="mt-3 text-ink-2">
-                Create boards, invite the shop as a limited operator, and they pay
-                from $15/mo. You keep design control until either side transfers.
-              </p>
+      <section className="border-b border-mist bg-cloud py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Reveal>
+            <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-ink/10 bg-white px-8 py-10 md:flex-row md:items-center">
+              <div className="max-w-xl">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">
+                  Partner channel
+                </p>
+                <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink md:text-3xl">
+                  Design menus for restaurants? Use SyncMenu free.
+                </h2>
+                <p className="mt-3 text-smoke">
+                  Create boards, invite the shop as a limited operator, and they
+                  pay from $15/mo. You keep design control until either side
+                  transfers.
+                </p>
+              </div>
+              <Link
+                to="/for-designers"
+                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-ink/90 active:scale-[0.98]"
+              >
+                For designers
+              </Link>
             </div>
-            <Link
-              to="/for-designers"
-              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-ink px-6 py-3 text-sm font-medium text-white transition hover:bg-ink/90"
-            >
-              For designers
-            </Link>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </section>
 
-      {/* CTA band */}
-      <section className="mx-auto max-w-6xl px-6 pb-20">
-        <Reveal>
-          <div
-            className="rounded-3xl px-8 py-14 text-center text-white"
-            style={{ background: "linear-gradient(120deg, #FF6B2C 0%, #E4501A 100%)" }}
-          >
-            <h2 className="font-display text-3xl font-bold md:text-4xl">
-              Your menu, finally in one place.
-            </h2>
-            <p className="mx-auto mt-3 max-w-lg text-white/85">
-              TVs live tonight. Clover connected in minutes. Delivery apps that
-              follow when you're ready. Start free — no credit card.
-            </p>
-            <Link
-              to="/signup"
-              className="mt-7 inline-flex items-center justify-center rounded-xl bg-white px-7 py-3 text-base font-medium text-ember transition-transform duration-200 hover:scale-[1.03]"
-            >
-              Start your 14-day free trial
-            </Link>
-          </div>
-        </Reveal>
+      {/* Closing CTA */}
+      <section className="bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Reveal>
+            <div className="rounded-2xl bg-brand px-8 py-14 text-center text-white sm:px-12">
+              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+                Your menu, finally in one place.
+              </h2>
+              <p className="mx-auto mt-3 max-w-lg text-white/90">
+                TVs live tonight. Clover connected in minutes. Delivery apps that
+                follow when you're ready. Start free — no credit card.
+              </p>
+              <Link
+                to="/signup"
+                className="mt-7 inline-flex items-center justify-center rounded-xl bg-white px-7 py-3 text-base font-medium text-ember transition duration-200 hover:bg-cloud active:scale-[0.98]"
+              >
+                Start your 14-day free trial
+              </Link>
+            </div>
+          </Reveal>
+        </div>
       </section>
 
       <SiteFooter />

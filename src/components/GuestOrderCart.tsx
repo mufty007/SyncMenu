@@ -1,0 +1,288 @@
+import { useMemo, useState } from "react";
+import { Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { formatPrice } from "../lib/format";
+import type { CartLine, MenuItem } from "../lib/types";
+
+export function useGuestCart() {
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [open, setOpen] = useState(false);
+
+  function addItem(item: MenuItem, instructions = "") {
+    setCart((prev) => {
+      const existing = prev.find(
+        (l) => l.menu_item_id === item.id && l.instructions === instructions
+      );
+      if (existing) {
+        return prev.map((l) => (l === existing ? { ...l, qty: l.qty + 1 } : l));
+      }
+      return [
+        ...prev,
+        {
+          menu_item_id: item.id,
+          name: item.name,
+          unit_price: Number(item.price),
+          qty: 1,
+          instructions,
+        },
+      ];
+    });
+    setOpen(true);
+  }
+
+  function updateQty(index: number, delta: number) {
+    setCart((prev) =>
+      prev
+        .map((l, i) => (i === index ? { ...l, qty: l.qty + delta } : l))
+        .filter((l) => l.qty > 0)
+    );
+  }
+
+  function clear() {
+    setCart([]);
+    setOpen(false);
+  }
+
+  const count = cart.reduce((n, l) => n + l.qty, 0);
+  const subtotal = cart.reduce((n, l) => n + l.unit_price * l.qty, 0);
+
+  return { cart, open, setOpen, addItem, updateQty, clear, count, subtotal, setCart };
+}
+
+export function GuestCartButton({
+  count,
+  accent,
+  onClick,
+}: {
+  count: number;
+  accent: string;
+  onClick: () => void;
+}) {
+  if (count <= 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg"
+      style={{ background: accent }}
+    >
+      <ShoppingBag size={16} />
+      View cart · {count}
+    </button>
+  );
+}
+
+export function GuestCartSheet({
+  open,
+  onClose,
+  cart,
+  setCart,
+  updateQty,
+  subtotal,
+  taxRateBps,
+  currency,
+  accent,
+  requireGuestName,
+  tipPrompts,
+  cloverPayments,
+  submitting,
+  onSubmit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  cart: CartLine[];
+  setCart: React.Dispatch<React.SetStateAction<CartLine[]>>;
+  updateQty: (index: number, delta: number) => void;
+  subtotal: number;
+  taxRateBps: number;
+  currency: string;
+  accent: string;
+  requireGuestName: boolean;
+  tipPrompts: number[];
+  cloverPayments: boolean;
+  submitting: boolean;
+  onSubmit: (opts: {
+    guestLabel: string;
+    notes: string;
+    tip: number;
+    payWithClover: boolean;
+  }) => Promise<void>;
+}) {
+  const [guestLabel, setGuestLabel] = useState("");
+  const [notes, setNotes] = useState("");
+  const [tipPct, setTipPct] = useState<number | null>(null);
+  const [customTip, setCustomTip] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const tax = useMemo(
+    () => Math.round(subtotal * taxRateBps) / 10000,
+    [subtotal, taxRateBps]
+  );
+  const tip = tipPct != null
+    ? Math.round(subtotal * tipPct) / 100
+    : Number(customTip) || 0;
+  const total = subtotal + tax + tip;
+
+  if (!open) return null;
+
+  async function submit(payWithClover: boolean) {
+    setError(null);
+    if (requireGuestName && !guestLabel.trim()) {
+      setError("Please enter your name.");
+      return;
+    }
+    try {
+      await onSubmit({ guestLabel, notes, tip, payWithClover });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not submit order");
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Your order</h2>
+          <button className="btn-ghost px-2" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
+
+        <ul className="mt-4 space-y-3">
+          {cart.map((line, index) => (
+            <li key={`${line.menu_item_id}-${index}`} className="text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{line.name}</p>
+                  <p style={{ color: accent }} className="font-semibold">
+                    {formatPrice(line.unit_price * line.qty, currency)}
+                  </p>
+                  <input
+                    className="input mt-1 py-1 text-xs"
+                    placeholder="Instructions (no onions…)"
+                    value={line.instructions}
+                    onChange={(e) =>
+                      setCart((prev) =>
+                        prev.map((l, i) =>
+                          i === index ? { ...l, instructions: e.target.value } : l
+                        )
+                      )
+                    }
+                  />
+                </div>
+                <div className="flex items-center gap-1">
+                  <button className="btn-ghost px-1.5" onClick={() => updateQty(index, -1)}>
+                    <Minus size={14} />
+                  </button>
+                  <span className="w-5 text-center font-semibold">{line.qty}</span>
+                  <button className="btn-ghost px-1.5" onClick={() => updateQty(index, 1)}>
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-4 space-y-2">
+          <input
+            className="input"
+            placeholder={requireGuestName ? "Your name (required)" : "Your name (optional)"}
+            value={guestLabel}
+            onChange={(e) => setGuestLabel(e.target.value)}
+          />
+          <textarea
+            className="input min-h-[72px]"
+            placeholder="Order notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </div>
+
+        {tipPrompts.length > 0 && (
+          <div className="mt-3">
+            <p className="text-xs font-medium text-smoke">Tip</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {tipPrompts.map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  className="rounded-full border px-3 py-1 text-xs font-medium"
+                  style={
+                    tipPct === pct
+                      ? { background: accent, borderColor: accent, color: "#fff" }
+                      : undefined
+                  }
+                  onClick={() => {
+                    setTipPct(pct);
+                    setCustomTip("");
+                  }}
+                >
+                  {pct}%
+                </button>
+              ))}
+              <input
+                className="input w-24 py-1 text-xs"
+                placeholder="Custom $"
+                value={customTip}
+                onChange={(e) => {
+                  setCustomTip(e.target.value);
+                  setTipPct(null);
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="mt-4 space-y-1 border-t border-mist pt-3 text-sm">
+          <div className="flex justify-between">
+            <span className="text-smoke">Subtotal</span>
+            <span>{formatPrice(subtotal, currency)}</span>
+          </div>
+          {tax > 0 && (
+            <div className="flex justify-between">
+              <span className="text-smoke">Tax</span>
+              <span>{formatPrice(tax, currency)}</span>
+            </div>
+          )}
+          {tip > 0 && (
+            <div className="flex justify-between">
+              <span className="text-smoke">Tip</span>
+              <span>{formatPrice(tip, currency)}</span>
+            </div>
+          )}
+          <div className="flex justify-between font-semibold">
+            <span>Total</span>
+            <span>{formatPrice(total, currency)}</span>
+          </div>
+        </div>
+
+        {error && <p className="mt-3 text-sm text-alert">{error}</p>}
+
+        <div className="mt-4 flex flex-col gap-2">
+          <button
+            className="btn-primary w-full"
+            style={{ background: accent, borderColor: accent }}
+            disabled={submitting || cart.length === 0}
+            onClick={() => void submit(false)}
+          >
+            {submitting ? "Sending…" : "Place order"}
+          </button>
+          {cloverPayments && (
+            <button
+              className="btn-secondary w-full"
+              disabled={submitting || cart.length === 0}
+              onClick={() => void submit(true)}
+            >
+              Place order & pay with card
+            </button>
+          )}
+          <p className="text-center text-[11px] text-smoke">
+            {cloverPayments
+              ? "Or place without paying — staff can collect at the counter."
+              : "Pay at the counter when your order is ready."}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

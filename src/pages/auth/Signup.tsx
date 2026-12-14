@@ -70,7 +70,7 @@ export default function Signup() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="auth-shell">
       <div className="w-full max-w-md">
         <div className="mb-8 flex justify-center">
           <Link to="/">
@@ -78,8 +78,8 @@ export default function Signup() {
           </Link>
         </div>
         {needsConfirm ? (
-          <div className="card p-8 text-center">
-            <h1 className="text-xl font-semibold">Check your inbox</h1>
+          <div className="rounded-2xl border border-mist bg-white p-8 text-center shadow-[0_12px_40px_rgba(31,41,51,0.05)]">
+            <h1 className="font-display text-2xl font-bold tracking-tight">Check your inbox</h1>
             <p className="mt-2 text-sm text-smoke">
               We sent a confirmation link to <strong>{email}</strong>. Click it,
               then come back and log in.
@@ -89,8 +89,11 @@ export default function Signup() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="card p-8">
-            <h1 className="text-xl font-semibold">
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-2xl border border-mist bg-white p-8 shadow-[0_12px_40px_rgba(31,41,51,0.05)]"
+          >
+            <h1 className="font-display text-2xl font-bold tracking-tight">
               {isDesigner ? "Create your designer account" : "Start your free trial"}
             </h1>
             <p className="mt-1 text-sm text-smoke">

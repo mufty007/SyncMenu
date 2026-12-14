@@ -15,11 +15,15 @@ export default function CustomerMenuList({
   accent,
   currency,
   badgeText = "Popular",
+  orderable = false,
+  onAddItem,
 }: {
   sections: SectionWithItems[];
   accent: string;
   currency: string;
   badgeText?: string;
+  orderable?: boolean;
+  onAddItem?: (item: MenuItem) => void;
 }) {
   const [query, setQuery] = useState("");
   const [activeTags, setActiveTags] = useState<string[]>([]);
@@ -176,6 +180,16 @@ export default function CustomerMenuList({
                       <p className="mt-0.5 text-xs font-medium text-smoke/80">
                         {item.calories} kcal
                       </p>
+                    )}
+                    {orderable && onAddItem && (
+                      <button
+                        type="button"
+                        className="mt-2 rounded-full px-3 py-1 text-xs font-semibold text-white"
+                        style={{ background: accent }}
+                        onClick={() => onAddItem(item)}
+                      >
+                        Add
+                      </button>
                     )}
                   </div>
                 </div>

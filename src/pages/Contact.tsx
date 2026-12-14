@@ -18,23 +18,26 @@ export default function Contact() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="marketing-shell">
       <SiteHeader />
 
-      <section className="mx-auto max-w-6xl px-6 pb-24 pt-16">
+      <section className="mx-auto max-w-6xl px-4 pb-24 pt-14 sm:px-6 sm:pt-16">
         <Reveal>
-          <div className="text-center">
-            <h1 className="font-display text-4xl font-bold md:text-5xl">
+          <div className="max-w-2xl">
+            <p className="font-display text-sm font-semibold tracking-tight text-brand">
+              SyncMenu
+            </p>
+            <h1 className="font-display mt-3 text-4xl font-bold tracking-tight md:text-5xl">
               Talk to a human
             </h1>
-            <p className="mx-auto mt-4 max-w-lg text-smoke">
-              Question about screens, pricing, or getting your first menu live?
-              We answer fast — owners are busy, we get it.
+            <p className="mt-4 max-w-lg text-smoke">
+              Question about screens, pricing, Clover sync, or getting your first
+              menu live? We answer fast — owners are busy, we get it.
             </p>
           </div>
         </Reveal>
 
-        <div className="mt-14 grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+        <div className="mt-14 grid items-start gap-6 lg:grid-cols-[320px_1fr]">
           <div className="space-y-4">
             {[
               {
@@ -57,10 +60,10 @@ export default function Contact() {
                 body: "Pairing or sync issues? Try reloading the TV player first — it reconnects automatically.",
               },
             ].map(({ icon: Icon, title, body }, i) => (
-              <Reveal key={title} delay={i * 100}>
-                <div className="card lift flex gap-4 p-5">
+              <Reveal key={title} delay={i * 80}>
+                <div className="flex gap-4 rounded-2xl border border-mist bg-cloud/60 p-5">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10">
-                    <Icon size={19} className="text-brand" />
+                    <Icon size={19} className="text-brand" strokeWidth={1.75} />
                   </div>
                   <div>
                     <p className="font-semibold">{title}</p>
@@ -71,8 +74,8 @@ export default function Contact() {
             ))}
           </div>
 
-          <Reveal delay={150}>
-            <form onSubmit={handleSubmit} className="card p-7">
+          <Reveal delay={120}>
+            <form onSubmit={handleSubmit} className="rounded-2xl border border-mist bg-white p-7 shadow-[0_12px_40px_rgba(31,41,51,0.04)]">
               <h2 className="text-lg font-semibold">Send a message</h2>
               <p className="mt-1 text-xs text-smoke">
                 This opens your email app with everything filled in.
@@ -119,7 +122,7 @@ export default function Contact() {
                 />
               </div>
               <button type="submit" className="btn-primary mt-5">
-                <Mail size={15} /> Send message
+                <Mail size={15} strokeWidth={1.75} /> Send message
               </button>
             </form>
           </Reveal>

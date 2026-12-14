@@ -37,6 +37,14 @@ const HubPage = lazy(() => import("./pages/HubPage"));
 const PublicPagePage = lazy(() => import("./pages/dashboard/PublicPagePage"));
 const TvSetupPage = lazy(() => import("./pages/dashboard/TvSetupPage"));
 const PrintQrPage = lazy(() => import("./pages/PrintQrPage"));
+const KitchenPage = lazy(() => import("./pages/dashboard/KitchenPage"));
+const PosPage = lazy(() => import("./pages/dashboard/PosPage"));
+const FloorPlanPage = lazy(() => import("./pages/dashboard/FloorPlanPage"));
+const OrderingSettingsPage = lazy(() => import("./pages/dashboard/OrderingSettingsPage"));
+const PrintStationPage = lazy(() => import("./pages/dashboard/PrintStationPage"));
+const GuestOrderPage = lazy(() => import("./pages/GuestOrderPage"));
+const GuestOrderStatusPage = lazy(() => import("./pages/GuestOrderStatusPage"));
+const OrdersHistoryPage = lazy(() => import("./pages/dashboard/OrdersHistoryPage"));
 const PlatformLayout = lazy(() => import("./pages/platform/PlatformLayout"));
 const PlatformOverviewPage = lazy(() => import("./pages/platform/PlatformOverviewPage"));
 const TenantsPage = lazy(() => import("./pages/platform/TenantsPage"));
@@ -238,6 +246,12 @@ export default function App() {
         />
         <Route path="public" element={<PublicPagePage />} />
         <Route path="setup-tv" element={<TvSetupPage />} />
+        <Route path="pos" element={<PosPage />} />
+        <Route path="kitchen" element={<KitchenPage />} />
+        <Route path="orders" element={<OrdersHistoryPage />} />
+        <Route path="floor" element={<FloorPlanPage />} />
+        <Route path="ordering" element={<OrderingSettingsPage />} />
+        <Route path="print-station" element={<PrintStationPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route
           path="settings/integrations"
@@ -281,6 +295,10 @@ export default function App() {
       <Route path="/play" element={<PlayerPage />} />
       <Route path="/m/:menuId" element={<PublicMenuPage />} />
       <Route path="/r/:restaurantId" element={<HubPage />} />
+      <Route path="/t/:token" element={<GuestOrderPage />} />
+      <Route path="/order" element={<GuestOrderPage />} />
+      <Route path="/order-status/:orderId" element={<GuestOrderStatusPage />} />
+      <Route path="/order-status" element={<GuestOrderStatusPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

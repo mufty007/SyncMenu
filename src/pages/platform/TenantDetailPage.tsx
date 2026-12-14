@@ -68,16 +68,28 @@ export default function TenantDetailPage() {
       feature_enabled?: boolean;
     };
   } | null>(null);
+  const [orderingAddon, setOrderingAddon] = useState<{
+    entitled?: boolean;
+    implicit_entitled?: boolean;
+    feature_enabled?: boolean;
+    source?: string | null;
+    status?: string | null;
+  } | null>(null);
   const [addonBusy, setAddonBusy] = useState(false);
 
   async function load() {
-    const [{ data }, { data: cloverData }] = await Promise.all([
+    const [{ data }, { data: cloverData }, { data: orderingData }] = await Promise.all([
       supabase.rpc("admin_get_tenant", { p_id: id }),
       supabase.rpc("admin_get_tenant_clover", { p_restaurant_id: id }),
+      supabase.rpc("admin_get_restaurant_addon", {
+        p_restaurant_id: id,
+        p_addon_id: "ordering",
+      }),
     ]);
     const t = data as TenantDetail;
     setTenant(t);
     setClover((cloverData as typeof clover) ?? null);
+    setOrderingAddon((orderingData as typeof orderingAddon) ?? null);
     if (t) {
       setName(t.name);
       setCurrency(t.currency);
@@ -184,6 +196,24 @@ export default function TenantDetailPage() {
       addon: data as NonNullable<typeof clover>["addon"],
     }));
     setMessage(enabled ? "Clover add-on granted." : "Clover add-on revoked.");
+  }
+
+  async function setOrderingAddonGrant(enabled: boolean) {
+    if (!tenant) return;
+    setAddonBusy(true);
+    setMessage(null);
+    const { data, error } = await supabase.rpc("admin_set_restaurant_addon", {
+      p_restaurant_id: tenant.id,
+      p_addon_id: "ordering",
+      p_enabled: enabled,
+    });
+    setAddonBusy(false);
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    setOrderingAddon(data as typeof orderingAddon);
+    setMessage(enabled ? "Ordering grant saved." : "Ordering admin grant revoked.");
   }
 
   if (!tenant) {
@@ -354,6 +384,51 @@ export default function TenantDetailPage() {
           <p className="mt-2 text-xs text-smoke">
             Grants unlock Connect / Import without Stripe checkout. Display price is set in Platform
             settings.
+          </p>
+        </div>
+
+        <div className="card p-6 lg:col-span-2">
+          <h2 className="font-semibold">Ordering + POS</h2>
+          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-smoke">Platform feature</dt>
+              <dd className="font-medium">
+                {orderingAddon?.feature_enabled ? "Enabled" : "Disabled"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-smoke">Entitled</dt>
+              <dd className="font-medium">
+                {orderingAddon?.entitled || orderingAddon?.implicit_entitled
+                  ? orderingAddon?.entitled
+                    ? `Yes (${orderingAddon.source === "admin_grant" ? "admin grant" : orderingAddon.source ?? "addon"})`
+                    : "Yes (trial / subscription)"
+                  : "No"}
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {orderingAddon?.entitled && orderingAddon.source === "admin_grant" ? (
+              <button
+                className="btn-secondary"
+                disabled={addonBusy}
+                onClick={() => void setOrderingAddonGrant(false)}
+              >
+                {addonBusy ? "Updating…" : "Revoke admin grant"}
+              </button>
+            ) : (
+              <button
+                className="btn-primary"
+                disabled={addonBusy}
+                onClick={() => void setOrderingAddonGrant(true)}
+              >
+                {addonBusy ? "Updating…" : "Grant ordering add-on"}
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-smoke">
+            Use grants for comps outside trial/subscription. Turn the platform feature off in
+            Platform settings to disable Ordering for everyone.
           </p>
         </div>
 

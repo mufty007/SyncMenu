@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import {
+  ChefHat,
+  ClipboardList,
   CreditCard,
   Film,
   Globe,
@@ -8,12 +10,15 @@ import {
   LayoutGrid,
   ListVideo,
   LogOut,
+  Map,
   MonitorPlay,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   Shield,
+  ShoppingCart,
   Store,
+  UtensilsCrossed,
 } from "lucide-react";
 import Logo, { SyncIcon } from "../../components/Logo";
 import AppShell from "../../components/AppShell";
@@ -27,6 +32,11 @@ const COLLAPSE_KEY = "syncmenu.sidebar-collapsed";
 
 const ALL_NAV = [
   { to: "/app/menus", label: "Menus", icon: LayoutGrid, designOnly: false },
+  { to: "/app/pos", label: "POS", icon: ShoppingCart, designOnly: false },
+  { to: "/app/kitchen", label: "Kitchen", icon: ChefHat, designOnly: false },
+  { to: "/app/orders", label: "Orders", icon: ClipboardList, designOnly: false },
+  { to: "/app/floor", label: "Floor", icon: Map, designOnly: false },
+  { to: "/app/ordering", label: "Ordering", icon: UtensilsCrossed, designOnly: false },
   { to: "/app/screens", label: "Screens", icon: MonitorPlay, designOnly: false },
   { to: "/app/playlists", label: "Playlists", icon: ListVideo, designOnly: true },
   { to: "/app/media", label: "Media", icon: Film, designOnly: true },

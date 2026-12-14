@@ -15,6 +15,10 @@ export interface CloverConfig {
   pricing: PlanPricingConfig;
 }
 
+export interface OrderingConfig {
+  enabled: boolean;
+}
+
 export interface PlatformConfig {
   trial_days: number;
   max_admins: number;
@@ -23,6 +27,7 @@ export interface PlatformConfig {
   plan_limits: Record<string, PlanLimitConfig>;
   pricing: Record<string, PlanPricingConfig>;
   clover: CloverConfig;
+  ordering: OrderingConfig;
 }
 
 export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
@@ -51,6 +56,9 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
     enabled: false,
     pricing: { monthly: 20, annualMonthly: 16 },
   },
+  ordering: {
+    enabled: true,
+  },
 };
 
 export function mergePlatformConfig(raw: unknown): PlatformConfig {
@@ -74,6 +82,9 @@ export function mergePlatformConfig(raw: unknown): PlatformConfig {
         ...DEFAULT_PLATFORM_CONFIG.clover.pricing,
         ...(data.clover?.pricing ?? {}),
       },
+    },
+    ordering: {
+      enabled: data.ordering?.enabled ?? DEFAULT_PLATFORM_CONFIG.ordering.enabled,
     },
   };
 }
