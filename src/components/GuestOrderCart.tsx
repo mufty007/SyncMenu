@@ -1,31 +1,31 @@
 import { useMemo, useState } from "react";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { formatPrice } from "../lib/format";
-import type { CartLine, MenuItem } from "../lib/types";
+import { addCartLine, hasOptions, optionNames } from "../lib/options";
+import type { CartLine, MenuItem, OrderItemOption } from "../lib/types";
+import ItemOptionsSheet from "./ItemOptionsSheet";
 
 export function useGuestCart() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [open, setOpen] = useState(false);
 
-  function addItem(item: MenuItem, instructions = "") {
-    setCart((prev) => {
-      const existing = prev.find(
-        (l) => l.menu_item_id === item.id && l.instructions === instructions
-      );
-      if (existing) {
-        return prev.map((l) => (l === existing ? { ...l, qty: l.qty + 1 } : l));
-      }
-      return [
-        ...prev,
-        {
-          menu_item_id: item.id,
-          name: item.name,
-          unit_price: Number(item.price),
-          qty: 1,
-          instructions,
-        },
-      ];
-    });
+  /** The item whose options are being chosen. */
+  const [choosing, setChoosing] = useState<MenuItem | null>(null);
+
+  function addItem(item: MenuItem) {
+    if (hasOptions(item)) {
+      setChoosing(item);
+      return;
+    }
+    setCart((prev) => addCartLine(prev, item));
+    setOpen(true);
+  }
+
+  function addChosen(options: OrderItemOption[], qty: number, instructions: string) {
+    if (!choosing) return;
+    const item = choosing;
+    setCart((prev) => addCartLine(prev, item, options, qty, instructions));
+    setChoosing(null);
     setOpen(true);
   }
 
@@ -45,7 +45,42 @@ export function useGuestCart() {
   const count = cart.reduce((n, l) => n + l.qty, 0);
   const subtotal = cart.reduce((n, l) => n + l.unit_price * l.qty, 0);
 
-  return { cart, open, setOpen, addItem, updateQty, clear, count, subtotal, setCart };
+  return {
+    cart,
+    open,
+    setOpen,
+    addItem,
+    choosing,
+    setChoosing,
+    addChosen,
+    updateQty,
+    clear,
+    count,
+    subtotal,
+    setCart,
+  };
+}
+
+export function GuestOptionsSheet({
+  cartApi,
+  currency,
+  accent,
+}: {
+  cartApi: ReturnType<typeof useGuestCart>;
+  currency: string;
+  accent: string;
+}) {
+  if (!cartApi.choosing) return null;
+  return (
+    <ItemOptionsSheet
+      key={cartApi.choosing.id}
+      item={cartApi.choosing}
+      currency={currency}
+      accent={accent}
+      onAdd={cartApi.addChosen}
+      onClose={() => cartApi.setChoosing(null)}
+    />
+  );
 }
 
 export function GuestCartButton({
@@ -150,6 +185,9 @@ export function GuestCartSheet({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{line.name}</p>
+                  {line.options.length > 0 && (
+                    <p className="text-xs text-smoke">{optionNames(line.options)}</p>
+                  )}
                   <p style={{ color: accent }} className="font-semibold">
                     {formatPrice(line.unit_price * line.qty, currency)}
                   </p>

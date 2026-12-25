@@ -11,6 +11,7 @@ import {
   Plus,
   QrCode,
   Save,
+  SlidersHorizontal,
   Star,
   Trash2,
   Wand2,
@@ -26,6 +27,7 @@ import {
   type Menu,
   type MenuItem,
   type MenuSection,
+  type OptionGroup,
   type Orientation,
   type TemplateConfig,
   type TemplateId,
@@ -33,7 +35,9 @@ import {
 import MenuBoard, { TEMPLATES, boardDimensions } from "../../templates/MenuBoard";
 import { TAG_ICONS } from "../../templates/shared";
 import ScaledFrame from "../../components/ScaledFrame";
+import ItemOptionsModal from "../../components/menu/ItemOptionsModal";
 import Toggle from "../../components/Toggle";
+import { loadRestaurantOptions } from "../../lib/options";
 import { deleteMenuImageUrl, uploadMenuImage } from "../../lib/uploadImage";
 import { uploadMenuMedia } from "../../lib/uploadMedia";
 
@@ -58,6 +62,11 @@ export default function MenuEditorPage() {
   const [showQr, setShowQr] = useState(false);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
   const [isDeliveryMenu, setIsDeliveryMenu] = useState(false);
+  // null until loaded, or if options aren't available on this database yet
+  const [optionGroups, setOptionGroups] = useState<OptionGroup[] | null>(null);
+  const [itemGroups, setItemGroups] = useState<Record<string, string[]>>({});
+  const [changedOptionItems, setChangedOptionItems] = useState<string[]>([]);
+  const [optionsFor, setOptionsFor] = useState<string | null>(null);
   const bgFileRef = useRef<HTMLInputElement>(null);
   const bgVideoFileRef = useRef<HTMLInputElement>(null);
 
@@ -90,6 +99,14 @@ export default function MenuEditorPage() {
       setIsDeliveryMenu(clover?.delivery_menu_id === menuId && clover?.status === "active");
     });
   }, [menuId, restaurant?.id]);
+
+  useEffect(() => {
+    if (!restaurant?.id) return;
+    void loadRestaurantOptions(restaurant.id).then((o) => {
+      setOptionGroups(o?.groups ?? null);
+      setItemGroups(o?.byItem ?? {});
+    });
+  }, [restaurant?.id]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -221,7 +238,11 @@ export default function MenuEditorPage() {
             sort_order: item.sort_order,
           };
           if (item._pending) {
-            const { error } = await supabase.from("menu_items").insert(payload);
+            // Keep the draft id: options are attached to it, and a retry after
+            // a failed save must not add the item twice.
+            const { error } = await supabase
+              .from("menu_items")
+              .upsert({ id: item.id, ...payload });
             if (error) throw error;
           } else {
             const { error } = await supabase.from("menu_items").update(payload).eq("id", item.id);
@@ -229,6 +250,17 @@ export default function MenuEditorPage() {
           }
         }
       }
+
+      const itemIds = new Set(sections.flatMap((s) => s.items.map((i) => i.id)));
+      for (const itemId of changedOptionItems) {
+        if (!itemIds.has(itemId)) continue;
+        const { error } = await supabase.rpc("set_item_option_groups", {
+          p_menu_item_id: itemId,
+          p_group_ids: itemGroups[itemId] ?? [],
+        });
+        if (error) throw error;
+      }
+      setChangedOptionItems([]);
 
       const { data: secs } = await supabase
         .from("menu_sections")
@@ -363,6 +395,25 @@ export default function MenuEditorPage() {
     markDirty();
   }
 
+  function selectItemGroups(itemId: string, groupIds: string[]) {
+    setItemGroups((m) => ({ ...m, [itemId]: groupIds }));
+    setChangedOptionItems((ids) => (ids.includes(itemId) ? ids : [...ids, itemId]));
+    markDirty();
+  }
+
+  /** Refresh the groups but keep unpublished ticks. */
+  async function reloadOptionGroups() {
+    const fresh = await loadRestaurantOptions(restaurant!.id);
+    if (!fresh) return;
+    const exists = new Set(fresh.groups.map((g) => g.id));
+    setOptionGroups(fresh.groups);
+    setItemGroups((m) =>
+      Object.fromEntries(Object.entries(m).map(([k, ids]) => [k, ids.filter((id) => exists.has(id))]))
+    );
+  }
+
+  const optionsItem = sections.flatMap((s) => s.items).find((i) => i.id === optionsFor);
+
   async function uploadItemImage(sectionId: string, itemId: string, file: File) {
     try {
       const path = `${restaurant!.id}/${itemId}-${Date.now()}.jpg`;
@@ -440,6 +491,19 @@ export default function MenuEditorPage() {
           />
         </PreviewModal>
       )}
+      {optionsItem && optionGroups && (
+        <ItemOptionsModal
+          itemName={optionsItem.name}
+          restaurantId={restaurant.id}
+          currency={restaurant.currency}
+          groups={optionGroups}
+          selected={itemGroups[optionsItem.id] ?? []}
+          usage={(id) => Object.values(itemGroups).filter((ids) => ids.includes(id)).length}
+          onSelect={(ids) => selectItemGroups(optionsItem.id, ids)}
+          onGroupsChanged={reloadOptionGroups}
+          onClose={() => setOptionsFor(null)}
+        />
+      )}
       {showQr && <QrModal menuId={menu.id} onClose={() => setShowQr(false)} />}
       {canDesign && showTemplatePicker && (
         <TemplatePickerModal
@@ -508,6 +572,11 @@ export default function MenuEditorPage() {
                     onDelete={() => deleteItem(section.id, item.id, item._pending)}
                     onMoveUp={ii > 0 ? () => moveItem(section, ii, -1) : undefined}
                     onMoveDown={ii < section.items.length - 1 ? () => moveItem(section, ii, 1) : undefined}
+                    optionNames={(itemGroups[item.id] ?? [])
+                      .map((id) => optionGroups?.find((g) => g.id === id)?.name)
+                      .filter(Boolean)
+                      .join(", ")}
+                    onOptions={optionGroups ? () => setOptionsFor(item.id) : undefined}
                     onImage={(file) => void uploadItemImage(section.id, item.id, file)}
                   />
                 ))}
@@ -1208,6 +1277,8 @@ function ItemRow({
   onMoveUp,
   onMoveDown,
   onImage,
+  optionNames,
+  onOptions,
 }: {
   item: DraftItem;
   currency: string;
@@ -1216,6 +1287,8 @@ function ItemRow({
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   onImage: (file: File) => void;
+  optionNames: string;
+  onOptions?: () => void;
 }) {
   const [name, setName] = useState(item.name);
   const [description, setDescription] = useState(item.description);
@@ -1341,6 +1414,18 @@ function ItemRow({
             );
           })}
         </div>
+        {onOptions && (
+          <button
+            type="button"
+            className="btn-ghost -ml-2 max-w-full px-2 py-1 text-xs"
+            onClick={onOptions}
+          >
+            <SlidersHorizontal size={13} className="shrink-0" />
+            <span className="truncate">
+              {optionNames ? `Options: ${optionNames}` : "Add sizes or extras"}
+            </span>
+          </button>
+        )}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
         <Toggle

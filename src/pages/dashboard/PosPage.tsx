@@ -9,6 +9,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import ItemOptionsSheet from "../../components/ItemOptionsSheet";
 import NewOrderModal from "../../components/pos/NewOrderModal";
 import OrderSuccess from "../../components/pos/OrderSuccess";
 import PaymentModal from "../../components/pos/PaymentModal";
@@ -19,6 +20,15 @@ import TableSeat, {
 } from "../../components/pos/TableSeat";
 import { useAuth } from "../../context/AuthContext";
 import { formatPrice } from "../../lib/format";
+import {
+  addCartLine,
+  hasOptions,
+  lineKey,
+  loadRestaurantOptions,
+  optionNames,
+  withOptions,
+  type RestaurantOptions,
+} from "../../lib/options";
 import { subscribeOrders } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
 import type {
@@ -61,6 +71,8 @@ export default function PosPage() {
   const [showNewOrder, setShowNewOrder] = useState(false);
   const [pendingTable, setPendingTable] = useState<FloorTable | null>(null);
   const [showPay, setShowPay] = useState(false);
+  const [options, setOptions] = useState<RestaurantOptions | null>(null);
+  const [choosing, setChoosing] = useState<MenuItem | null>(null);
   const [success, setSuccess] = useState<{
     orderNumber: number;
     paymentLabel: string;
@@ -173,7 +185,8 @@ export default function PosPage() {
     void loadMenus();
     void loadOpenOrders();
     void loadClover();
-  }, [loadFloor, loadMenus, loadOpenOrders, loadClover]);
+    if (restaurant) void loadRestaurantOptions(restaurant.id).then(setOptions);
+  }, [restaurant, loadFloor, loadMenus, loadOpenOrders, loadClover]);
 
   useEffect(() => {
     void loadMenuBody();
@@ -211,33 +224,20 @@ export default function PosPage() {
     const q = query.trim().toLowerCase();
     return sections
       .filter((s) => sectionId === "all" || s.id === sectionId)
-      .flatMap((s) => s.items.map((item) => ({ section: s, item })))
+      .flatMap((s) => s.items.map((item) => ({ section: s, item: withOptions(item, options) })))
       .filter(({ item }) => {
+        if (!item.available) return false;
         if (!q) return true;
         return (
           item.name.toLowerCase().includes(q) ||
           item.description.toLowerCase().includes(q)
         );
       });
-  }, [sections, sectionId, query]);
+  }, [sections, sectionId, query, options]);
 
   function addToCart(item: MenuItem) {
-    setCart((prev) => {
-      const existing = prev.find((l) => l.menu_item_id === item.id && !l.instructions);
-      if (existing) {
-        return prev.map((l) => (l === existing ? { ...l, qty: l.qty + 1 } : l));
-      }
-      return [
-        ...prev,
-        {
-          menu_item_id: item.id,
-          name: item.name,
-          unit_price: Number(item.price),
-          qty: 1,
-          instructions: "",
-        },
-      ];
-    });
+    if (hasOptions(item)) setChoosing(item);
+    else setCart((prev) => addCartLine(prev, item));
   }
 
   function updateQty(index: number, delta: number) {
@@ -264,6 +264,7 @@ export default function PosPage() {
             unit_price: Number(i.unit_price),
             qty: i.qty,
             instructions: i.instructions,
+            options: i.options ?? [],
           }))
       );
       setView("order");
@@ -306,20 +307,6 @@ export default function PosPage() {
         if (error) throw error;
         orderId = (data as Order).id;
         setActiveOrderId(orderId);
-      } else {
-        // Adding more items to an existing open ticket
-        for (const line of cart) {
-          const already = openOrders
-            .find((o) => o.id === orderId)
-            ?.order_items?.some(
-              (i) =>
-                i.menu_item_id === line.menu_item_id &&
-                i.qty === line.qty &&
-                i.instructions === line.instructions &&
-                i.kitchen_status !== "voided"
-            );
-          if (already) continue;
-        }
       }
 
       // Always re-add cart lines for simplicity when creating new;
@@ -337,6 +324,9 @@ export default function PosPage() {
             p_menu_item_id: line.menu_item_id,
             p_qty: line.qty,
             p_instructions: line.instructions || "",
+            ...(line.options.length > 0 && {
+              p_option_ids: line.options.map((o) => o.choice_id),
+            }),
           });
           if (error) throw error;
         }
@@ -344,10 +334,7 @@ export default function PosPage() {
         // Diff: add only net-new cart rows not matching existing
         for (const line of cart) {
           const match = existingItems.find(
-            (i) =>
-              i.menu_item_id === line.menu_item_id &&
-              i.instructions === line.instructions &&
-              i.qty === line.qty
+            (i) => lineKey(i) === lineKey(line) && i.qty === line.qty
           );
           if (match) continue;
           const { error } = await supabase.rpc("add_order_item", {
@@ -355,6 +342,9 @@ export default function PosPage() {
             p_menu_item_id: line.menu_item_id,
             p_qty: line.qty,
             p_instructions: line.instructions || "",
+            ...(line.options.length > 0 && {
+              p_option_ids: line.options.map((o) => o.choice_id),
+            }),
           });
           if (error) throw error;
         }
@@ -533,6 +523,7 @@ export default function PosPage() {
                             unit_price: Number(i.unit_price),
                             qty: i.qty,
                             instructions: i.instructions,
+                            options: i.options ?? [],
                           }))
                       );
                       setView("order");
@@ -681,6 +672,9 @@ export default function PosPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold">{line.name}</p>
+                      {line.options.length > 0 && (
+                        <p className="text-xs text-smoke">{optionNames(line.options)}</p>
+                      )}
                       <p className="text-xs text-brand">
                         {formatPrice(line.unit_price * line.qty, restaurant.currency)}
                       </p>
@@ -776,6 +770,19 @@ export default function PosPage() {
             setPendingTable(null);
           }}
           onStart={beginOrder}
+        />
+      )}
+
+      {choosing && (
+        <ItemOptionsSheet
+          key={choosing.id}
+          item={choosing}
+          currency={restaurant.currency}
+          onAdd={(chosen, qty, instructions) => {
+            setCart((prev) => addCartLine(prev, choosing, chosen, qty, instructions));
+            setChoosing(null);
+          }}
+          onClose={() => setChoosing(null)}
         />
       )}
 

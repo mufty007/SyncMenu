@@ -14,8 +14,10 @@ import CustomerMenuList from "../components/CustomerMenuList";
 import {
   GuestCartButton,
   GuestCartSheet,
+  GuestOptionsSheet,
   useGuestCart,
 } from "../components/GuestOrderCart";
+import { toOrderItems } from "../lib/options";
 import { supabase } from "../lib/supabase";
 import {
   LINK_DEFS,
@@ -51,6 +53,7 @@ interface OrderingMeta {
   tax_rate_bps?: number;
   tip_prompts?: number[];
   require_guest_name?: boolean;
+  menus?: HubData["menus"];
 }
 
 const ORDER_COLORS: Record<string, string> = {
@@ -116,14 +119,16 @@ export default function HubPage() {
   }
 
   const { restaurant } = data;
-  const menus = data.menus ?? [];
   const accent = restaurant.brand_color || "#FF6B2C";
   const links = restaurant.links ?? {};
-  const menu = menus[Math.min(menuIndex, Math.max(0, menus.length - 1))];
   const orderable =
     ordering?.status === "ok" &&
     ordering.accept_qr_orders &&
     ordering.mode === "hub_only";
+  // The ordering menu also carries item options and what is sold out.
+  const menus = (orderable && ordering?.menus) || data.menus || [];
+
+  const menu = menus[Math.min(menuIndex, Math.max(0, menus.length - 1))];
 
   const orderLinks = LINK_DEFS.filter(
     (def) => def.kind === "order" && (links[def.id] ?? "").trim()
@@ -304,6 +309,7 @@ export default function HubPage() {
 
       {orderable && (
         <>
+          <GuestOptionsSheet cartApi={cartApi} currency={restaurant.currency} accent={accent} />
           <GuestCartButton
             count={cartApi.count}
             accent={accent}
@@ -330,11 +336,7 @@ export default function HubPage() {
                   .join(" · ");
                 const { data: result, error } = await supabase.rpc("submit_guest_order", {
                   p_restaurant_id: restaurant.id,
-                  p_items: cartApi.cart.map((l) => ({
-                    menu_item_id: l.menu_item_id,
-                    qty: l.qty,
-                    instructions: l.instructions,
-                  })),
+                  p_items: toOrderItems(cartApi.cart),
                   p_table_id: null,
                   p_table_token: null,
                   p_guest_label: label || null,

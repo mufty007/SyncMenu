@@ -74,6 +74,7 @@ function escposEncode(payload) {
   lines.push(ESC + "a" + "\x00"); // left
   for (const item of payload.items || []) {
     lines.push(`${item.qty}x ${item.name}\n`);
+    for (const o of item.options || []) lines.push(`  + ${o.name}\n`);
     if (item.instructions) lines.push(`  * ${item.instructions}\n`);
   }
   if (payload.notes) {

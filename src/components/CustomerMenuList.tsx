@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Search, Star } from "lucide-react";
 import { formatPrice } from "../lib/format";
+import { hasOptions } from "../lib/options";
 import { TAG_ICONS } from "../templates/shared";
 import { DIETARY_TAGS, type MenuItem, type MenuSection } from "../lib/types";
 
@@ -184,11 +185,11 @@ export default function CustomerMenuList({
                     {orderable && onAddItem && (
                       <button
                         type="button"
-                        className="mt-2 rounded-full px-3 py-1 text-xs font-semibold text-white"
+                        className="mt-2 min-h-9 rounded-full px-4 text-xs font-semibold text-white"
                         style={{ background: accent }}
                         onClick={() => onAddItem(item)}
                       >
-                        Add
+                        {hasOptions(item) ? "Choose options" : "Add"}
                       </button>
                     )}
                   </div>

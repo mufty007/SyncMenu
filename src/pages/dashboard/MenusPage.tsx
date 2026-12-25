@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Copy, Plus, MonitorSmartphone } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
+import { loadRestaurantOptions } from "../../lib/options";
 import { usePlanLimits } from "../../lib/usePlanLimits";
 import type { Menu } from "../../lib/types";
 import { TEMPLATES } from "../../templates/MenuBoard";
@@ -55,6 +56,8 @@ export default function MenusPage() {
       .select("*, items:menu_items(*)")
       .eq("menu_id", source.id)
       .order("sort_order");
+    const options = await loadRestaurantOptions(restaurant.id);
+    const optionLinks: { menu_item_id: string; group_id: string; sort_order: number }[] = [];
     for (const section of sections ?? []) {
       const { data: newSection } = await supabase
         .from("menu_sections")
@@ -63,18 +66,29 @@ export default function MenusPage() {
         .single();
       if (newSection && section.items?.length) {
         await supabase.from("menu_items").insert(
-          section.items.map((i: Record<string, unknown>) => ({
-            section_id: newSection.id,
-            name: i.name,
-            description: i.description,
-            price: i.price,
-            image_url: i.image_url,
-            available: i.available,
-            featured: i.featured ?? false,
-            sort_order: i.sort_order,
-          }))
+          section.items.map((i: Record<string, unknown>) => {
+            const id = crypto.randomUUID();
+            (options?.byItem[i.id as string] ?? []).forEach((group_id, sort_order) =>
+              optionLinks.push({ menu_item_id: id, group_id, sort_order })
+            );
+            return {
+              id,
+              section_id: newSection.id,
+              name: i.name,
+              description: i.description,
+              price: i.price,
+              image_url: i.image_url,
+              available: i.available,
+              featured: i.featured ?? false,
+              sort_order: i.sort_order,
+            };
+          })
         );
       }
+    }
+    if (optionLinks.length) {
+      const { error: linkErr } = await supabase.from("menu_item_option_groups").insert(optionLinks);
+      if (linkErr) setError("Menu duplicated, but its item options could not be copied.");
     }
     setBusy(false);
     setMenus((m) => [copy as Menu, ...(m ?? [])]);

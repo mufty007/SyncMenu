@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { formatPrice } from "../../lib/format";
+import { optionNames } from "../../lib/options";
 import type { CartLine } from "../../lib/types";
 
 export default function OrderSuccess({
@@ -64,6 +65,9 @@ export default function OrderSuccess({
             <li key={`${line.menu_item_id}-${i}`} className="flex justify-between gap-3">
               <span>
                 +{line.qty} {line.name}
+                {line.options.length > 0 && (
+                  <span className="block text-xs text-smoke">{optionNames(line.options)}</span>
+                )}
                 {line.instructions && (
                   <span className="block text-xs text-smoke">{line.instructions}</span>
                 )}

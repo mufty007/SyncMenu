@@ -223,6 +223,11 @@ export default function KitchenPage() {
                 {items.map((item) => (
                   <li key={item.id} className="text-sm">
                     <span className="font-semibold">{item.qty}×</span> {item.name}
+                    {(item.options ?? []).map((o) => (
+                      <p key={o.choice_id} className="pl-5 text-sm font-medium">
+                        + {o.name}
+                      </p>
+                    ))}
                     {item.instructions && (
                       <p className="pl-5 text-xs font-medium text-brand">
                         Note: {item.instructions}

@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0021_payment_safety.sql`, then deploy
+Run migrations `0018_ordering_pos.sql` through `0022_item_options.sql`, then deploy
 edge functions `clover-create-payment` and `clover-payment-webhook` before testing.
 
 ## Entitlement
@@ -27,6 +27,15 @@ edge functions `clover-create-payment` and `clover-payment-webhook` before testi
 - [ ] `/app/pos` — add items, optional table, Send to kitchen
 - [ ] Send + cash paid marks `payment_status=paid`
 - [ ] Open ticket Cash / External / Clover actions work
+
+## Item options
+
+- [ ] Menu editor → item → **Add sizes or extras** → create Size (one, required) and Extras (several)
+- [ ] Save & publish, reopen the menu: the item still lists both groups
+- [ ] Guest menu shows **Choose options**; Add is blocked until a size is chosen
+- [ ] Cart, kitchen ticket and printed ticket all list the choices; the total includes them
+- [ ] Turn a choice's stock off: it disappears for guests; with no sizes left the item disappears
+- [ ] TV screens look the same as before
 
 ## Printers (no Clover required)
 

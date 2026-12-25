@@ -5,8 +5,10 @@ import CustomerMenuList from "../components/CustomerMenuList";
 import {
   GuestCartButton,
   GuestCartSheet,
+  GuestOptionsSheet,
   useGuestCart,
 } from "../components/GuestOrderCart";
+import { toOrderItems } from "../lib/options";
 import { supabase } from "../lib/supabase";
 import type { MenuItem, MenuSection, TemplateConfig } from "../lib/types";
 
@@ -183,6 +185,7 @@ export default function GuestOrderPage() {
         )}
       </div>
 
+      <GuestOptionsSheet cartApi={cartApi} currency={restaurant.currency} accent={accent} />
       <GuestCartButton
         count={cartApi.count}
         accent={accent}
@@ -206,11 +209,7 @@ export default function GuestOrderPage() {
           try {
             const { data, error } = await supabase.rpc("submit_guest_order", {
               p_restaurant_id: restaurant.id,
-              p_items: cartApi.cart.map((l) => ({
-                menu_item_id: l.menu_item_id,
-                qty: l.qty,
-                instructions: l.instructions,
-              })),
+              p_items: toOrderItems(cartApi.cart),
               p_table_id: ctx.table?.id ?? null,
               p_table_token: token ?? null,
               p_guest_label: guestLabel || null,

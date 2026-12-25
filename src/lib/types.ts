@@ -311,6 +311,34 @@ export interface MenuItem {
   tags?: string[];
   calories?: number | null;
   sort_order: number;
+  /** Only present on ordering menus, not on TV screens. */
+  option_groups?: OptionGroup[];
+}
+
+export interface OptionChoice {
+  id: string;
+  name: string;
+  price_delta: number;
+  available: boolean;
+}
+
+/** A reusable question such as "Size" or "Extras". */
+export interface OptionGroup {
+  id: string;
+  name: string;
+  min_choices: number;
+  /** null means no limit */
+  max_choices: number | null;
+  choices: OptionChoice[];
+}
+
+/** A chosen option, stored on the order line as it was when ordered. */
+export interface OrderItemOption {
+  group_id: string;
+  choice_id: string;
+  group: string;
+  name: string;
+  price: number;
 }
 
 export interface Screen {
@@ -542,6 +570,7 @@ export interface OrderItem {
   unit_price: number;
   qty: number;
   instructions: string;
+  options?: OrderItemOption[];
   kitchen_status: KitchenItemStatus;
   line_total: number;
   created_at: string;
@@ -602,9 +631,11 @@ export interface PrintBridgeDevice {
 export interface CartLine {
   menu_item_id: string;
   name: string;
+  /** Includes the chosen options. */
   unit_price: number;
   qty: number;
   instructions: string;
+  options: OrderItemOption[];
 }
 
 export interface Plan {

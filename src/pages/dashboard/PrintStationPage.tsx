@@ -76,7 +76,12 @@ export default function PrintStationPage() {
   }
 
   const payload = (active?.payload ?? {}) as Record<string, unknown>;
-  const items = (payload.items as { name: string; qty: number; instructions?: string }[]) ?? [];
+  const items = (payload.items as {
+    name: string;
+    qty: number;
+    instructions?: string;
+    options?: { name: string }[];
+  }[]) ?? [];
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -146,6 +151,11 @@ export default function PrintStationPage() {
                 <p>
                   {item.qty}× {item.name}
                 </p>
+                {(item.options ?? []).map((o, j) => (
+                  <p key={j} className="pl-3">
+                    + {o.name}
+                  </p>
+                ))}
                 {item.instructions && <p className="pl-3 text-xs">* {item.instructions}</p>}
               </div>
             ))}
