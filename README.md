@@ -20,7 +20,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0020_pos_floor_ux.sql`.
+   `supabase/migrations/0001_init.sql` through `0021_payment_safety.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -148,3 +148,12 @@ Platform console routes: `/platform` (overview), `/platform/tenants`,
 - **Storage quota enforcement** (100 MB/account) — uploads work; the server-side
   quota check is still to do.
 - Screen limit (2) and menu limit (10) **are** enforced.
+
+## Database tests
+
+`supabase/tests` applies every migration to a throwaway local Postgres and runs
+the `*.test.sql` files. It refuses any host other than localhost.
+
+```
+TEST_PG_URL=postgres://postgres@127.0.0.1:5432 node supabase/tests/run.mjs
+```

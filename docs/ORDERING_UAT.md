@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` and `0019_ordering_admin.sql`, then deploy
+Run migrations `0018_ordering_pos.sql` through `0021_payment_safety.sql`, then deploy
 edge functions `clover-create-payment` and `clover-payment-webhook` before testing.
 
 ## Entitlement
@@ -39,8 +39,10 @@ edge functions `clover-create-payment` and `clover-payment-webhook` before testi
 ## Clover payments
 
 - [ ] Clover add-on entitled + integration `active`
-- [ ] POS → Clover on unpaid order creates Clover order / payment attempt
-- [ ] Guest “pay with card” path calls `clover-create-payment`
+- [ ] POS → Clover records a payment already taken on the Clover device
+- [ ] Guests are not offered card payment (returns with verified online checkout)
+- [ ] A part payment shows as `partial`; overpaying is refused
+- [ ] `clover-create-payment` and `clover-payment-webhook` both return 410
 - [ ] Without Clover, cash/external still completes the flow
 
 ## Order history + guest tracking

@@ -369,32 +369,13 @@ export default function PosPage() {
       }
 
       let paymentLabel = "Unpaid — kitchen notified";
-      if (method === "cash" || method === "external") {
+      if (method) {
         const { error: payErr } = await supabase.rpc("mark_order_paid", {
           p_order_id: orderId,
           p_method: method,
         });
         if (payErr) throw payErr;
-        paymentLabel = method === "cash" ? "Cash" : "External card";
-      } else if (method === "clover") {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
-        const res = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/clover-create-payment`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-              apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-            },
-            body: JSON.stringify({ order_id: orderId }),
-          }
-        );
-        const body = (await res.json()) as { error?: string; checkout_url?: string };
-        if (!res.ok) throw new Error(body.error || "Clover payment failed");
-        if (body.checkout_url) window.open(body.checkout_url, "_blank", "noopener,noreferrer");
-        paymentLabel = "Clover";
+        paymentLabel = method === "cash" ? "Cash" : method === "clover" ? "Clover" : "External card";
       }
 
       const { data: fresh } = await supabase

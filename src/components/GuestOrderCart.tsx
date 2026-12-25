@@ -83,7 +83,6 @@ export function GuestCartSheet({
   accent,
   requireGuestName,
   tipPrompts,
-  cloverPayments,
   submitting,
   onSubmit,
 }: {
@@ -98,13 +97,11 @@ export function GuestCartSheet({
   accent: string;
   requireGuestName: boolean;
   tipPrompts: number[];
-  cloverPayments: boolean;
   submitting: boolean;
   onSubmit: (opts: {
     guestLabel: string;
     notes: string;
     tip: number;
-    payWithClover: boolean;
   }) => Promise<void>;
 }) {
   const [guestLabel, setGuestLabel] = useState("");
@@ -124,14 +121,14 @@ export function GuestCartSheet({
 
   if (!open) return null;
 
-  async function submit(payWithClover: boolean) {
+  async function submit() {
     setError(null);
     if (requireGuestName && !guestLabel.trim()) {
       setError("Please enter your name.");
       return;
     }
     try {
-      await onSubmit({ guestLabel, notes, tip, payWithClover });
+      await onSubmit({ guestLabel, notes, tip });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not submit order");
     }
@@ -263,23 +260,12 @@ export function GuestCartSheet({
             className="btn-primary w-full"
             style={{ background: accent, borderColor: accent }}
             disabled={submitting || cart.length === 0}
-            onClick={() => void submit(false)}
+            onClick={() => void submit()}
           >
             {submitting ? "Sending…" : "Place order"}
           </button>
-          {cloverPayments && (
-            <button
-              className="btn-secondary w-full"
-              disabled={submitting || cart.length === 0}
-              onClick={() => void submit(true)}
-            >
-              Place order & pay with card
-            </button>
-          )}
           <p className="text-center text-[11px] text-smoke">
-            {cloverPayments
-              ? "Or place without paying — staff can collect at the counter."
-              : "Pay at the counter when your order is ready."}
+            Pay at the counter when your order is ready.
           </p>
         </div>
       </div>

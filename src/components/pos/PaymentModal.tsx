@@ -24,7 +24,7 @@ const METHODS: {
   {
     id: "clover",
     label: "Clover",
-    blurb: "Charge via connected Clover account",
+    blurb: "Charge on your Clover device first, then record it here",
     icon: CreditCard,
   },
 ];

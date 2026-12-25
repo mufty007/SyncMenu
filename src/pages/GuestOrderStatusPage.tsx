@@ -29,7 +29,6 @@ export default function GuestOrderStatusPage() {
   const { orderId: paramId } = useParams();
   const [search] = useSearchParams();
   const orderId = paramId || search.get("order") || "";
-  const paidHint = search.get("paid");
   const [data, setData] = useState<StatusPayload | null>(null);
 
   useEffect(() => {
@@ -68,8 +67,7 @@ export default function GuestOrderStatusPage() {
   const { order, restaurant } = data;
   const accent = restaurant.brand_color || "#FF6B2C";
   const ready = order.order_status === "ready" || order.order_status === "completed";
-  const paid =
-    order.payment_status === "paid" || paidHint === "1" || paidHint === "paid";
+  const paid = order.payment_status === "paid";
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-5 py-12 text-center">
@@ -94,12 +92,6 @@ export default function GuestOrderStatusPage() {
         {" · "}
         <span className="capitalize">{paid ? "Paid" : order.payment_status}</span>
       </p>
-      {paidHint === "pending" && !paid && (
-        <p className="mt-3 rounded-xl bg-cloud px-3 py-2 text-sm text-smoke">
-          Card payment is pending — staff can finish it on a Clover device, or you can pay at the
-          counter.
-        </p>
-      )}
       <p className="mt-6 max-w-xs text-sm text-smoke">
         {ready
           ? "Your order is ready. Thanks for dining with us."

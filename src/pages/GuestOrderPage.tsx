@@ -18,7 +18,6 @@ interface OrderingContext {
   tip_prompts?: number[];
   require_guest_name?: boolean;
   accept_qr_orders?: boolean;
-  clover_payments?: boolean;
   restaurant?: {
     id: string;
     name: string;
@@ -201,9 +200,8 @@ export default function GuestOrderPage() {
         accent={accent}
         requireGuestName={Boolean(ctx.require_guest_name)}
         tipPrompts={(ctx.tip_prompts as number[]) ?? [15, 18, 20]}
-        cloverPayments={Boolean(ctx.clover_payments)}
         submitting={submitting}
-        onSubmit={async ({ guestLabel, notes, tip, payWithClover }) => {
+        onSubmit={async ({ guestLabel, notes, tip }) => {
           setSubmitting(true);
           try {
             const { data, error } = await supabase.rpc("submit_guest_order", {
@@ -224,31 +222,6 @@ export default function GuestOrderPage() {
               status: string;
               order: { id: string; order_number: number };
             };
-            if (payWithClover && payload.order?.id) {
-              const res = await fetch(
-                `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/clover-create-payment`,
-                {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-                  },
-                  body: JSON.stringify({
-                    order_id: payload.order.id,
-                    guest: true,
-                  }),
-                }
-              );
-              const body = (await res.json()) as {
-                error?: string;
-                checkout_url?: string;
-                href?: string;
-              };
-              if (res.ok) {
-                const url = body.checkout_url || body.href;
-                if (url) window.location.href = url;
-              }
-            }
             cartApi.clear();
             setDone({
               orderNumber: payload.order.order_number,

@@ -461,7 +461,7 @@ export type OrderStatus =
   | "ready"
   | "completed"
   | "canceled";
-export type PaymentStatus = "unpaid" | "pending" | "paid" | "refunded" | "failed";
+export type PaymentStatus = "unpaid" | "pending" | "partial" | "paid" | "refunded" | "failed";
 export type KitchenItemStatus = "queued" | "firing" | "ready" | "served" | "voided";
 export type PaymentMethod = "cash" | "external" | "clover";
 export type PrinterType = "bridge" | "network_escpos";

@@ -51,7 +51,6 @@ interface OrderingMeta {
   tax_rate_bps?: number;
   tip_prompts?: number[];
   require_guest_name?: boolean;
-  clover_payments?: boolean;
 }
 
 const ORDER_COLORS: Record<string, string> = {
@@ -322,9 +321,8 @@ export default function HubPage() {
             accent={accent}
             requireGuestName={Boolean(ordering?.require_guest_name)}
             tipPrompts={(ordering?.tip_prompts as number[]) ?? [15, 18, 20]}
-            cloverPayments={Boolean(ordering?.clover_payments)}
             submitting={submitting}
-            onSubmit={async ({ guestLabel, notes, tip, payWithClover }) => {
+            onSubmit={async ({ guestLabel, notes, tip }) => {
               setSubmitting(true);
               try {
                 const label = [guestLabel, guestTable && `Table ${guestTable}`]
@@ -347,28 +345,6 @@ export default function HubPage() {
                 const payload = result as {
                   order: { id: string; order_number: number };
                 };
-                if (payWithClover && payload.order?.id) {
-                  const res = await fetch(
-                    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/clover-create-payment`,
-                    {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string,
-                      },
-                      body: JSON.stringify({ order_id: payload.order.id, guest: true }),
-                    }
-                  );
-                  const body = (await res.json()) as {
-                    checkout_url?: string;
-                    href?: string;
-                  };
-                  const url = body.checkout_url || body.href;
-                  if (res.ok && url) {
-                    window.location.href = url;
-                    return;
-                  }
-                }
                 cartApi.clear();
                 setDone({
                   number: payload.order.order_number,
