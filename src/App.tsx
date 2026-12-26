@@ -38,7 +38,10 @@ const PublicPagePage = lazy(() => import("./pages/dashboard/PublicPagePage"));
 const TvSetupPage = lazy(() => import("./pages/dashboard/TvSetupPage"));
 const PrintQrPage = lazy(() => import("./pages/PrintQrPage"));
 const KitchenPage = lazy(() => import("./pages/dashboard/KitchenPage"));
-const PosPage = lazy(() => import("./pages/dashboard/PosPage"));
+const PosSetupPage = lazy(() => import("./pages/dashboard/PosSetupPage"));
+const PairDevicePage = lazy(() => import("./pages/dashboard/PairDevicePage"));
+const TerminalPage = lazy(() => import("./terminal/TerminalPage"));
+const KdsPage = lazy(() => import("./terminal/KdsPage"));
 const FloorPlanPage = lazy(() => import("./pages/dashboard/FloorPlanPage"));
 const OrderingSettingsPage = lazy(() => import("./pages/dashboard/OrderingSettingsPage"));
 const PrintStationPage = lazy(() => import("./pages/dashboard/PrintStationPage"));
@@ -209,6 +212,14 @@ export default function App() {
         }
       />
       <Route
+        path="/pair-device/:code"
+        element={
+          <Protected>
+            <PairDevicePage />
+          </Protected>
+        }
+      />
+      <Route
         path="/app"
         element={
           <Protected>
@@ -246,7 +257,7 @@ export default function App() {
         />
         <Route path="public" element={<PublicPagePage />} />
         <Route path="setup-tv" element={<TvSetupPage />} />
-        <Route path="pos" element={<PosPage />} />
+        <Route path="pos" element={<PosSetupPage />} />
         <Route path="kitchen" element={<KitchenPage />} />
         <Route path="orders" element={<OrdersHistoryPage />} />
         <Route path="floor" element={<FloorPlanPage />} />
@@ -293,6 +304,8 @@ export default function App() {
         <Route path="audit" element={<AuditPage />} />
       </Route>
       <Route path="/play" element={<PlayerPage />} />
+      <Route path="/terminal" element={isSupabaseConfigured ? <TerminalPage /> : <SetupNotice />} />
+      <Route path="/kds" element={isSupabaseConfigured ? <KdsPage /> : <SetupNotice />} />
       <Route path="/m/:menuId" element={<PublicMenuPage />} />
       <Route path="/r/:restaurantId" element={<HubPage />} />
       <Route path="/t/:token" element={<GuestOrderPage />} />

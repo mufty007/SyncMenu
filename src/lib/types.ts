@@ -484,14 +484,18 @@ export type OrderingMode = "hub_only" | "tables";
 export type OrderSource = "qr" | "pos";
 export type OrderStatus =
   | "open"
+  | "awaiting_payment"
+  | "awaiting_acceptance"
   | "submitted"
   | "in_kitchen"
   | "ready"
+  | "served"
   | "completed"
   | "canceled";
 export type PaymentStatus = "unpaid" | "pending" | "partial" | "paid" | "refunded" | "failed";
 export type KitchenItemStatus = "queued" | "firing" | "ready" | "served" | "voided";
 export type PaymentMethod = "cash" | "external" | "clover";
+export type ServiceStyle = "counter" | "table";
 export type PrinterType = "bridge" | "network_escpos";
 export type PrinterRole = "receipt" | "kitchen";
 export type FloorTableStatus = "open" | "occupied" | "dirty";
@@ -507,7 +511,24 @@ export interface RestaurantOrderingSettings {
   accept_pos_orders: boolean;
   require_guest_name: boolean;
   currency_override: string | null;
+  service_style?: ServiceStyle;
+  payment_methods?: PaymentMethod[];
   updated_at: string;
+}
+
+export interface PosDevice {
+  id: string;
+  name: string;
+  kind: "terminal" | "kitchen";
+  created_at: string;
+  last_seen_at: string | null;
+}
+
+export interface PosStaff {
+  id: string;
+  name: string;
+  role: "cashier" | "manager";
+  active: boolean;
 }
 
 export interface FloorPlan {
@@ -571,6 +592,7 @@ export interface OrderItem {
   qty: number;
   instructions: string;
   options?: OrderItemOption[];
+  round?: number;
   kitchen_status: KitchenItemStatus;
   line_total: number;
   created_at: string;

@@ -20,7 +20,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0022_item_options.sql`.
+   `supabase/migrations/0001_init.sql` through `0023_pos_terminal.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -41,7 +41,10 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
 | `/` | Marketing landing page |
 | `/signup`, `/login`, `/onboarding` | Auth + restaurant profile setup |
 | `/app/...` | Owner dashboard: menus, POS, kitchen, floor, ordering, screens, billing |
-| `/app/pos` | Staff POS |
+| `/terminal` | Counter terminal for a tablet: order, tables, payments (paired device + staff PIN) |
+| `/kds` | Kitchen screen for a tablet (paired device, no PIN, no prices) |
+| `/pair-device/:code` | Owner approves a terminal or kitchen screen |
+| `/app/pos` | Point of sale setup: devices, staff and PINs, service style, ways to pay |
 | `/app/kitchen` | Kitchen ticket board |
 | `/app/floor` | Floor / table designer |
 | `/app/ordering` | Ordering settings + printers + print bridge tokens |
@@ -62,6 +65,19 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
 3. TV polls `check_pairing_session`, receives its long-lived revocable token,
    stores it in localStorage, and goes live. Removing a screen in the dashboard
    revokes the token.
+
+### Counter terminal and kitchen screen
+
+- `/terminal` and `/kds` are not signed-in users. `pos_pair_start` shows a code,
+  an owner approves it, and the device gets a token (only its hash is stored).
+  Order changes on a terminal also need a staff session from `pos_login`.
+- Orders, lines and payments carry IDs made on the device, so a retry after a
+  bad connection never creates a second copy (`src/terminal/outbox.ts`).
+- Once a terminal is paired, guest QR orders wait for staff to accept them.
+  Without one they go straight to the kitchen.
+- An order closes only when it is both served and paid.
+- Database tests: `TEST_PG_URL=postgres://postgres@127.0.0.1:5432 node supabase/tests/run.mjs`
+  against a throwaway local Postgres.
 
 ### Real-time sync
 

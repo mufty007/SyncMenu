@@ -1,7 +1,7 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0022_item_options.sql`, then deploy
-edge functions `clover-create-payment` and `clover-payment-webhook` before testing.
+Run migrations `0018_ordering_pos.sql` through `0023_pos_terminal.sql` first, then deploy
+the app. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
 
@@ -24,9 +24,36 @@ edge functions `clover-create-payment` and `clover-payment-webhook` before testi
 
 ## Staff POS
 
-- [ ] `/app/pos` — add items, optional table, Send to kitchen
-- [ ] Send + cash paid marks `payment_status=paid`
-- [ ] Open ticket Cash / External / Clover actions work
+Setup
+
+- [ ] Open `/terminal` on a tablet, scan its code with a signed-in phone, name it, connect
+- [ ] `/app/pos`: add a cashier and a manager with PINs, pick a service style and ways to pay
+- [ ] Open `/kds` on a second tablet and connect it the same way
+- [ ] Add both to the home screen: they open full screen and the display stays awake
+
+Counter service
+
+- [ ] Sign in with a PIN; five wrong PINs lock that person out for 5 minutes
+- [ ] Sell an item with options and a note for cash: change is right, kitchen gets it after payment
+- [ ] Reload with items on the ticket: nothing is lost
+- [ ] **Send now, pay later**, then find it under Orders and take payment
+
+Table service
+
+- [ ] Tap a table, send a round, reopen it, send a second round: only the new items print
+- [ ] Split a bill between card machine and cash, with a tip
+- [ ] Table clears only after the order is served and paid, then **Table is cleared**
+
+Guest orders
+
+- [ ] Place a QR order: the terminal rings and shows it, also while locked; the kitchen doesn't have it yet
+- [ ] Accept sends it to the kitchen; Decline shows the guest it was canceled
+
+Problems
+
+- [ ] Turn Wi-Fi off mid-order: banner shows, Send and Pay pause, and it recovers by itself
+- [ ] Only a manager can remove a sent item or cancel an order
+- [ ] Remove the device in `/app/pos`: it returns to the pairing screen
 
 ## Item options
 
@@ -48,10 +75,9 @@ edge functions `clover-create-payment` and `clover-payment-webhook` before testi
 ## Clover payments
 
 - [ ] Clover add-on entitled + integration `active`
-- [ ] POS → Clover records a payment already taken on the Clover device
+- [ ] Terminal → Clover records a payment already taken on the Clover device
 - [ ] Guests are not offered card payment (returns with verified online checkout)
 - [ ] A part payment shows as `partial`; overpaying is refused
-- [ ] `clover-create-payment` and `clover-payment-webhook` both return 410
 - [ ] Without Clover, cash/external still completes the flow
 
 ## Order history + guest tracking

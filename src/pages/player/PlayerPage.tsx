@@ -1,3 +1,4 @@
+import { useWakeLock } from "../../lib/useWakeLock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -18,36 +19,6 @@ const DEVICE_KEY = "syncmenu.device";
 const CONTENT_KEY = "syncmenu.content";
 const FS_DISMISS_KEY = "syncmenu.fs-dismissed";
 const POLL_MS = 30_000;
-
-/** Keeps the display awake during service where the Wake Lock API exists. */
-function useWakeLock() {
-  useEffect(() => {
-    type WakeLockSentinel = { release(): Promise<void> };
-    const wakeLock = (
-      navigator as Navigator & {
-        wakeLock?: { request(type: "screen"): Promise<WakeLockSentinel> };
-      }
-    ).wakeLock;
-    if (!wakeLock) return;
-    let sentinel: WakeLockSentinel | null = null;
-    const acquire = async () => {
-      try {
-        sentinel = await wakeLock.request("screen");
-      } catch {
-        // denied or unsupported in this context — screens still work, they may just sleep
-      }
-    };
-    void acquire();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void acquire();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      void sentinel?.release().catch(() => {});
-    };
-  }, []);
-}
 
 /**
  * "Go fullscreen" nudge. Browsers only allow fullscreen after a user gesture,

@@ -113,7 +113,7 @@ export default function OrdersHistoryPage() {
             Kitchen board
           </Link>
           <Link to="/app/pos" className="btn-secondary">
-            Open POS
+            Point of sale
           </Link>
           <button className="btn-ghost" disabled={busy} onClick={() => void load()}>
             <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> Refresh

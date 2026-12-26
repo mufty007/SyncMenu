@@ -5,6 +5,7 @@ import CustomerMenuList from "../components/CustomerMenuList";
 import {
   GuestCartButton,
   GuestCartSheet,
+  GuestOrderSent,
   GuestOptionsSheet,
   useGuestCart,
 } from "../components/GuestOrderCart";
@@ -43,7 +44,7 @@ export default function GuestOrderPage() {
   const [ctx, setCtx] = useState<OrderingContext | null>(null);
   const [menuIndex, setMenuIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState<{ orderNumber: number; id: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; number: number; status: string } | null>(null);
   const cartApi = useGuestCart();
 
   useEffect(() => {
@@ -101,35 +102,7 @@ export default function GuestOrderPage() {
   }
 
   if (done) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center p-8 text-center">
-        <div
-          className="flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold text-white"
-          style={{ background: accent }}
-        >
-          ✓
-        </div>
-        <h1 className="mt-6 text-2xl font-semibold">Order #{done.orderNumber} sent</h1>
-        <p className="mt-2 max-w-sm text-sm text-smoke">
-          {ctx.table
-            ? `We'll bring it to table ${ctx.table.label}.`
-            : "The kitchen has your order. Pay at the counter if you haven't already."}
-        </p>
-        <a href={`/order-status/${done.id}`} className="btn-secondary mt-4">
-          Track order
-        </a>
-        <button
-          className="btn-primary mt-3"
-          style={{ background: accent, borderColor: accent }}
-          onClick={() => {
-            setDone(null);
-            cartApi.clear();
-          }}
-        >
-          Order more
-        </button>
-      </div>
-    );
+    return <GuestOrderSent order={done} tableLabel={ctx.table?.label} accent={accent} onMore={() => setDone(null)} />;
   }
 
   return (
@@ -219,12 +192,13 @@ export default function GuestOrderPage() {
             if (error) throw error;
             const payload = data as {
               status: string;
-              order: { id: string; order_number: number };
+              order: { id: string; order_number: number; status: string };
             };
             cartApi.clear();
             setDone({
-              orderNumber: payload.order.order_number,
+              number: payload.order.order_number,
               id: payload.order.id,
+              status: payload.order.status,
             });
           } finally {
             setSubmitting(false);

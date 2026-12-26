@@ -310,3 +310,48 @@ export function GuestCartSheet({
     </div>
   );
 }
+
+/** Shown right after a guest sends an order. */
+export function GuestOrderSent({
+  order,
+  tableLabel,
+  accent,
+  onMore,
+}: {
+  order: { id: string; number: number; status: string };
+  tableLabel?: string | null;
+  accent: string;
+  onMore: () => void;
+}) {
+  const waiting = order.status === "awaiting_acceptance";
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center p-8 text-center">
+      <div
+        className="flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold text-white"
+        style={{ background: accent }}
+      >
+        ✓
+      </div>
+      <h1 className="mt-6 text-2xl font-semibold">Order #{order.number} sent</h1>
+      <p className="mt-2 max-w-sm text-smoke">
+        {waiting
+          ? "Staff will check it, then the kitchen starts."
+          : tableLabel
+            ? `We'll bring it to table ${tableLabel}.`
+            : "The kitchen has your order."}{" "}
+        Pay at the counter.
+      </p>
+      <a href={`/order-status/${order.id}`} className="btn-secondary mt-4 min-h-12">
+        Track order
+      </a>
+      <button
+        type="button"
+        className="btn-primary mt-3 min-h-12"
+        style={{ background: accent, borderColor: accent }}
+        onClick={onMore}
+      >
+        Order more
+      </button>
+    </div>
+  );
+}

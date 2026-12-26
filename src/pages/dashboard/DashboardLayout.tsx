@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Logo, { SyncIcon } from "../../components/Logo";
 import AppShell from "../../components/AppShell";
+import { useMediaQuery } from "../../lib/useMediaQuery";
 import Walkthrough from "../../components/Walkthrough";
 import { useAuth } from "../../context/AuthContext";
 import { trialDaysLeft } from "../../lib/format";
@@ -32,7 +33,7 @@ const COLLAPSE_KEY = "syncmenu.sidebar-collapsed";
 
 const ALL_NAV = [
   { to: "/app/menus", label: "Menus", icon: LayoutGrid, designOnly: false },
-  { to: "/app/pos", label: "POS", icon: ShoppingCart, designOnly: false },
+  { to: "/app/pos", label: "Point of sale", icon: ShoppingCart, designOnly: false },
   { to: "/app/kitchen", label: "Kitchen", icon: ChefHat, designOnly: false },
   { to: "/app/orders", label: "Orders", icon: ClipboardList, designOnly: false },
   { to: "/app/floor", label: "Floor", icon: Map, designOnly: false },
@@ -61,6 +62,8 @@ export default function DashboardLayout() {
     () => localStorage.getItem(COLLAPSE_KEY) === "1"
   );
   const [tourOpen, setTourOpen] = useState(false);
+  // Only one shell is rendered: two would run every page twice.
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
 
   const nav = ALL_NAV.filter((item) => canDesign || !item.designOnly);
 
@@ -147,7 +150,7 @@ export default function DashboardLayout() {
   return (
     <>
       {/* Mobile + tablet: drawer shell */}
-      <div className="lg:hidden">
+      {!isDesktop && (
         <AppShell brand={<Logo size={26} />} nav={nav} footer={footer} variant="light">
           {trialText && (
             <div className="-mx-4 -mt-4 mb-4 border-b border-amber/30 bg-amber/10 px-4 py-2 text-sm text-ink sm:-mx-6 sm:px-6">
@@ -157,10 +160,11 @@ export default function DashboardLayout() {
           <TransferBanner />
           <Outlet />
         </AppShell>
-      </div>
+      )}
 
       {/* Desktop: collapsible sidebar */}
-      <div className="hidden lg:flex">
+      {isDesktop && (
+      <div className="flex">
         <aside
           className={`sticky top-0 flex h-dvh max-h-dvh shrink-0 flex-col overflow-hidden border-r border-mist bg-white transition-[width] duration-200 ${
             collapsed ? "w-[68px] p-3" : "w-60 p-4"
@@ -239,6 +243,7 @@ export default function DashboardLayout() {
           </div>
         </main>
       </div>
+      )}
 
       {tourOpen && <Walkthrough onClose={closeTour} />}
     </>

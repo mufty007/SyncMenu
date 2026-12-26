@@ -6,17 +6,6 @@ export type OrderWithItems = Order & {
   floor_tables?: { label: string } | null;
 };
 
-export async function loadActiveOrders(restaurantId: string) {
-  const { data, error } = await supabase
-    .from("orders")
-    .select("*, order_items(*), floor_tables(label)")
-    .eq("restaurant_id", restaurantId)
-    .not("status", "in", '("completed","canceled")')
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data as OrderWithItems[]) ?? [];
-}
-
 export async function loadKitchenOrders(restaurantId: string) {
   const { data, error } = await supabase
     .from("orders")
@@ -58,12 +47,18 @@ export function orderStatusLabel(status: string) {
   switch (status) {
     case "open":
       return "Open";
+    case "awaiting_payment":
+      return "Waiting for payment";
+    case "awaiting_acceptance":
+      return "Waiting for staff";
     case "submitted":
       return "Submitted";
     case "in_kitchen":
       return "In kitchen";
     case "ready":
       return "Ready";
+    case "served":
+      return "Served";
     case "completed":
       return "Completed";
     case "canceled":

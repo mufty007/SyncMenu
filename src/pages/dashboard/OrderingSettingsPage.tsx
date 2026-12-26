@@ -236,7 +236,7 @@ export default function OrderingSettingsPage() {
             Kitchen board
           </Link>
           <Link to="/app/pos" className="btn-secondary">
-            Open POS
+            Point of sale
           </Link>
           <button className="btn-ghost" disabled={saving} onClick={() => setMessage("Settings saved.")}>
             {saving ? "Saving…" : "Saved automatically"}

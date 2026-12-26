@@ -1,0 +1,12 @@
+import { cents, type PosOrder } from "./api";
+import { draftSubtotal, type Draft } from "./drafts";
+
+/** What the ticket will come to once sent. The server has the final say. */
+export function ticketTotals(order: PosOrder | null, draft: Draft, taxBps: number) {
+  const subtotal = cents(order?.subtotal ?? 0) + cents(draftSubtotal(draft));
+  const tax = Math.round((subtotal * taxBps) / 10_000);
+  const tip = cents(order?.tip ?? 0);
+  const paid = cents(order?.paid ?? 0);
+  const total = subtotal + tax + tip;
+  return { subtotal, tax, tip, paid, total, due: Math.max(total - paid, 0) };
+}

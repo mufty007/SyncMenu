@@ -66,8 +66,16 @@ export default function GuestOrderStatusPage() {
 
   const { order, restaurant } = data;
   const accent = restaurant.brand_color || "#FF6B2C";
-  const ready = order.order_status === "ready" || order.order_status === "completed";
+  const ready = ["ready", "served", "completed"].includes(order.order_status);
   const paid = order.payment_status === "paid";
+  const message: Record<string, string> = {
+    awaiting_acceptance: "Staff are checking your order. It goes to the kitchen once they accept it.",
+    awaiting_payment: "Finish paying to send your order to the kitchen.",
+    canceled: "This order was canceled. Please ask staff if you need help.",
+    ready: "Your order is ready.",
+    served: "Enjoy your meal.",
+    completed: "Thanks for coming in.",
+  };
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-5 py-12 text-center">
@@ -93,9 +101,8 @@ export default function GuestOrderStatusPage() {
         <span className="capitalize">{paid ? "Paid" : order.payment_status}</span>
       </p>
       <p className="mt-6 max-w-xs text-sm text-smoke">
-        {ready
-          ? "Your order is ready. Thanks for dining with us."
-          : "This page updates automatically while the kitchen works on your order."}
+        {message[order.order_status] ??
+          "The kitchen is working on your order. This page updates by itself."}
       </p>
       <Link
         to={`/r/${restaurant.id}`}

@@ -178,7 +178,7 @@ export default function FloorPlanPage() {
         <div>
           <h1 className="text-2xl font-semibold">Floor plan</h1>
           <p className="mt-1 text-sm text-smoke">
-            Drag tables like a seating map. POS uses this layout live.
+            Drag tables like a seating map. The terminal uses this layout live.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -195,7 +195,7 @@ export default function FloorPlanPage() {
             Tables mode
           </button>
           <Link to="/app/pos" className="btn-secondary">
-            Open POS floor
+            Point of sale
           </Link>
           <Link to="/app/print-qr/table-tents" className="btn-ghost">
             <Printer size={14} /> Print table QRs
@@ -344,8 +344,8 @@ export default function FloorPlanPage() {
           <div className="card p-4 text-sm text-smoke">
             <p className="font-medium text-ink">Tip</p>
             <p className="mt-1">
-              Drag tables on the blue canvas. Open <strong>POS</strong> to see live occupied /
-              ready / paid colors on the same layout.
+              Drag tables on the blue canvas. The terminal shows live occupied / ready / paid
+              colors on the same layout.
             </p>
           </div>
         </aside>
