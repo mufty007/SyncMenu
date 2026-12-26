@@ -24,7 +24,7 @@ export default function Contact() {
       <section className="sky -mt-[4.75rem] px-5 pb-44 pt-36 text-center">
         <h1 className="headline text-[2.75rem] sm:text-6xl">Talk to a person</h1>
         <p className="mx-auto mt-5 max-w-[44ch] text-pretty text-base leading-relaxed text-ink/80 sm:text-lg">
-          Ask about screens, pricing, Clover, or getting your first menu live.
+          Ask about the counter, kitchen, ordering, boards, Clover, or pricing.
         </p>
       </section>
       <section className="relative z-10 mx-auto max-w-6xl px-5 pb-24 sm:px-8">

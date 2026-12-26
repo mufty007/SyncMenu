@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import {
   Armchair,
@@ -15,10 +15,12 @@ import {
 } from "lucide-react";
 import Logo, { SyncIcon } from "../../components/Logo";
 import AccountMenu from "../../components/AccountMenu";
-import AppShell, { type ShellNavGroup } from "../../components/AppShell";
+import AppShell, { type ShellNavGroup, type ShellNavItem } from "../../components/AppShell";
 import Walkthrough from "../../components/Walkthrough";
 import { useAuth } from "../../context/AuthContext";
 import { trialDaysLeft } from "../../lib/format";
+import { useLive } from "../../lib/live";
+import { supabase } from "../../lib/supabase";
 import TransferBanner from "../../components/TransferBanner";
 
 const TOUR_KEY = "syncmenu.tour";
@@ -28,7 +30,7 @@ const SCREENS = { to: "/app/screens", label: "Screens", icon: MonitorPlay, also:
 const ORDERS = { to: "/app/orders", label: "Orders", icon: ClipboardList };
 const KITCHEN = { to: "/app/kitchen", label: "Kitchen", icon: ChefHat };
 
-const navGroups = (canDesign: boolean): ShellNavGroup[] => [
+const navGroups = (canDesign: boolean, ORDERS: ShellNavItem, KITCHEN: ShellNavItem): ShellNavGroup[] => [
   {
     label: "Menu and screens",
     items: [
@@ -61,9 +63,30 @@ const navGroups = (canDesign: boolean): ShellNavGroup[] => [
   },
 ];
 
+/** Guest orders to answer, and orders the kitchen is making. */
+function useOrderCounts(restaurantId: string | undefined) {
+  const [counts, setCounts] = useState({ waiting: 0, making: 0 });
+  const load = useCallback(async () => {
+    const { data, error } = await supabase
+      .from("orders")
+      .select("status")
+      .eq("restaurant_id", restaurantId!)
+      .in("status", ["awaiting_acceptance", "submitted", "in_kitchen"])
+      .limit(200);
+    if (error) return;
+    const waiting = (data ?? []).filter((o) => o.status === "awaiting_acceptance").length;
+    setCounts({ waiting, making: (data ?? []).length - waiting });
+  }, [restaurantId]);
+  useLive(restaurantId, load, 30_000);
+  return counts;
+}
+
 export default function DashboardLayout() {
   const { restaurant, canDesign } = useAuth();
   const daysLeft = restaurant ? trialDaysLeft(restaurant.trial_ends_at) : 0;
+  const { waiting, making } = useOrderCounts(restaurant?.id);
+  const orders = { ...ORDERS, badge: waiting };
+  const kitchen = { ...KITCHEN, badge: making };
   const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
@@ -83,8 +106,8 @@ export default function DashboardLayout() {
       <AppShell
         brand={<Logo size={26} />}
         brandSmall={<SyncIcon size={30} />}
-        groups={navGroups(canDesign)}
-        phoneTabs={[MENUS, ORDERS, KITCHEN, SCREENS]}
+        groups={navGroups(canDesign, orders, kitchen)}
+        phoneTabs={[MENUS, orders, kitchen, SCREENS]}
         collapseKey="syncmenu.sidebar-collapsed"
         account={(collapsed) => <AccountMenu collapsed={collapsed} onTour={() => setTourOpen(true)} />}
         banner={

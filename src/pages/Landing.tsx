@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Check, ChevronDown, CreditCard, Plug, QrCode, Smartphone, Store, Tv } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, ChefHat, CreditCard, Map, Plug, QrCode, Smartphone, Store, Tv } from "lucide-react";
 import BillingIntervalToggle from "../components/BillingIntervalToggle";
 import { DemoBoard, Device } from "../components/DemoBoard";
 import { SyncIcon } from "../components/Logo";
@@ -18,47 +18,47 @@ const DELIVERY_APPS = [
 
 const INCLUDED = [
   {
+    title: "Floor plan",
+    body: "Lay out tables once. The terminal uses the same map during service.",
+  },
+  {
+    title: "Cash, card machine, or your processor",
+    body: "Take cash or any card machine. Connect Stripe or Clover when you want cards on file.",
+  },
+  {
+    title: "Kitchen tickets",
+    body: "Orders print on a thermal printer, or show on the kitchen screen.",
+  },
+  {
+    title: "Staff PINs",
+    body: "Each person signs in on the shared tablet. Managers can void and refund.",
+  },
+  {
     title: "Design studio",
-    body: "Start from a ready-made look, or design your own on a drag-and-drop canvas.",
-  },
-  {
-    title: "Playlists",
-    body: "Rotate your main menu, lunch deals, and specials on one screen with timed slides.",
-  },
-  {
-    title: "Never goes dark",
-    body: "Internet hiccup? Screens keep showing the last menu and reconnect on their own.",
-  },
-  {
-    title: "Hardware you already have",
-    body: "If it opens a web page, it can be a menu board.",
-  },
-  {
-    title: "Media library",
-    body: "Keep item photos, logos and short promo videos in one place.",
+    body: "Start from a ready-made look, or design your own board on a drag-and-drop canvas.",
   },
   {
     title: "Printable QR kits",
-    body: "Posters, tents, and stickers that open your live menu or ordering flow.",
+    body: "Posters, tents, and stickers that open your live menu or table ordering.",
   },
 ];
 
 const STEPS = [
   {
     title: "Build your menu",
-    body: "Add your items and pick a look.",
+    body: "Add items, prices, and photos once. Every station uses that menu.",
   },
   {
-    title: "Pair your TV",
-    body: "Open one link on the TV and scan the QR. About a minute.",
+    title: "Open the counter and kitchen",
+    body: "Pair a tablet for the till and a screen for tickets. Staff sign in with a PIN.",
   },
   {
-    title: "Connect Clover",
-    body: "Optional. Your POS and delivery apps follow.",
+    title: "Put out tables and screens",
+    body: "Lay out the floor, print QR codes, and open the player on any TV.",
   },
   {
     title: "Stay in sync",
-    body: "Sold out? Price change? Two taps, and it's right everywhere.",
+    body: "Sold out or a price change? Two taps, and the counter, kitchen, boards and guests match.",
   },
 ];
 
@@ -82,28 +82,28 @@ const HARDWARE = [
 
 const FAQS = [
   {
+    q: "What does SyncMenu run?",
+    a: "The counter till, table and QR ordering, the kitchen screen, ticket printing, the floor plan, and the menu boards. They all use one menu.",
+  },
+  {
+    q: "Do I need Clover or Stripe to take orders?",
+    a: "No. Staff can take cash or record a payment from any card machine. Connect Stripe for guest card pay, or Clover if that is already your processor.",
+  },
+  {
     q: "Do I need special hardware?",
-    a: "No. Any TV, tablet or screen with a web browser works. For a rock-solid setup, most shops plug a ~$25 Fire TV or Google TV stick into the TV and run the player in a kiosk browser app.",
+    a: "No. A tablet can be the till, another screen can be the kitchen, and any TV with a browser can be a menu board. A ~$25 Fire TV or Google TV stick is the steadiest board setup.",
   },
   {
     q: "What happens if my internet drops?",
-    a: "Your screens keep displaying the last menu from local cache and reconnect automatically. They never go blank mid-service.",
-  },
-  {
-    q: "Can it match my brand?",
-    a: "Yes. Every template takes your logo, colors, fonts and even background photos. Or build your own look in the design studio.",
+    a: "Boards keep showing the last menu and reconnect on their own. If the till loses the connection mid-payment, it keeps trying and does not charge twice.",
   },
   {
     q: "How long does setup take?",
-    a: "Most owners go from signup to a live menu on their TV in under 15 minutes. No designer, no IT person, no installer.",
+    a: "Most owners can take a counter order and put a menu on a TV the same day. No designer, no IT person, no installer.",
   },
   {
-    q: "I use Clover for POS and delivery. Does SyncMenu work with that?",
-    a: "Yes. Connect your Clover account and choose which menu syncs to delivery. Edits in SyncMenu push to Clover, and if you've linked Uber Eats, DoorDash, or Grubhub inside Clover, those menus update too.",
-  },
-  {
-    q: "Is ordering included?",
-    a: "Yes. QR ordering, the counter terminal, the kitchen screen and ticket printing are part of every plan. Guests can pay by card on their phone once you connect your own Stripe account, and staff can always take cash or use any card machine.",
+    q: "I use Clover for delivery. Does SyncMenu work with that?",
+    a: "Yes. Connect Clover and choose which menu syncs. Edits in SyncMenu push to Clover, and if Uber Eats, DoorDash, or Grubhub are linked inside Clover, those menus update too.",
   },
 ];
 
@@ -145,9 +145,11 @@ function Peek({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function PosPreview() {
+function PosPreview({ wingsPrice = 5.9 }: { wingsPrice?: number }) {
+  const wings = `$${wingsPrice.toFixed(2)}`;
+  const ticket = (wingsPrice * 2 + 3.2).toFixed(2);
   const items: [string, string, number?][] = [
-    ["6 Hot Wings", "$5.90", 2],
+    ["6 Hot Wings", wings, 2],
     ["Fillet Burger", "$6.50"],
     ["Family Bucket", "$19.90"],
     ["Peri Fries", "$3.20", 1],
@@ -169,16 +171,16 @@ function PosPreview() {
       </div>
       <div className="flex w-[42%] flex-col rounded-xl bg-white p-2.5 shadow-sm">
         <p className="font-semibold">Table 4</p>
-        <p className="mt-2 flex justify-between"><span>2× Hot Wings</span>$11.80</p>
+        <p className="mt-2 flex justify-between"><span>2× Hot Wings</span>${(wingsPrice * 2).toFixed(2)}</p>
         <p className="mt-1 flex justify-between"><span>1× Peri Fries</span>$3.20</p>
-        <p className="mt-auto flex justify-between border-t border-mist pt-2 font-semibold"><span>Total</span>$15.00</p>
-        <span className="mt-2 rounded-full bg-ink py-1.5 text-center font-semibold text-white">Pay $15.00</span>
+        <p className="mt-auto flex justify-between border-t border-mist pt-2 font-semibold"><span>Total</span>${ticket}</p>
+        <span className="mt-2 rounded-full bg-ink py-1.5 text-center font-semibold text-white">Pay ${ticket}</span>
       </div>
     </div>
   );
 }
 
-function PhonePreview() {
+function PhonePreview({ wingsPrice = 5.9 }: { wingsPrice?: number }) {
   return (
     <div className="flex h-full justify-center overflow-hidden pt-5">
       <div className="h-[22rem] w-44 rounded-[1.75rem] bg-ink p-1.5">
@@ -186,7 +188,7 @@ function PhonePreview() {
           <p className="text-sm font-semibold">Big Bite Chicken</p>
           <p className="text-smoke">Table 4</p>
           {[
-            ["6 Hot Wings", "$5.90"],
+            ["6 Hot Wings", `$${wingsPrice.toFixed(2)}`],
             ["Fillet Burger", "$6.50"],
             ["Peri Fries", "$3.20"],
           ].map(([name, price]) => (
@@ -227,31 +229,109 @@ function KitchenPreview() {
   );
 }
 
+function HeroTill({ wingsPrice }: { wingsPrice: number }) {
+  const ticket = (wingsPrice * 2 + 3.2).toFixed(2);
+  return (
+    <div className="flex h-full flex-col p-4 text-left text-[12px]">
+      <p className="text-xs font-medium text-smoke">Counter · Table 4</p>
+      <p className="mt-3 flex justify-between font-medium"><span>2× Hot Wings</span>${(wingsPrice * 2).toFixed(2)}</p>
+      <p className="mt-1 flex justify-between font-medium"><span>1× Peri Fries</span>$3.20</p>
+      <p className="mt-auto flex justify-between border-t border-mist pt-2 font-semibold"><span>Total</span>${ticket}</p>
+      <span className="mt-2 rounded-full bg-ink py-1.5 text-center font-semibold text-white">Pay ${ticket}</span>
+    </div>
+  );
+}
+
+function FloorPreview() {
+  const tables = [
+    ["T1", "Open"],
+    ["T2", "Seated"],
+    ["T3", "Ready"],
+    ["T4", "Pay"],
+    ["T5", "Open"],
+    ["T6", "Clear"],
+  ];
+  return (
+    <div className="grid h-full grid-cols-3 content-center gap-3 p-5">
+      {tables.map(([label, state]) => (
+        <div key={label} className="rounded-2xl bg-white px-3 py-4 text-center shadow-sm">
+          <p className="text-sm font-semibold">{label}</p>
+          <p className="mt-1 text-[11px] text-smoke">{state}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ScreensPreview({ wingsPrice = 5.9 }: { wingsPrice?: number }) {
+  return (
+    <div className="flex h-full items-center p-4">
+      <Device className="w-full">
+        <DemoBoard wingsPrice={wingsPrice} />
+      </Device>
+    </div>
+  );
+}
+
 const TOOLS = [
   {
-    title: "A till on any tablet",
+    title: "Counter till",
     body: "Tap items, split the bill, take cash or card. Staff sign in with a PIN.",
-    visual: <PosPreview />,
+    visual: "pos" as const,
   },
   {
-    title: "Ordering from the table",
-    body: "Guests scan a QR code, choose, and pay on their phone or at the counter.",
-    visual: <PhonePreview />,
+    title: "Table and QR ordering",
+    body: "Guests scan a code, choose, and pay on their phone or at the counter.",
+    visual: "phone" as const,
   },
   {
-    title: "A kitchen screen",
+    title: "Kitchen screen",
     body: "Every order in one queue, with sizes, extras and notes. Prints tickets too.",
-    visual: <KitchenPreview />,
+    visual: "kitchen" as const,
+  },
+  {
+    title: "Floor plan",
+    body: "See which tables are open, seated, ready, or waiting to pay.",
+    visual: "floor" as const,
+  },
+  {
+    title: "Menu boards",
+    body: "Any TV becomes a live board. Price and sold-out changes land in seconds.",
+    visual: "screens" as const,
+  },
+  {
+    title: "One menu for all of it",
+    body: "Edit once. The till, kitchen, boards, guest phones and delivery stay matched.",
+    visual: "sync" as const,
   },
 ];
+
+function ToolVisual({ kind, wingsPrice }: { kind: (typeof TOOLS)[number]["visual"]; wingsPrice: number }) {
+  if (kind === "pos") return <PosPreview wingsPrice={wingsPrice} />;
+  if (kind === "phone") return <PhonePreview wingsPrice={wingsPrice} />;
+  if (kind === "kitchen") return <KitchenPreview />;
+  if (kind === "floor") return <FloorPreview />;
+  if (kind === "screens") return <ScreensPreview wingsPrice={wingsPrice} />;
+  return (
+    <ul className="flex h-full flex-col justify-center gap-2 px-5 text-sm font-medium">
+      {["Counter till", "Kitchen screen", "Table ordering", "Menu boards", "Delivery apps"].map((label) => (
+        <li key={label} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-sm">
+          <Check size={14} strokeWidth={3} className="text-live" /> {label}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** SyncMenu in the middle, everything that follows it around the outside. */
 function SyncMap() {
   const top = [
-    { icon: Smartphone, label: "Your phone" },
-    { icon: Store, label: "Your counter" },
+    { icon: Smartphone, label: "Guest phones" },
+    { icon: Store, label: "Counter" },
+    { icon: ChefHat, label: "Kitchen" },
   ];
   const bottom = [
+    { icon: Map, label: "Floor" },
     { icon: Tv, label: "TV boards" },
     { icon: QrCode, label: "QR menu" },
     { icon: CreditCard, label: "Clover" },
@@ -262,7 +342,7 @@ function SyncMap() {
   const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, vectorEffect: "non-scaling-stroke" as const };
   return (
     <div className="mx-auto mt-12 max-w-4xl">
-      <ul className="flex justify-center gap-16 sm:gap-28">
+      <ul className="flex flex-wrap justify-center gap-3 sm:gap-8">
         {top.map(({ icon: Icon, label }) => (
           <li key={label} className="flex items-center gap-2.5 rounded-full border border-mist bg-white py-2 pl-3 pr-5 text-sm font-medium">
             <Icon size={18} className="text-rust" /> {label}
@@ -270,18 +350,19 @@ function SyncMap() {
         ))}
       </ul>
       <svg aria-hidden viewBox="0 0 900 70" preserveAspectRatio="none" className="h-14 w-full text-brand/45">
-        <path {...line} d="M320 0C320 50 450 20 450 70" />
-        <path {...line} d="M580 0C580 50 450 20 450 70" />
+        <path {...line} d="M220 0C220 50 450 20 450 70" />
+        <path {...line} d="M450 0C450 40 450 40 450 70" />
+        <path {...line} d="M680 0C680 50 450 20 450 70" />
       </svg>
       <div className="mx-auto flex size-24 items-center justify-center rounded-full border border-brand/25 bg-white shadow-[0_20px_50px_-20px_rgba(228,80,26,0.6)]">
         <SyncIcon size={52} />
       </div>
       <svg aria-hidden viewBox="0 0 900 90" preserveAspectRatio="none" className="h-20 w-full text-brand/45 max-sm:hidden">
-        {[75, 225, 375, 525, 675, 825].map((x) => (
+        {[64, 193, 321, 450, 579, 707, 836].map((x) => (
           <path key={x} {...line} d={`M450 0C450 60 ${x} 30 ${x} 90`} />
         ))}
       </svg>
-      <ul className="grid grid-cols-3 gap-y-6 max-sm:mt-8 sm:grid-cols-6">
+      <ul className="grid grid-cols-3 gap-y-6 max-sm:mt-8 sm:grid-cols-4 lg:grid-cols-7">
         {bottom.map(({ icon: Icon, label, color }) => (
           <li key={label} className="flex flex-col items-center gap-2.5 text-sm font-medium">
             <span className="flex size-14 items-center justify-center rounded-full border border-mist bg-white shadow-sm">
@@ -314,13 +395,19 @@ export default function Landing() {
 
       <section className="sky -mt-[4.75rem] overflow-hidden pt-[4.75rem]">
         <div className={`${wrap} pt-14 text-center sm:pt-20`}>
-          <h1 className="headline mx-auto max-w-[14ch] text-[2.75rem] sm:text-6xl md:text-[4.5rem]">
-            Your menu, on every screen, always right
+          <h1 className="headline mx-auto max-w-full text-[2.15rem] sm:max-w-[16ch] sm:text-6xl md:text-[4.5rem]">
+            One menu. The whole restaurant.
           </h1>
-          <p className="mx-auto mt-6 max-w-[46ch] text-pretty text-base leading-relaxed text-ink/80 sm:text-lg">
-            Menu boards, QR ordering, a till and a kitchen screen, all running from one menu. Change it once from your
-            phone.
+          <p className="mx-auto mt-6 max-w-[48ch] px-1 text-pretty text-base leading-relaxed text-ink/80 sm:text-lg">
+            Counter, kitchen, table ordering, floor and menu boards, all running from the same menu. Change it once.
           </p>
+          <ul className="mt-6 flex flex-wrap justify-center gap-2 text-sm font-medium">
+            {["Counter", "Kitchen", "Tables", "Screens", "Delivery"].map((label) => (
+              <li key={label} className="rounded-full bg-white/80 px-3 py-1.5 text-ink/80">
+                {label}
+              </li>
+            ))}
+          </ul>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/signup" className="btn-primary min-h-12 px-7 text-[15px]">
               Start free trial
@@ -332,18 +419,62 @@ export default function Landing() {
           </div>
           <p className="mt-4 text-sm text-ink/75">14 days free. No credit card.</p>
 
-          <div className="relative mx-auto mt-12 max-w-4xl pb-20 sm:mt-14">
+          <div className="mx-auto mt-12 max-w-4xl pb-16 sm:mt-14">
             <Device className={pulse ? "sync-pulse" : ""}>
               <DemoBoard wingsPrice={wingsPrice} />
             </Device>
-            <div className="absolute -left-10 bottom-8 w-60 rounded-3xl bg-white p-4 text-left shadow-[0_30px_60px_-20px_rgba(120,45,10,0.45)] max-lg:hidden">
-              <p className="text-xs font-medium text-smoke">On your phone</p>
-              <Row name="6 Hot Wings" price={`$${wingsPrice.toFixed(2)}`} />
-              <p aria-live="polite" className="flex items-center gap-2 border-t border-mist pt-2.5 text-xs font-medium text-live">
-                <Check size={14} strokeWidth={3} /> {pulse ? "Updating the board" : "Matches the board"}
-              </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div aria-hidden className="h-44 overflow-hidden rounded-[1.5rem] bg-white shadow-[0_20px_40px_-24px_rgba(120,45,10,0.4)]">
+                <HeroTill wingsPrice={wingsPrice} />
+              </div>
+              <div className="flex flex-col justify-center rounded-[1.5rem] bg-white p-4 text-left shadow-[0_20px_40px_-24px_rgba(120,45,10,0.4)]">
+                <p className="text-xs font-medium text-smoke">Same price everywhere</p>
+                <Row name="6 Hot Wings" price={`$${wingsPrice.toFixed(2)}`} />
+                <p aria-live="polite" className="flex items-center gap-2 border-t border-mist pt-2.5 text-xs font-medium text-live">
+                  <Check size={14} strokeWidth={3} /> {pulse ? "Updating the shop" : "Counter, kitchen and boards match"}
+                </p>
+              </div>
+              <div aria-hidden className="h-44 overflow-hidden rounded-[1.5rem] bg-cloud shadow-[0_20px_40px_-24px_rgba(120,45,10,0.4)]">
+                <KitchenPreview />
+              </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section id="features" className="scroll-mt-20 bg-cloud py-20 sm:py-28">
+        <div className={wrap}>
+          <Reveal>
+            <h2 className={`${h2} mx-auto max-w-[20ch] text-center`}>Everything service needs, on one menu</h2>
+            <p className={`${lead} mx-auto mt-4 max-w-[52ch] text-center`}>
+              Counter, kitchen, tables, guest phones and boards. Payments can be cash, any card machine, Stripe, or Clover.
+            </p>
+          </Reveal>
+          <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {TOOLS.map((t, i) => (
+              <Reveal key={t.title} delay={i * 70} className="h-full">
+                <article className="flex h-full flex-col rounded-[1.75rem] bg-white p-5">
+                  <div aria-hidden className="h-56 overflow-hidden rounded-2xl bg-cloud">
+                    <ToolVisual kind={t.visual} wingsPrice={wingsPrice} />
+                  </div>
+                  <div className="px-2 pb-3 pt-6">
+                    <h3 className="text-xl font-medium tracking-[-0.03em]">{t.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-smoke">{t.body}</p>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+          <Reveal>
+            <dl className="mt-14 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {INCLUDED.map((row) => (
+                <div key={row.title}>
+                  <dt className="font-medium">{row.title}</dt>
+                  <dd className="mt-1.5 text-sm leading-relaxed text-smoke">{row.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
         </div>
       </section>
 
@@ -352,10 +483,9 @@ export default function Landing() {
           <Reveal>
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
-                <h2 className={`${h2} max-w-[16ch]`}>One price change shouldn't be three jobs</h2>
+                <h2 className={`${h2} max-w-[16ch]`}>One change should update the whole shop</h2>
                 <p className={`${lead} mt-4 max-w-[52ch]`}>
-                  The TV file, the Clover inventory and the delivery listing drift apart, so something is always wrong
-                  somewhere.
+                  The till, the kitchen, the boards and the delivery listing drift apart when each one is edited by hand.
                 </p>
               </div>
               <Link to="/#how-it-works" className="btn-secondary min-h-11">
@@ -367,7 +497,7 @@ export default function Landing() {
             {[
               {
                 title: "Prices",
-                body: "Edit the price on your phone. Every board shows it in seconds.",
+                body: "Edit the price once. The till, boards and guest menu show it in seconds.",
                 peek: (
                   <Peek title="Edited just now">
                     <Row name="6 Hot Wings" price="$4.90" struck="$5.90" />
@@ -419,64 +549,28 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="features" className="scroll-mt-20 bg-cloud py-20 sm:py-28">
-        <div className={wrap}>
-          <Reveal>
-            <h2 className={`${h2} mx-auto max-w-[18ch] text-center`}>Take orders from the same menu</h2>
-            <p className={`${lead} mx-auto mt-4 max-w-[50ch] text-center`}>
-              Bring your own payments: your Stripe account, your Clover, any card machine, or cash.
-            </p>
-          </Reveal>
-          <div className="mt-12 grid gap-4 lg:grid-cols-3">
-            {TOOLS.map((t, i) => (
-              <Reveal key={t.title} delay={i * 70} className="h-full">
-                <article className="flex h-full flex-col rounded-[1.75rem] bg-white p-5">
-                  <div aria-hidden className="h-56 overflow-hidden rounded-2xl bg-cloud">
-                    {t.visual}
-                  </div>
-                  <div className="px-2 pb-3 pt-6">
-                    <h3 className="text-xl font-medium tracking-[-0.03em]">{t.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-smoke">{t.body}</p>
-                  </div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal>
-            <dl className="mt-14 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-              {INCLUDED.map((row) => (
-                <div key={row.title}>
-                  <dt className="font-medium">{row.title}</dt>
-                  <dd className="mt-1.5 text-sm leading-relaxed text-smoke">{row.body}</dd>
-                </div>
-              ))}
-            </dl>
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="clover" className="scroll-mt-20 py-20 sm:py-28">
+      <section id="clover" className="scroll-mt-20 bg-cloud py-20 sm:py-28">
         <div className={wrap}>
           <Reveal>
             <h2 className={`${h2} mx-auto max-w-[18ch] text-center`}>Edit in one place, updated in all of them</h2>
             <p className={`${lead} mx-auto mt-4 max-w-[54ch] text-center`}>
-              With the Clover add-on, your POS stays matched, and so do Uber Eats, DoorDash and Grubhub when you've
-              linked them in Clover.
+              The counter, kitchen, floor, boards and guest phones follow the same menu. With the Clover add-on, delivery
+              apps linked in Clover follow too.
             </p>
             <SyncMap />
           </Reveal>
         </div>
       </section>
 
-      <section id="how-it-works" className="scroll-mt-20 bg-cloud py-20 sm:py-28">
+      <section id="how-it-works" className="scroll-mt-20 py-20 sm:py-28">
         <div className={wrap}>
           <Reveal>
-            <h2 className={`${h2} max-w-[16ch]`}>On your TV in about 15 minutes</h2>
+            <h2 className={`${h2} max-w-[16ch]`}>Open for service the same day</h2>
           </Reveal>
           <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s, i) => (
               <Reveal key={s.title} delay={i * 60} className="h-full">
-                <li className={`flex h-full min-h-56 flex-col rounded-[1.75rem] p-6 ${i === 1 ? "lit-soft" : "bg-white"}`}>
+                <li className={`flex h-full min-h-56 flex-col rounded-[1.75rem] p-6 ${i === 1 ? "lit-soft" : "bg-cloud"}`}>
                   <span className="flex size-10 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white">
                     {i + 1}
                   </span>
@@ -487,7 +581,7 @@ export default function Landing() {
             ))}
           </ol>
           <Reveal>
-            <h3 className="headline mt-20 text-2xl sm:text-3xl">Use the screens you already have</h3>
+            <h3 className="headline mt-20 text-2xl sm:text-3xl">Use the tablets and screens you already have</h3>
             <div className="mt-8 grid gap-8 md:grid-cols-3">
               {HARDWARE.map((h) => (
                 <div key={h.title} className="border-t border-ink/15 pt-5">
@@ -534,8 +628,10 @@ export default function Landing() {
       <section id="pricing" className="scroll-mt-20 bg-cloud py-20 sm:py-28">
         <div className={wrap}>
           <Reveal>
-            <h2 className={`${h2} text-center`}>Pick by how many screens you run</h2>
-            <p className={`${lead} mt-4 text-center`}>Every plan has every feature.</p>
+            <h2 className={`${h2} text-center`}>Every plan runs the restaurant</h2>
+            <p className={`${lead} mt-4 text-center`}>
+              Counter, kitchen, ordering and boards are on every plan. Tiers differ by how many menu screens you run.
+            </p>
             <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} className="mt-8" />
           </Reveal>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
@@ -633,7 +729,7 @@ export default function Landing() {
 
       <section className="px-3 pb-3">
         <div className="sky sky-panel overflow-hidden rounded-[2rem] px-6 py-24 text-center sm:rounded-[2.5rem] sm:py-32">
-          <h2 className="headline mx-auto max-w-[16ch] text-4xl sm:text-6xl">Have your menu on the TV tonight</h2>
+          <h2 className="headline mx-auto max-w-[16ch] text-4xl sm:text-6xl">Run tonight's service from one menu</h2>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/signup" className="btn-dark min-h-12 px-7 text-[15px]">
               Start free trial

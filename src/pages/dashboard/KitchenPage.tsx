@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, BellOff, ChefHat } from "lucide-react";
-import KitchenBoard, { useTicketChime, type KitchenTicket } from "../../components/kitchen/KitchenBoard";
+import KitchenBoard from "../../components/kitchen/KitchenBoard";
+import { useKitchen, type KitchenStep, type KitchenTicket } from "../../components/kitchen/useKitchen";
+import { LiveDot } from "../../components/StagePill";
 import { EmptyState, Notice, PageHeader, Skeletons } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { useSoundBlocked } from "../../lib/chime";
-import { loadKitchenOrders, subscribeOrders, type OrderWithItems } from "../../lib/orders";
+import { loadKitchenOrders, type OrderWithItems } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
 
 const SOUND_KEY = "syncmenu.kitchen.sound";
@@ -31,61 +33,46 @@ function toTicket(o: OrderWithItems): KitchenTicket {
       options: (i.options ?? []).map((x) => x.name),
       round: i.round ?? 1,
       ready: i.kitchen_status === "ready",
+      started: Boolean(i.started_at),
     })),
   };
 }
 
 export default function KitchenPage() {
   const { restaurant } = useAuth();
-  const [orders, setOrders] = useState<OrderWithItems[] | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(() => localStorage.getItem(SOUND_KEY) !== "0");
   useSoundBlocked();
 
-  const load = useCallback(async () => {
-    if (!restaurant) return;
-    try {
-      setOrders(await loadKitchenOrders(restaurant.id));
-      setError(null);
-    } catch {
+  const id = restaurant?.id;
+  const { tickets, move, handOver } = useKitchen({
+    restaurantId: id,
+    every: 12_000,
+    sound: soundOn,
+    fetchTickets: useCallback(async () => {
       // Keep the tickets already on screen: an empty board looks like no orders.
-      setError("Couldn't refresh the orders. Trying again…");
-    }
-  }, [restaurant]);
-
-  useEffect(() => {
-    if (!restaurant) return;
-    void load();
-    const t = setInterval(() => void load(), 12_000);
-    const off = subscribeOrders(restaurant.id, () => void load());
-    return () => {
-      clearInterval(t);
-      off();
-    };
-  }, [restaurant, load]);
-
-  const tickets = useMemo(
-    () =>
-      orders
-        ?.map(toTicket)
+      const orders = await loadKitchenOrders(id!).catch(() => {
+        throw new Error("Couldn't refresh the orders. Trying again…");
+      });
+      return orders
+        .map(toTicket)
         .filter((t) => t.items.length > 0)
-        .sort((a, b) => Number(a.status === "ready") - Number(b.status === "ready") || a.since.localeCompare(b.since)) ?? null,
-    [orders]
-  );
-  useTicketChime(tickets, soundOn);
+        .sort((a, b) => a.since.localeCompare(b.since));
+    }, [id]),
+    setItems: useCallback(async (orderId: string, itemIds: string[] | null, to: KitchenStep) => {
+      const { error: err } = await supabase.rpc("set_kitchen_items", { p_order_id: orderId, p_item_ids: itemIds, p_status: to });
+      if (err) throw new Error(err.message);
+    }, []),
+    serve: useCallback(async (orderId: string) => {
+      const { error: err } = await supabase.rpc("set_order_status", { p_order_id: orderId, p_status: "served" });
+      if (err) throw new Error(err.message);
+    }, []),
+    onError: (e) => setError(e instanceof Error ? e.message : null),
+  });
 
   function toggleSound() {
     localStorage.setItem(SOUND_KEY, soundOn ? "0" : "1");
     setSoundOn(!soundOn);
-  }
-
-  async function setStatus(id: string, status: "ready" | "served") {
-    setBusy(id);
-    const { error: err } = await supabase.rpc("set_order_status", { p_order_id: id, p_status: status });
-    await load();
-    if (err) setError(err.message);
-    setBusy(null);
   }
 
   if (!restaurant) return null;
@@ -104,10 +91,13 @@ export default function KitchenPage() {
           </>
         }
         actions={
-          <button type="button" className="btn-secondary" onClick={toggleSound}>
-            {soundOn ? <Bell size={16} /> : <BellOff size={16} />}
-            {soundOn ? "Sound on" : "Sound off"}
-          </button>
+          <>
+            <LiveDot restaurantId={restaurant.id} />
+            <button type="button" className="btn-secondary" onClick={toggleSound}>
+              {soundOn ? <Bell size={16} /> : <BellOff size={16} />}
+              {soundOn ? "Sound on" : "Sound off"}
+            </button>
+          </>
         }
       />
       {error && <Notice tone="red" className="mb-6">{error}</Notice>}
@@ -121,11 +111,7 @@ export default function KitchenPage() {
           <EmptyState icon={ChefHat} title="All caught up" hint="New orders show up here by themselves, with a sound." />
         </div>
       )}
-      {tickets && tickets.length > 0 && (
-        <div>
-          <KitchenBoard tickets={tickets} busyId={busy} onStatus={(id, s) => void setStatus(id, s)} />
-        </div>
-      )}
+      {tickets && tickets.length > 0 && <KitchenBoard tickets={tickets} onMove={move} onHandOver={handOver} />}
     </div>
   );
 }

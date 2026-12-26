@@ -3,12 +3,13 @@ import { Link } from "react-router-dom";
 import { Copy, Minus, Plus, Printer, Trash2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import TableSeat, {
-  tableStatusFromOrder,
+  tableLook,
+  tableStatusLabel,
   TableStatusLegend,
   type TableVisualStatus,
 } from "../../components/pos/TableSeat";
 import { useAuth } from "../../context/AuthContext";
-import { subscribeOrders } from "../../lib/orders";
+import { subscribe } from "../../lib/live";
 import { supabase } from "../../lib/supabase";
 import type { FloorPlan, FloorTable, Order, RestaurantOrderingSettings } from "../../lib/types";
 
@@ -19,11 +20,6 @@ type LiveOrder = Pick<Order, "id" | "table_id" | "status" | "payment_status" | "
 
 function snap(n: number) {
   return Math.round(n / GRID) * GRID;
-}
-
-function statusLabel(status: TableVisualStatus) {
-  if (status === "dirty") return "Needs clear";
-  return status[0].toUpperCase() + status.slice(1);
 }
 
 export default function FloorPlanPage() {
@@ -46,12 +42,18 @@ export default function FloorPlanPage() {
 
   const loadOrders = useCallback(async () => {
     if (!restaurant) return;
-    const { data } = await supabase
-      .from("orders")
-      .select("id, table_id, status, payment_status, created_at, order_number")
-      .eq("restaurant_id", restaurant.id)
-      .not("status", "in", "(completed,canceled)");
+    const [{ data }, { data: states }] = await Promise.all([
+      supabase
+        .from("orders")
+        .select("id, table_id, status, payment_status, created_at, order_number")
+        .eq("restaurant_id", restaurant.id)
+        .not("status", "in", "(completed,canceled)"),
+      supabase.from("floor_tables").select("id, status").eq("restaurant_id", restaurant.id),
+    ]);
     setOrders((data as LiveOrder[]) ?? []);
+    // Only the status: someone may be moving tables on this page.
+    const now = new Map((states as Pick<FloorTable, "id" | "status">[] | null)?.map((t) => [t.id, t.status]));
+    setTables((list) => list.map((t) => ({ ...t, status: now.get(t.id) ?? t.status })));
   }, [restaurant]);
 
   const load = useCallback(async () => {
@@ -111,9 +113,14 @@ export default function FloorPlanPage() {
 
   useEffect(() => {
     if (!restaurant) return;
-    return subscribeOrders(restaurant.id, () => {
-      void loadOrders();
-    });
+    const t = setInterval(() => void loadOrders(), 15_000);
+    const off = subscribe(restaurant.id, "orders_updated", () => void loadOrders());
+    const offTables = subscribe(restaurant.id, "setup_updated", () => void loadOrders());
+    return () => {
+      clearInterval(t);
+      off();
+      offTables();
+    };
   }, [restaurant, loadOrders]);
 
   useEffect(() => () => flushSave(), []);
@@ -254,18 +261,7 @@ export default function FloorPlanPage() {
   const visual = useMemo(() => {
     const map = new Map<string, { status: TableVisualStatus; order: LiveOrder | null }>();
     for (const table of tables) {
-      const live = orders.filter((o) => o.table_id === table.id);
-      const ready = live.find((o) => o.status === "ready");
-      const unpaid = live.find((o) => o.payment_status !== "paid");
-      const lead = ready ?? unpaid ?? live[0] ?? null;
-      map.set(table.id, {
-        status: tableStatusFromOrder({
-          tableStatus: live.length ? "occupied" : table.status === "dirty" ? "dirty" : table.status,
-          orderStatus: lead?.status,
-          paymentStatus: lead?.payment_status,
-        }),
-        order: lead,
-      });
+      map.set(table.id, tableLook(table.status, orders.filter((o) => o.table_id === table.id)));
     }
     return map;
   }, [tables, orders]);
@@ -378,16 +374,16 @@ export default function FloorPlanPage() {
           </div>
 
           {loading ? (
-            <div className="flex flex-1 items-center justify-center bg-[#F4F1EB] text-sm text-smoke">Loading the room…</div>
+            <div className="flex flex-1 items-center justify-center bg-cloud text-sm text-smoke">Loading the room…</div>
           ) : (
             <div
               data-floor-board
               role="application"
               aria-label="Floor map. Drag a table to move it. Arrow keys nudge the selected table."
-              className="relative min-h-[24rem] flex-1 touch-none overflow-hidden bg-[#F4F1EB]"
+              className="relative min-h-[24rem] flex-1 touch-none overflow-hidden bg-cloud"
               style={{
                 aspectRatio: `${width} / ${height}`,
-                backgroundImage: "radial-gradient(#d8d1c6 1px, transparent 1px)",
+                backgroundImage: "radial-gradient(#d5d8de 1px, transparent 1px)",
                 backgroundSize: "20px 20px",
               }}
               onPointerMove={onPointerMove}
@@ -447,7 +443,7 @@ export default function FloorPlanPage() {
                 <div>
                   <h2 className="text-lg font-semibold">{selected.label}</h2>
                   <p className="mt-0.5 text-sm text-smoke">
-                    {statusLabel(selectedVisual?.status ?? "open")}
+                    {tableStatusLabel(selectedVisual?.status ?? "open")}
                     {selectedVisual?.order ? ` · Order #${selectedVisual.order.order_number}` : ""}
                   </p>
                 </div>
@@ -577,7 +573,7 @@ export default function FloorPlanPage() {
                                     {table.seat_count} seats · {table.shape === "circle" ? "Round" : "Rectangle"}
                                   </span>
                                 </span>
-                                <span className="text-xs font-medium text-smoke">{statusLabel(look?.status ?? "open")}</span>
+                                <span className="text-xs font-medium text-smoke">{tableStatusLabel(look?.status ?? "open")}</span>
                               </button>
                             </li>
                           );

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
 import Logo from "../components/Logo";
-import { subscribeOrders } from "../lib/orders";
+import { useLive } from "../lib/live";
 import { call, errorText, PosError, type Session, type StaffTile, type TerminalBootstrap } from "./api";
 import type { DeviceContext } from "./device";
 import { Keypad, OfflineBanner } from "./ui";
@@ -32,15 +32,7 @@ export default function LockScreen({
       if (e instanceof PosError && e.kind === "unpaired") unpair();
     }
   }, [token, unpair]);
-  useEffect(() => {
-    void loadWaiting();
-    const t = setInterval(() => void loadWaiting(), 10_000);
-    const off = subscribeOrders(boot.restaurant.id, () => void loadWaiting());
-    return () => {
-      clearInterval(t);
-      off();
-    };
-  }, [loadWaiting, boot.restaurant.id]);
+  useLive(boot.restaurant.id, loadWaiting, 10_000);
   useWaitingChime(waiting);
 
   // Picks up staff changes made in the dashboard.
@@ -96,7 +88,7 @@ export default function LockScreen({
   }, [press]);
 
   return (
-    <div className="flex app-wash min-h-dvh flex-col bg-white">
+    <div className="app-wash flex min-h-dvh flex-col bg-cloud">
       <OfflineBanner />
       {waiting > 0 && (
         <div role="alert" className="flex items-center justify-center gap-2 bg-brand px-4 py-4 text-lg font-semibold text-white">
@@ -120,7 +112,7 @@ export default function LockScreen({
             </p>
           </div>
         ) : (
-          <div className="flex w-full max-w-3xl flex-col items-center gap-8 md:flex-row md:justify-center md:gap-14">
+          <div className="card flex w-full max-w-4xl flex-col items-center gap-8 rounded-[2rem] p-6 sm:p-10 md:flex-row md:justify-between md:gap-14">
             <div className="grid w-full max-w-sm grid-cols-2 gap-3" role="group" aria-label="Who's working?">
               {boot.staff.map((s) => (
                 <button
@@ -133,12 +125,12 @@ export default function LockScreen({
                     setError(null);
                   }}
                   className={`flex min-h-20 items-center gap-3 rounded-3xl border p-4 text-left ${
-                    staff?.id === s.id ? "border-ink bg-ink text-white" : "border-mist bg-white"
+                    staff?.id === s.id ? "border-brand bg-brand/10" : "border-transparent bg-cloud active:bg-mist"
                   }`}
                 >
                   <span
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-semibold ${
-                      staff?.id === s.id ? "bg-white/15" : "bg-cloud"
+                      staff?.id === s.id ? "bg-brand text-white" : "bg-white text-smoke"
                     }`}
                   >
                     {initials(s.name)}
@@ -156,7 +148,7 @@ export default function LockScreen({
                 {[0, 1, 2, 3].map((i) => (
                   <span
                     key={i}
-                    className={`h-4 w-4 rounded-full border-2 ${i < pin.length ? "border-ink bg-ink" : "border-smoke/40"}`}
+                    className={`h-4 w-4 rounded-full border-2 ${i < pin.length ? "border-brand bg-brand" : "border-smoke/40"}`}
                   />
                 ))}
               </div>

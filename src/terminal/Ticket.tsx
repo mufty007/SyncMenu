@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Lock, Minus, Plus, Users, X } from "lucide-react";
+import { Check, Flame, Minus, Plus, ShoppingBag, Trash2, Users, UtensilsCrossed, X } from "lucide-react";
 import PaymentsPanel from "../components/PaymentsPanel";
+import Perforation from "../components/Perforation";
+import { StagePill } from "../components/StagePill";
 import { formatPrice } from "../lib/format";
-import { orderStatusLabel } from "../lib/orders";
 import { optionNames } from "../lib/options";
 import type { ServiceStyle } from "../lib/types";
 import { isClosed, useOnline, type PosOrder, type PosOrderItem } from "./api";
@@ -30,6 +31,7 @@ export default function Ticket({
   style,
   isManager,
   tableLabel,
+  photo,
   busy,
   actions,
 }: {
@@ -40,6 +42,8 @@ export default function Ticket({
   style: ServiceStyle;
   isManager: boolean;
   tableLabel: string | null;
+  /** The menu photo for a line, when there is one. */
+  photo: (menuItemId: string | null | undefined, name: string) => string | null;
   busy: boolean;
   actions: TicketActions;
 }) {
@@ -62,7 +66,7 @@ export default function Ticket({
       lines: draft.lines.map((l) => (l.client_id === id ? { ...l, ...patch } : l)).filter((l) => l.qty > 0),
     });
 
-  const big = "min-h-14 w-full rounded-2xl text-base font-semibold";
+  const big = "min-h-14 w-full text-base font-semibold";
   const payButton = (primary: boolean) => (
     <button key="pay" type="button" disabled={off} className={`${primary ? "btn-primary" : "btn-secondary"} ${big}`} onClick={actions.pay}>
       Pay {money(t.due)}
@@ -114,22 +118,24 @@ export default function Ticket({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-white">
-      <div className="border-b border-mist px-4 py-3">
+      <div className="px-5 pb-2 pt-4">
         <div className="flex min-h-12 items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold">
+            <h2 className="truncate text-2xl font-medium tracking-[-0.035em]">
               {tableLabel ? `Table ${tableLabel}` : order ? order.guest_label || `Order #${order.order_number}` : "New order"}
             </h2>
             {order && (
-              <p className="truncate text-sm text-smoke">
-                {tableLabel || order.guest_label ? `#${order.order_number} · ` : ""}
-                {orderStatusLabel(order.status)}
-                {tableLabel && order.guest_label ? ` · ${order.guest_label}` : ""}
-              </p>
+              <div className="mt-1.5 flex items-center gap-2 text-sm text-smoke">
+                <StagePill status={order.status} items={order.items} />
+                <span className="truncate">
+                  {tableLabel || order.guest_label ? `#${order.order_number}` : ""}
+                  {tableLabel && order.guest_label ? ` · ${order.guest_label}` : ""}
+                </span>
+              </div>
             )}
           </div>
           {!order && tableLabel && (
-            <div className="flex shrink-0 items-center" role="group" aria-label="Guests">
+            <div className="flex shrink-0 items-center rounded-full bg-cloud pl-3" role="group" aria-label="Guests">
               <Users size={16} className="text-smoke" />
               <button type="button" className="btn-ghost h-12 w-10 px-0" aria-label="Fewer guests" disabled={draft.guest_count <= 1} onClick={() => actions.change({ ...draft, guest_count: draft.guest_count - 1 })}>
                 <Minus size={16} />
@@ -148,7 +154,7 @@ export default function Ticket({
         </div>
         {!order && !tableLabel && (
           <input
-            className="input mt-1 min-h-12"
+            className="input mt-1 min-h-12 rounded-full border-transparent bg-cloud px-5"
             placeholder="Name for the order (optional)"
             aria-label="Name for the order"
             maxLength={60}
@@ -159,26 +165,25 @@ export default function Ticket({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {order?.notes && <p className="border-b border-mist bg-amber/10 px-4 py-3 text-sm">{order.notes}</p>}
+        {order?.notes && <p className="mx-5 mb-2 rounded-2xl bg-amber/20 px-4 py-3 text-sm font-medium">{order.notes}</p>}
         {rounds.map((round) => (
-          <div key={round} className="border-b border-mist bg-cloud/70 px-4 py-2">
-            <p className="flex items-center gap-1.5 py-1 text-xs font-medium text-smoke">
-              <Lock size={12} />
+          <div key={round} className="px-5 pb-2">
+            <p className="py-1 text-sm font-medium text-smoke">
               {waiting ? "Guest's order" : rounds.length > 1 ? `Sent, round ${round}` : "Sent"}
             </p>
             <ul>
               {order!.items
                 .filter((i) => i.round === round)
                 .map((i) => (
-                  <li key={i.id} className="flex items-start gap-2 py-1.5 text-sm">
-                    <span className="w-7 shrink-0 font-semibold tabular-nums">{i.qty}×</span>
+                  <li key={i.id} className="flex items-start gap-3 py-2 text-[15px]">
+                    <Photo src={photo(i.menu_item_id, i.name)} mark={waiting || closed ? null : i.kitchen_status === "ready" || i.kitchen_status === "served" ? "ready" : i.started ? "cooking" : null} />
                     <span className="min-w-0 flex-1">
-                      <span className="font-medium">{i.name}</span>
+                      <span className="block font-medium leading-snug"><span className="tabular-nums">{i.qty}×</span> {i.name}</span>
                       <LineDetail options={optionNames(i.options)} note={i.instructions} />
                     </span>
-                    <span className="tabular-nums">{money(i.line_total * 100)}</span>
+                    <span className="font-medium tabular-nums">{money(i.line_total * 100)}</span>
                     {isManager && !waiting && !isClosed(order!) && (
-                      <button type="button" className="-my-2 flex h-12 w-10 items-center justify-center text-smoke" disabled={off} aria-label={`Remove ${i.name}`} onClick={() => setVoiding(i)}>
+                      <button type="button" className="-my-2 -mr-3 flex h-12 w-10 items-center justify-center rounded-full text-smoke active:bg-cloud" disabled={off} aria-label={`Remove ${i.name}`} onClick={() => setVoiding(i)}>
                         <X size={16} />
                       </button>
                     )}
@@ -190,30 +195,33 @@ export default function Ticket({
         {draft.lines.length > 0 && (
           <ul aria-label="Not sent yet">
             {draft.lines.map((l) => (
-              <li key={l.client_id} className="border-b border-mist px-4 py-2">
-                <div className="flex items-start justify-between gap-2">
-                  <button type="button" className="min-h-10 min-w-0 flex-1 text-left" onClick={() => setNote(l)} aria-label={`Add a note to ${l.name}`}>
-                    <span className="font-medium">{l.name}</span>
+              <li key={l.client_id} className="flex gap-3 px-5 py-2.5">
+                <Photo src={photo(l.menu_item_id, l.name)} mark={null} />
+                <div className="min-w-0 flex-1">
+                  <button type="button" className="min-h-10 w-full text-left" onClick={() => setNote(l)} aria-label={`Add a note to ${l.name}`}>
+                    <span className="block font-medium leading-snug">{l.name}</span>
                     <LineDetail options={optionNames(l.options)} note={l.instructions} />
                     {!l.instructions && <span className="block text-xs text-smoke underline">Add a note</span>}
                   </button>
-                  <span className="font-medium tabular-nums">{money(Math.round(l.unit_price * 100) * l.qty)}</span>
-                </div>
-                <div className="-ml-3 flex items-center">
-                  <button type="button" className="btn-ghost h-12 w-12 px-0" aria-label={l.qty === 1 ? `Remove ${l.name}` : `Fewer ${l.name}`} onClick={() => setLine(l.client_id, { qty: l.qty - 1 })}>
-                    {l.qty === 1 ? <X size={18} /> : <Minus size={18} />}
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="font-semibold tabular-nums text-rust">{money(Math.round(l.unit_price * 100) * l.qty)}</span>
+                    <div className="flex items-center rounded-full bg-cloud">
+                  <button type="button" className={`btn-ghost h-12 w-12 px-0 ${l.qty === 1 ? "text-alert" : ""}`} aria-label={l.qty === 1 ? `Remove ${l.name}` : `Fewer ${l.name}`} onClick={() => setLine(l.client_id, { qty: l.qty - 1 })}>
+                    {l.qty === 1 ? <Trash2 size={17} /> : <Minus size={18} />}
                   </button>
                   <span className="w-7 text-center font-semibold tabular-nums">{l.qty}</span>
                   <button type="button" className="btn-ghost h-12 w-12 px-0" disabled={l.qty >= 99} aria-label={`More ${l.name}`} onClick={() => setLine(l.client_id, { qty: l.qty + 1 })}>
                     <Plus size={18} />
                   </button>
+                    </div>
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
         )}
         {order && order.payments.length > 0 && (
-          <div className="px-4 py-3">
+          <div className="px-5 py-3">
             {Number(order.refund_due) > 0 && (
               <p className="mb-2 rounded-lg bg-amber/10 px-3 py-2 text-sm font-medium">
                 {money(Math.round(Number(order.refund_due) * 100))} was paid but isn't owed.{" "}
@@ -230,17 +238,27 @@ export default function Ticket({
             />
           </div>
         )}
-        {!unsent && !order && <p className="px-4 py-10 text-center text-smoke">Tap an item to add it.</p>}
+        {!unsent && !order && (
+          <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 px-6 text-center text-smoke">
+            <span className="flex size-16 items-center justify-center rounded-full bg-cloud">
+              <ShoppingBag size={26} strokeWidth={1.6} aria-hidden />
+            </span>
+            Tap an item to add it.
+          </div>
+        )}
       </div>
 
-      <div className="border-t border-mist px-4 pb-4 pt-3">
-        <dl className="space-y-1 text-sm">
+      <div className="px-4 pb-4 pt-2">
+        <dl className="rounded-3xl bg-cloud py-3.5 text-[15px]">
+          <div className="space-y-1 px-5">
           <Row label="Subtotal" value={money(t.subtotal)} />
           {t.tax > 0 && <Row label="Tax" value={money(t.tax)} />}
           {t.tip > 0 && <Row label="Tip" value={money(t.tip)} />}
           {t.paid > 0 && !closed && <Row label="Total" value={money(t.total)} />}
           {t.paid > 0 && <Row label="Paid" value={`−${money(t.paid)}`} />}
-          <div className="flex items-baseline justify-between pt-1 text-xl font-semibold">
+          </div>
+          <Perforation bg="bg-white" className="my-3" />
+          <div className="flex items-baseline justify-between px-5 text-xl font-semibold">
             <dt>{t.paid > 0 && !closed ? "Left to pay" : "Total"}</dt>
             <dd className="tabular-nums">{money(t.paid > 0 && !closed ? t.due : t.total)}</dd>
           </div>
@@ -279,6 +297,30 @@ export default function Ticket({
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** The item's photo, with what the kitchen is doing with it. */
+function Photo({ src, mark }: { src: string | null; mark: "cooking" | "ready" | null }) {
+  return (
+    <span className="relative size-14 shrink-0">
+      {src ? (
+        <img src={src} alt="" className="size-14 rounded-2xl object-cover" />
+      ) : (
+        <span className="flex size-14 items-center justify-center rounded-2xl bg-cloud text-smoke/50">
+          <UtensilsCrossed size={20} strokeWidth={1.6} aria-hidden />
+        </span>
+      )}
+      {mark && (
+        <span
+          role="img"
+          aria-label={mark === "ready" ? "Ready" : "Cooking"}
+          className={`absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full text-white ring-2 ring-white ${mark === "ready" ? "bg-live" : "bg-brand"}`}
+        >
+          {mark === "ready" ? <Check size={13} strokeWidth={3.5} /> : <Flame size={13} strokeWidth={2.5} />}
+        </span>
+      )}
+    </span>
   );
 }
 

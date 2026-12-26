@@ -47,6 +47,7 @@ export interface TerminalBootstrap extends Bootstrap {
 export interface PosOrderItem {
   id: string;
   client_id: string | null;
+  menu_item_id?: string | null;
   name: string;
   qty: number;
   unit_price: number;
@@ -55,6 +56,8 @@ export interface PosOrderItem {
   options: OrderItemOption[];
   round: number;
   kitchen_status: KitchenItemStatus;
+  /** The kitchen is making it. */
+  started?: boolean;
 }
 
 export interface PosOrder {

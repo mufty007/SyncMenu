@@ -1,11 +1,13 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, ClipboardList, RefreshCw } from "lucide-react";
+import LiveBoard from "../../components/orders/LiveBoard";
 import PaymentsPanel from "../../components/PaymentsPanel";
 import { EmptyState, PageHeader, Pill, Skeletons, Tabs, type Tone } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { formatPrice } from "../../lib/format";
-import { orderStatusLabel, subscribeOrders } from "../../lib/orders";
+import { useLive } from "../../lib/live";
+import { orderStatusLabel } from "../../lib/orders";
 import { optionNames } from "../../lib/options";
 import { supabase } from "../../lib/supabase";
 import type { PosOrder } from "../../terminal/api";
@@ -50,8 +52,10 @@ export default function OrdersHistoryPage() {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
+  const seq = useRef(0);
   const load = useCallback(async () => {
     if (!restaurant) return;
+    const mine = ++seq.current;
     setBusy(true);
     const f = FILTERS.find((x) => x.id === filter);
     if (f?.status === "__active__") {
@@ -62,9 +66,11 @@ export default function OrdersHistoryPage() {
         .not("status", "in", '("completed","canceled")')
         .order("created_at", { ascending: false })
         .limit(100);
+      if (mine !== seq.current) return;
       setBusy(false);
+      // Keep the list on screen when a refresh fails.
       if (error) {
-        setRows([]);
+        setRows((prev) => prev ?? []);
         return;
       }
       setRows(
@@ -98,22 +104,24 @@ export default function OrdersHistoryPage() {
       p_limit: 100,
       p_status: f?.status ?? null,
     });
+    if (mine !== seq.current) return;
     setBusy(false);
     if (error) {
-      setRows([]);
+      setRows((prev) => prev ?? []);
       return;
     }
     setRows((data as HistoryRow[]) ?? []);
   }, [restaurant, filter]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useLive(restaurant?.id, load, 20_000);
 
-  useEffect(() => {
-    if (!restaurant) return;
-    return subscribeOrders(restaurant.id, () => void load());
-  }, [restaurant, load]);
+  // Opened from the board: show it in the list, with its items and payments.
+  const history = useRef<HTMLHeadingElement>(null);
+  function openFromBoard(id: string) {
+    setFilter("active");
+    setOpen(id);
+    history.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   if (!restaurant) return null;
 
@@ -128,6 +136,8 @@ export default function OrdersHistoryPage() {
           </button>
         }
       />
+      <LiveBoard restaurantId={restaurant.id} currency={restaurant.currency} onOpen={openFromBoard} />
+      <h2 ref={history} className="mb-2 scroll-mt-6 text-xl font-medium tracking-[-0.03em]">History</h2>
       <Tabs label="Show orders" tabs={FILTERS} value={filter} onChange={setFilter} />
 
       {rows === null && (
@@ -210,7 +220,7 @@ export default function OrdersHistoryPage() {
                 {open === r.id && (
                   <tr className="border-b border-mist bg-cloud/40">
                     <td colSpan={6} className="px-4 py-4">
-                      <OrderDetails id={r.id} currency={restaurant.currency} onChanged={load} />
+                      <OrderDetails id={r.id} restaurantId={restaurant.id} currency={restaurant.currency} onChanged={load} />
                     </td>
                   </tr>
                 )}
@@ -224,19 +234,21 @@ export default function OrdersHistoryPage() {
   );
 }
 
-function OrderDetails({ id, currency, onChanged }: { id: string; currency: string; onChanged: () => Promise<void> }) {
+function OrderDetails({ id, restaurantId, currency, onChanged }: { id: string; restaurantId: string; currency: string; onChanged: () => Promise<void> }) {
   const [order, setOrder] = useState<PosOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.rpc("get_order_payments", { p_order_id: id });
+    // One missed refresh shouldn't hide an order that's already showing.
     if (err) setError(err.message);
-    else setOrder(data as PosOrder);
+    else {
+      setError(null);
+      setOrder(data as PosOrder);
+    }
   }, [id]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useLive(restaurantId, load, 20_000);
 
-  if (error) return <p role="alert" className="text-sm font-medium text-alert">{error}</p>;
+  if (error && !order) return <p role="alert" className="text-sm font-medium text-alert">{error}</p>;
   if (!order) return <p className="text-sm text-smoke">Loading…</p>;
   return (
     <div className="grid gap-6 md:grid-cols-2">

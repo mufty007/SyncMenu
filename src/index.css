@@ -12,6 +12,7 @@
   --color-live: #22b573;
   --color-alert: #e5484d;
   --color-amber: #ffb020;
+  --color-sea: #3b7bf6; /* New to the kitchen */
 
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Montserrat", "Poppins", ui-sans-serif, system-ui, sans-serif;
@@ -52,6 +53,10 @@ body {
   }
   .btn-dark {
     @apply inline-flex items-center justify-center gap-2 min-h-10 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgba(31,41,51,0.5)] transition-[background-color,transform] duration-200 hover:bg-black disabled:pointer-events-none disabled:opacity-50;
+  }
+  /* "It is done": the kitchen's ready button */
+  .btn-go {
+    @apply inline-flex items-center justify-center gap-2 min-h-10 rounded-full bg-[#168a54] px-5 py-2 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgba(22,138,84,0.6)] transition-[background-color,transform] duration-200 hover:bg-[#0f7a4a] disabled:pointer-events-none disabled:opacity-50;
   }
   /* Big calm headings: medium weight, tight tracking */
   .headline {
@@ -118,7 +123,7 @@ body {
     font-family: var(--font-display);
   }
   .marketing-shell {
-    @apply relative min-h-[100dvh] bg-white text-ink;
+    @apply relative min-h-[100dvh] overflow-x-hidden bg-white text-ink;
   }
   /* The same warm light, very faint, at the top of working pages */
   .app-wash {
@@ -127,6 +132,7 @@ body {
   }
   .btn-primary:active,
   .btn-dark:active,
+  .btn-go:active,
   .btn-secondary:active {
     transform: scale(0.98);
   }

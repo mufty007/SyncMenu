@@ -123,7 +123,7 @@ export function SiteFooter() {
         <div className="max-w-sm">
           <Logo size={26} />
           <p className="mt-4 text-sm leading-relaxed text-smoke">
-            One menu for your TVs, your counter, your kitchen and your guests' phones.
+            One menu for the counter, kitchen, tables, guest phones and menu boards.
           </p>
         </div>
 

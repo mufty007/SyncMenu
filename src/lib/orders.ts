@@ -17,19 +17,6 @@ export async function loadKitchenOrders(restaurantId: string) {
   return (data as OrderWithItems[]) ?? [];
 }
 
-export function subscribeOrders(
-  restaurantId: string,
-  onUpdate: () => void
-) {
-  const channel = supabase
-    .channel(`orders:${restaurantId}`)
-    .on("broadcast", { event: "orders_updated" }, () => onUpdate())
-    .subscribe();
-  return () => {
-    void supabase.removeChannel(channel);
-  };
-}
-
 export function subscribePrintJobs(
   restaurantId: string,
   onUpdate: () => void

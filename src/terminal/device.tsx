@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import Logo from "../components/Logo";
 import { useWakeLock } from "../lib/useWakeLock";
+import { subscribe } from "../lib/live";
 import { call, errorText, PosError, readStore, useOnline, writeStore, type Bootstrap, type DeviceKind } from "./api";
 import { Spinner } from "./ui";
 
@@ -154,6 +155,11 @@ export function Device<B extends Bootstrap>({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh, boot === null, online]);
+
+  const restaurantId = boot?.restaurant.id;
+  useEffect(() => {
+    if (restaurantId) return subscribe(restaurantId, "setup_updated", () => void refresh());
+  }, [restaurantId, refresh]);
 
   if (!token) return <PairScreen kind={kind} onPaired={setToken} />;
   if (!boot) {

@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0025_service_style_both.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0026_kitchen_sync.sql` first, then deploy
 the app. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
@@ -48,6 +48,13 @@ Guest orders
 
 - [ ] Place a QR order: the terminal rings and shows it, also while locked; the kitchen doesn't have it yet
 - [ ] Accept sends it to the kitchen; Decline shows the guest it was canceled
+
+Everything in step (keep the terminal, `/kds`, `/app/orders` and the guest's order page open side by side)
+
+- [ ] **Start** in the kitchen: the terminal and the dashboard show Cooking within a second or two
+- [ ] Tick one item: both show "1 of 2 ready"; tick the last one: the terminal chimes and says it's ready
+- [ ] The undo arrow on a ready ticket puts it back to Cooking everywhere
+- [ ] **Sold out** on the kitchen screen: the item stops selling on the terminal, the guest menu and the TV, and shows as sold out in the menu editor
 
 Problems
 

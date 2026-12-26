@@ -9,6 +9,8 @@ export interface ShellNavItem {
   end?: boolean;
   /** Other addresses that belong to this item. */
   also?: string[];
+  /** How many things need attention. Hidden at zero. */
+  badge?: number;
 }
 export interface ShellNavGroup {
   label?: string;
@@ -35,6 +37,14 @@ interface AppShellProps {
 
 const isActive = (item: ShellNavItem, path: string) =>
   [item.to, ...(item.also ?? [])].some((to) => path === to || (!item.end && path.startsWith(`${to}/`)));
+
+function Badge({ n, className }: { n: number; className: string }) {
+  return (
+    <span className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-semibold tabular-nums text-white ${className}`}>
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
 
 export default function AppShell({
   brand,
@@ -147,12 +157,13 @@ export default function AppShell({
                         aria-label={item.label}
                         aria-current={active ? "page" : undefined}
                         data-tour={item.label}
-                        className={`flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium transition-colors lg:min-h-10 ${
+                        className={`relative flex min-h-11 items-center gap-3 rounded-xl text-sm font-medium transition-colors lg:min-h-10 ${
                           collapsed ? "justify-center" : "px-3"
                         } ${active ? (dark ? "bg-white/15 text-white" : "bg-brand/10 text-rust") : quiet}`}
                       >
                         <Icon size={18} className={`shrink-0 ${active ? (dark ? "text-brand" : "text-brand") : ""}`} />
                         {!collapsed && item.label}
+                        {Boolean(item.badge) && <Badge n={item.badge!} className={collapsed ? "absolute right-1 top-0.5" : "ml-auto"} />}
                       </NavLink>
                     </li>
                   );
@@ -184,10 +195,11 @@ export default function AppShell({
                 key={item.to}
                 to={item.to}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${active ? "text-rust" : "text-smoke"}`}
+                className={`relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${active ? "text-rust" : "text-smoke"}`}
               >
                 <Icon size={21} className={active ? "text-brand" : ""} />
                 {item.label}
+                {Boolean(item.badge) && <Badge n={item.badge!} className="absolute left-1/2 top-1.5 ml-1" />}
               </NavLink>
             );
           })}

@@ -598,6 +598,7 @@ export interface OrderItem {
   options?: OrderItemOption[];
   round?: number;
   kitchen_status: KitchenItemStatus;
+  started_at?: string | null;
   line_total: number;
   created_at: string;
 }
@@ -678,11 +679,12 @@ export const PLANS: Plan[] = [
   {
     id: "starter",
     name: "Starter",
-    tagline: "One screen, done right",
+    tagline: "Counter, kitchen and one board",
     monthly: 15,
     annualMonthly: 12,
     perks: [
       "1 screen",
+      "Counter, kitchen and QR ordering",
       "5 saved menus",
       "All templates + design studio",
       "Real-time sync",
@@ -693,12 +695,13 @@ export const PLANS: Plan[] = [
   {
     id: "growth",
     name: "Growth",
-    tagline: "For the counter, kitchen & window",
+    tagline: "The full floor, up to 5 boards",
     monthly: 30,
     annualMonthly: 25,
     popular: true,
     perks: [
       "Up to 5 screens",
+      "Counter, kitchen and QR ordering",
       "10 saved menus",
       "All templates + design studio",
       "Playlists & timed rotation",
@@ -710,11 +713,12 @@ export const PLANS: Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    tagline: "Every screen in the shop",
+    tagline: "Every station in a busy shop",
     monthly: 99,
     annualMonthly: 82,
     perks: [
       "Up to 10 screens",
+      "Counter, kitchen and QR ordering",
       "Unlimited saved menus",
       "Everything in Growth",
       "Priority support",

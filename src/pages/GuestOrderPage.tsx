@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import Logo from "../components/Logo";
 import CustomerMenuList from "../components/CustomerMenuList";
@@ -11,6 +11,7 @@ import {
 } from "../components/GuestOrderCart";
 import { useGuestCheckout } from "../lib/guestCheckout";
 import type { GuestPayOptions } from "../lib/payments";
+import { subscribe } from "../lib/live";
 import { supabase } from "../lib/supabase";
 import type { MenuItem, MenuSection, TemplateConfig } from "../lib/types";
 
@@ -52,15 +53,22 @@ export default function GuestOrderPage() {
     tableToken: token,
   });
 
-  useEffect(() => {
-    void (async () => {
-      const { data } = await supabase.rpc("get_ordering_context", {
-        p_restaurant_id: restaurantIdParam,
-        p_table_token: token ?? null,
-      });
-      setCtx((data as OrderingContext) ?? { status: "not_found" });
-    })();
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc("get_ordering_context", {
+      p_restaurant_id: restaurantIdParam,
+      p_table_token: token ?? null,
+    });
+    // Keep the menu on screen if a refresh fails.
+    if (error) setCtx((prev) => prev ?? { status: "not_found" });
+    else setCtx((data as OrderingContext) ?? { status: "not_found" });
   }, [token, restaurantIdParam]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const liveId = ctx?.restaurant?.id;
+  useEffect(() => {
+    if (liveId) return subscribe(liveId, "setup_updated", () => void load());
+  }, [liveId, load]);
 
   if (!ctx) {
     return (

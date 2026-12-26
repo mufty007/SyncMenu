@@ -20,6 +20,7 @@ import {
 } from "../components/GuestOrderCart";
 import { useGuestCheckout } from "../lib/guestCheckout";
 import type { GuestPayOptions } from "../lib/payments";
+import { subscribe } from "../lib/live";
 import { supabase } from "../lib/supabase";
 import {
   LINK_DEFS,
@@ -97,9 +98,15 @@ export default function HubPage() {
     void supabase
       .rpc("get_restaurant_hub", { p_restaurant: restaurantId })
       .then(({ data: d }) => setData((d as HubData) ?? { status: "not_found" }));
-    void supabase
-      .rpc("get_ordering_context", { p_restaurant_id: restaurantId, p_table_token: null })
-      .then(({ data: d }) => setOrdering(d as OrderingMeta));
+    const loadOrdering = () =>
+      supabase
+        .rpc("get_ordering_context", { p_restaurant_id: restaurantId, p_table_token: null })
+        .then(({ data: d, error }) => {
+          if (!error) setOrdering(d as OrderingMeta);
+        });
+    void loadOrdering();
+    // Sold-out food and menu changes show up while guests are choosing.
+    return subscribe(restaurantId, "setup_updated", () => void loadOrdering());
   }, [restaurantId]);
 
   if (!data) {

@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { subscribe } from "../../lib/live";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -71,6 +72,17 @@ export default function MenuEditorPage() {
   const bgFileRef = useRef<HTMLInputElement>(null);
   const bgVideoFileRef = useRef<HTMLInputElement>(null);
 
+  /** What the server says is on sale, so publishing only sends switches changed here. */
+  const saved = useRef(new Map<string, boolean>());
+  function receive(rows: SectionWithItems[] | null) {
+    const list = (rows ?? []).map((s) => ({
+      ...s,
+      items: (s.items ?? []).sort((a, b) => a.sort_order - b.sort_order),
+    }));
+    saved.current = new Map(list.flatMap((s) => s.items).map((i) => [i.id, i.available]));
+    return list;
+  }
+
   useEffect(() => {
     if (!menuId) return;
     (async () => {
@@ -83,13 +95,31 @@ export default function MenuEditorPage() {
           .order("sort_order"),
       ]);
       setMenu((m as Menu) ?? null);
-      setSections(((secs as SectionWithItems[]) ?? []).map((s) => ({
-        ...s,
-        items: (s.items ?? []).sort((a, b) => a.sort_order - b.sort_order),
-      })));
+      setSections(receive(secs as SectionWithItems[] | null));
       setLoading(false);
     })();
   }, [menuId]);
+
+  // The kitchen can mark food sold out while this page is open.
+  useEffect(() => {
+    if (!menuId || !restaurant?.id) return;
+    return subscribe(restaurant.id, "setup_updated", async () => {
+      const { data } = await supabase
+        .from("menu_sections")
+        .select("id, items:menu_items(id, available)")
+        .eq("menu_id", menuId);
+      const now = new Map((data ?? []).flatMap((s) => s.items as Pick<MenuItem, "id" | "available">[]).map((i) => [i.id, i.available]));
+      const before = new Map(saved.current);
+      now.forEach((v, id) => saved.current.set(id, v));
+      setSections((list) =>
+        list.map((s) => ({
+          ...s,
+          // Leave a switch alone if it was changed here and isn't published yet.
+          items: s.items.map((i) => (now.has(i.id) && i.available === before.get(i.id) ? { ...i, available: now.get(i.id)! } : i)),
+        }))
+      );
+    });
+  }, [menuId, restaurant?.id]);
 
   useEffect(() => {
     if (!menuId) return;
@@ -232,7 +262,7 @@ export default function MenuEditorPage() {
             description: item.description ?? "",
             price: item.price,
             image_url: item.image_url,
-            available: item.available,
+            ...(item.available === saved.current.get(item.id) ? {} : { available: item.available }),
             featured: item.featured ?? false,
             tags: item.tags ?? [],
             calories: item.calories ?? null,
@@ -268,12 +298,7 @@ export default function MenuEditorPage() {
         .select("*, items:menu_items(*)")
         .eq("menu_id", menu.id)
         .order("sort_order");
-      setSections(
-        ((secs as SectionWithItems[]) ?? []).map((s) => ({
-          ...s,
-          items: (s.items ?? []).sort((a, b) => a.sort_order - b.sort_order),
-        }))
-      );
+      setSections(receive(secs as SectionWithItems[] | null));
       setDeletedSectionIds([]);
       setDeletedItemIds([]);
       setDirty(false);

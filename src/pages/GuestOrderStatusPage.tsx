@@ -5,6 +5,7 @@ import Logo from "../components/Logo";
 import { formatPrice } from "../lib/format";
 import { callFunction } from "../lib/functions";
 import { openCardPayment } from "../lib/guestCheckout";
+import { subscribe } from "../lib/live";
 import { orderStatusLabel } from "../lib/orders";
 import type { GuestPayOptions } from "../lib/payments";
 import { supabase } from "../lib/supabase";
@@ -74,6 +75,11 @@ export default function GuestOrderStatusPage() {
     const t = setInterval(() => void load(), unpaid ? 3000 : 8000);
     return () => clearInterval(t);
   }, [orderId, load, unpaid]);
+
+  const restaurantId = data?.restaurant?.id;
+  useEffect(() => {
+    if (restaurantId) return subscribe(restaurantId, "orders_updated", () => void load());
+  }, [restaurantId, load]);
 
   // Back from paying: ask Stripe ourselves instead of waiting for its webhook.
   const started = useRef(Date.now());

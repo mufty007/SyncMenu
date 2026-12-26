@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import TableSeat, { formatElapsed, tableStatusFromOrder, TableStatusLegend } from "../components/pos/TableSeat";
+import { useState } from "react";
+import { StagePill } from "../components/StagePill";
+import TableSeat, { tableLook, TableStatusLegend, type TableVisualStatus } from "../components/pos/TableSeat";
 import { formatPrice } from "../lib/format";
-import { orderStatusLabel } from "../lib/orders";
+import { useNow } from "../lib/live";
 import { isClosed, type PosOrder, type TerminalBootstrap } from "./api";
 import type { Draft } from "./drafts";
 import { Sheet } from "./ui";
@@ -26,11 +27,7 @@ export default function TablesScreen({
   onClear: (t: Table) => void;
 }) {
   const [choosing, setChoosing] = useState<string | null>(null);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 20_000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useNow(20_000);
   const money = (n: number) => formatPrice(n, boot.restaurant.currency);
   const width = boot.canvas?.width || 1200;
   const height = boot.canvas?.height || 800;
@@ -60,48 +57,40 @@ export default function TablesScreen({
   const chosen = boot.tables.find((t) => t.id === choosing);
   const chosenAt = chosen && at(chosen);
 
+  const looks = new Map(boot.tables.map((t) => [t.id, tableLook(t.status === "dirty" ? "dirty" : "open", at(t).live)]));
+  const counts: Partial<Record<TableVisualStatus, number>> = {};
+  for (const l of looks.values()) counts[l.status] = (counts[l.status] ?? 0) + 1;
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-      <TableStatusLegend />
-      <div className="min-h-0 flex-1 overflow-auto rounded-3xl border border-mist bg-white">
-        <div className="relative mx-auto min-w-[44rem]" style={{ aspectRatio: `${width} / ${height}`, maxWidth: `calc((100dvh - 10rem) * ${width / height})` }}>
+    <div className="flex min-h-0 flex-1 flex-col gap-4 px-3 pb-4 sm:px-5">
+      <TableStatusLegend counts={counts} />
+      <div className="min-h-0 flex-1 overflow-auto rounded-[2rem] bg-mist/45 ring-1 ring-mist/70">
+        <div className="relative mx-auto min-w-[44rem]" style={{ aspectRatio: `${width} / ${height}`, maxWidth: `calc((100dvh - 11rem) * ${width / height})` }}>
           {boot.tables.map((t) => {
             const { live, unsent } = at(t);
-            const ready = live.find((o) => o.status === "ready");
-            const unpaid = live.find((o) => o.payment_status !== "paid");
-            const lead = ready ?? unpaid ?? live[0];
-            const waiting = live.some((o) => o.status === "awaiting_acceptance");
+            const status = looks.get(t.id)!.status;
             const due = live.reduce((n, o) => n + Number(o.due), 0);
             const oldest = live.map((o) => o.created_at).sort()[0];
+            const mins = oldest ? Math.max(0, Math.floor((now - new Date(oldest).getTime()) / 60_000)) : 0;
             return (
               <div
                 key={t.id}
-                className="absolute flex origin-[50%_36px] -translate-x-1/2 -translate-y-9 flex-col items-center lg:scale-125"
+                className="absolute flex origin-center -translate-x-1/2 -translate-y-1/2 flex-col items-center lg:scale-125"
                 style={{
                   left: `${((Number(t.x) + Number(t.w) / 2) / width) * 100}%`,
                   top: `${((Number(t.y) + Number(t.h) / 2) / height) * 100}%`,
                 }}
               >
-                <TableSeat
-                  table={t}
-                  status={tableStatusFromOrder({
-                    tableStatus: live.length ? "occupied" : t.status === "dirty" ? "dirty" : "open",
-                    orderStatus: lead?.status,
-                    paymentStatus: lead?.payment_status,
-                  })}
-                  elapsed={formatElapsed(oldest)}
-                  onClick={() => open(t)}
-                />
-                {waiting ? (
-                  <span className="rounded-full bg-brand px-2 text-xs font-semibold text-white">Accept order</span>
-                ) : due > 0 ? (
-                  <span className="text-xs font-semibold tabular-nums">
-                    {money(due)}
-                    {live.length > 1 ? ` · ${live.length} orders` : ""}
-                  </span>
-                ) : unsent.length > 0 ? (
-                  <span className="text-xs font-semibold text-ember">Not sent</span>
-                ) : null}
+                <TableSeat table={t} status={status} note={oldest ? (mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}h ${mins % 60}m`) : null} onClick={() => open(t)} />
+                <span className="pointer-events-none absolute left-1/2 top-full -mt-1 -translate-x-1/2 whitespace-nowrap text-xs font-semibold tabular-nums">
+                  {status === "waiting" ? (
+                    <span className="rounded-full bg-amber px-2 py-0.5">Accept order</span>
+                  ) : due > 0 ? (
+                    `${money(due)}${live.length > 1 ? ` · ${live.length} orders` : ""}`
+                  ) : unsent.length > 0 ? (
+                    <span className="text-rust">Not sent</span>
+                  ) : null}
+                </span>
               </div>
             );
           })}
@@ -112,19 +101,19 @@ export default function TablesScreen({
         <Sheet title={`Table ${chosen.label}`} onClose={() => setChoosing(null)}>
           <div className="space-y-2">
             {chosenAt.live.map((o) => (
-              <button key={o.id} type="button" className="btn-secondary min-h-16 w-full justify-between" onClick={() => onOpenOrder(o)}>
+              <button key={o.id} type="button" className="btn-secondary min-h-16 w-full justify-between rounded-3xl py-3" onClick={() => onOpenOrder(o)}>
                 <span className="text-left">
                   <span className="block font-semibold">
                     #{o.order_number}
                     {o.guest_label ? ` · ${o.guest_label}` : ""}
                   </span>
-                  <span className="text-sm text-smoke">{orderStatusLabel(o.status)}</span>
+                  <span className="mt-1 block"><StagePill status={o.status} items={o.items} /></span>
                 </span>
                 <span className="font-semibold tabular-nums">{Number(o.due) > 0 ? money(Number(o.due)) : "Paid"}</span>
               </button>
             ))}
             {chosenAt.unsent.map((d) => (
-              <button key={d.id} type="button" className="btn-secondary min-h-16 w-full justify-between" onClick={() => onOpenDraft(d)}>
+              <button key={d.id} type="button" className="btn-secondary min-h-16 w-full justify-between rounded-3xl py-3" onClick={() => onOpenDraft(d)}>
                 <span className="font-semibold">Order not sent yet</span>
                 <span className="text-sm text-smoke">
                   {d.lines.length} {d.lines.length === 1 ? "item" : "items"}

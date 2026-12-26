@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ClipboardList, LayoutGrid, Lock, Map as MapIcon, Plus, WifiOff } from "lucide-react";
+import { Armchair, BellRing, CircleCheck, ClipboardList, LayoutGrid, Lock, Plus, WifiOff } from "lucide-react";
 import ItemOptionsSheet from "../components/ItemOptionsSheet";
-import { useSoundBlocked } from "../lib/chime";
+import { SyncIcon } from "../components/Logo";
+import { LiveDot } from "../components/StagePill";
+import { playChime, useSoundBlocked } from "../lib/chime";
 import { formatPrice } from "../lib/format";
 import { hasOptions } from "../lib/options";
-import { subscribeOrders } from "../lib/orders";
+import { stageItems, stageOf } from "../lib/kitchen";
+import { useArrivals, useLive } from "../lib/live";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import type { MenuItem } from "../lib/types";
-import { call, errorText, isClosed, PosError, useOnline, type PosOrder, type Session, type TerminalBootstrap } from "./api";
+import { call, errorText, isClosed, orderName, PosError, useOnline, type PosOrder, type Session, type TerminalBootstrap } from "./api";
 import { Device, type DeviceContext } from "./device";
 import { addLine, draftForOrder, newDraft, sendPayload, useDrafts, type Draft } from "./drafts";
 import LockScreen from "./LockScreen";
@@ -72,6 +75,7 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
   const [draft, setDraft] = useState<Draft>(() => drafts[drafts.length - 1] ?? newDraft());
   const [tab, setTab] = useState<Tab>(tableFirst && drafts.length === 0 ? "tables" : "order");
   const [orders, setOrders] = useState<PosOrder[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [choosing, setChoosing] = useState<MenuItem | null>(null);
   const [paying, setPaying] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
@@ -105,20 +109,14 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
     try {
       const list = await call<PosOrder[]>("pos_orders", { p_device: token, p_session: session.token });
       // Ignore an answer that a newer request or change has overtaken.
-      if (seq === loadSeq.current) setOrders(list);
+      if (seq !== loadSeq.current) return;
+      setOrders(list);
+      setLoaded(true);
     } catch (e) {
       fail(e, true);
     }
   }, [token, session.token, fail]);
-  useEffect(() => {
-    void load();
-    const t = setInterval(() => void load(), online ? 10_000 : 3000);
-    const off = subscribeOrders(boot.restaurant.id, () => void load());
-    return () => {
-      clearInterval(t);
-      off();
-    };
-  }, [load, online, boot.restaurant.id]);
+  useLive(boot.restaurant.id, load, online ? 10_000 : 3000);
 
   const put = useCallback((o: PosOrder) => {
     loadSeq.current++;
@@ -127,6 +125,14 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
 
   const waiting = orders.filter((o) => o.status === "awaiting_acceptance").length;
   useWaitingChime(waiting);
+
+  // The kitchen finished something: tell whoever is at the counter.
+  const ready = orders.filter((o) => !isClosed(o) && stageOf(o.status, stageItems(o.items)) === "ready");
+  useArrivals(loaded ? ready.map((o) => o.id) : null, (ids) => {
+    const names = ready.filter((o) => ids.includes(o.id)).map(orderName);
+    playChime();
+    say(names.length === 1 ? `${names[0]} is ready to serve` : `${names.length} orders are ready to serve`);
+  });
 
   // Tables change state when orders open and close.
   const liveKey = orders.filter((o) => o.table_id && !isClosed(o)).map((o) => o.id).join();
@@ -269,6 +275,16 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
     };
   }, [lock, blocked]);
 
+  const photos = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const i of boot.menus.flatMap((m) => m.sections).flatMap((s) => s.items)) {
+      if (!i.image_url) continue;
+      map.set(i.id, i.image_url);
+      map.set(i.name, i.image_url);
+    }
+    return map;
+  }, [boot.menus]);
+
   const totals = ticketTotals(order, draft, boot.tax_rate_bps);
   const count = draft.lines.reduce((n, l) => n + l.qty, 0) + (order?.items.reduce((n, i) => n + i.qty, 0) ?? 0);
   const ticket = (
@@ -281,6 +297,7 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
       style={boot.service_style}
       isManager={session.staff.role === "manager"}
       tableLabel={tableLabel(draft.table_id)}
+      photo={(id, name) => photos.get(id ?? "") ?? photos.get(name) ?? null}
       busy={busy}
       actions={actions}
     />
@@ -289,67 +306,96 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
   const tabs = useMemo(
     () => [
       { id: "order" as const, label: "Order", icon: LayoutGrid },
-      ...(boot.tables.length > 0 || !counterOnly ? [{ id: "tables" as const, label: "Tables", icon: MapIcon }] : []),
+      ...(boot.tables.length > 0 || !counterOnly ? [{ id: "tables" as const, label: "Tables", icon: Armchair }] : []),
       { id: "orders" as const, label: "Orders", icon: ClipboardList },
     ],
     [boot.tables.length, counterOnly]
   );
   const onNewOrder = tab === "order" && draft.lines.length === 0 && !draft.order_id && !draft.table_id;
 
-  return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-cloud">
-      <header className="flex h-16 shrink-0 items-center gap-1 border-b border-mist bg-white px-2 sm:px-3">
-        <nav className="flex rounded-full bg-cloud p-0.5" aria-label="Terminal">
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => setTab(id)}
-              className={`relative flex h-12 items-center gap-2 rounded-full px-4 text-[15px] font-medium transition-colors sm:px-5 ${tab === id ? "bg-ink text-white" : "text-smoke"}`}
-            >
-              <Icon size={18} className="max-sm:hidden" />
-              {label}
-              {id === "orders" && waiting > 0 && (
-                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1.5 text-sm font-semibold text-white" aria-label={`${waiting} waiting`}>
-                  {waiting}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
-        <div className="flex-1" />
-        {!onNewOrder && (
-          <button type="button" className="flex h-12 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium active:bg-cloud" onClick={() => show(newDraft())} aria-label="New order">
-            <Plus size={18} />
-            <span className="max-sm:hidden">New order</span>
-          </button>
-        )}
-        <button type="button" className="flex h-12 items-center gap-2 rounded-full px-3 text-[15px] active:bg-cloud disabled:opacity-50" onClick={lock} disabled={busy} aria-label={`Lock. Signed in as ${session.staff.name}`}>
-          <Lock size={16} />
-          <span className="max-w-28 truncate max-sm:hidden">{session.staff.name}</span>
-        </button>
-      </header>
-      <OfflineBanner />
-      {waiting > 0 && tab !== "orders" && (
-        <button type="button" className="min-h-12 shrink-0 bg-brand px-4 text-center font-semibold text-white" onClick={() => setTab("orders")}>
-          {waiting === 1 ? "1 guest order is waiting" : `${waiting} guest orders are waiting`}. Tap to answer.
-        </button>
-      )}
+  const title = tab === "order" ? boot.restaurant.name : tab === "tables" ? "Tables" : "Orders";
+  const alert = "flex min-h-12 items-center gap-2 rounded-full px-4 text-[15px] font-semibold";
+  const lockLabel = `Lock. Signed in as ${session.staff.name}`;
 
+  return (
+    <div className="app-wash flex h-dvh overflow-hidden bg-cloud max-md:flex-col-reverse">
+      <nav
+        aria-label="Terminal"
+        className="flex shrink-0 items-center bg-white max-md:border-t max-md:border-mist max-md:pb-[env(safe-area-inset-bottom)] md:w-24 md:flex-col md:border-r md:border-mist/70 md:py-4"
+      >
+        <span className="mb-6 max-md:hidden"><SyncIcon size={34} /></span>
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={tab === id ? "page" : undefined}
+            onClick={() => setTab(id)}
+            className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[13px] font-medium max-md:flex-1 md:mb-2 md:h-19 md:w-19 md:rounded-3xl ${
+              tab === id ? "text-rust md:bg-brand/10" : "text-smoke active:bg-cloud"
+            }`}
+          >
+            <Icon size={23} strokeWidth={1.8} className={tab === id ? "text-brand" : ""} aria-hidden />
+            {label}
+            {id === "orders" && waiting + ready.length > 0 && (
+              <span
+                className={`absolute left-1/2 top-1 ml-1.5 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-semibold text-white ring-2 ring-white ${waiting ? "bg-brand" : "bg-[#168a54]"}`}
+                aria-label={waiting ? `${waiting} waiting` : `${ready.length} ready`}
+              >
+                {waiting || ready.length}
+              </span>
+            )}
+          </button>
+        ))}
+        <div className="flex-1 max-md:hidden" />
+        <button
+          type="button"
+          className="flex h-16 flex-col items-center justify-center gap-1 text-[13px] font-medium text-smoke active:bg-cloud disabled:opacity-50 max-md:flex-1 md:h-21 md:w-19 md:rounded-3xl"
+          onClick={lock}
+          disabled={busy}
+          aria-label={lockLabel}
+        >
+          <span className="flex size-10 items-center justify-center rounded-full bg-cloud max-md:hidden"><Lock size={18} /></span>
+          <Lock size={22} strokeWidth={1.8} className="md:hidden" />
+          <span className="max-w-20 truncate">{session.staff.name.split(" ")[0]}</span>
+        </button>
+      </nav>
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <OfflineBanner />
       <main className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header className="flex min-h-18 shrink-0 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-5">
+            <h1 className="min-w-0 truncate text-xl font-medium tracking-[-0.035em] sm:text-2xl">{title}</h1>
+            <span className="max-xl:hidden"><LiveDot restaurantId={boot.restaurant.id} /></span>
+            <div className="flex-1" />
+            {waiting > 0 && tab !== "orders" && (
+              <button type="button" className={`${alert} bg-brand text-white`} onClick={() => setTab("orders")}>
+                <BellRing size={18} aria-hidden />
+                <span className="max-sm:sr-only">{waiting === 1 ? "1 guest order is waiting" : `${waiting} guest orders are waiting`}</span>
+                <span aria-hidden className="sm:hidden">{waiting}</span>
+              </button>
+            )}
+            {ready.length > 0 && tab !== "orders" && (
+              <button type="button" className={`${alert} bg-live/15 text-[#0f7a4a]`} onClick={() => setTab("orders")}>
+                <CircleCheck size={18} aria-hidden /> {ready.length} ready
+              </button>
+            )}
+            {!onNewOrder && (
+              <button type="button" className="btn-secondary min-h-12 border-transparent px-4 text-[15px]" onClick={() => show(newDraft())} aria-label="New order">
+                <Plus size={18} />
+                <span className="max-sm:hidden">New order</span>
+              </button>
+            )}
+          </header>
         {tab === "order" && (
           <>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <MenuGrid menus={boot.menus} currency={currency} draft={draft} disabled={busy || Boolean(order && (isClosed(order) || order.status.startsWith("awaiting")))} onPick={pick} />
-              {!wide && (
-                <button type="button" className="m-3 flex min-h-14 items-center justify-between rounded-full bg-brand px-6 font-semibold text-white disabled:opacity-50" disabled={count === 0} onClick={() => setTicketOpen(true)}>
-                  <span>View order{count > 0 ? ` (${count})` : ""}</span>
-                  <span className="tabular-nums">{formatPrice((order ? totals.due : totals.total) / 100, currency)}</span>
-                </button>
-              )}
-            </div>
-            {wide && <aside className="w-80 shrink-0 border-l border-mist xl:w-96" aria-label="Current order">{ticket}</aside>}
+            <MenuGrid menus={boot.menus} currency={currency} draft={draft} disabled={busy || Boolean(order && (isClosed(order) || order.status.startsWith("awaiting")))} onPick={pick} />
+            {!wide && (
+              <button type="button" className="m-3 flex min-h-14 items-center justify-between rounded-full bg-brand px-6 font-semibold text-white disabled:opacity-50" disabled={count === 0} onClick={() => setTicketOpen(true)}>
+                <span>View order{count > 0 ? ` (${count})` : ""}</span>
+                <span className="tabular-nums">{formatPrice((order ? totals.due : totals.total) / 100, currency)}</span>
+              </button>
+            )}
           </>
         )}
         {tab === "tables" && (
@@ -376,7 +422,12 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
             onServe={serve}
           />
         )}
+        </div>
+        {tab === "order" && wide && (
+          <aside className="w-80 shrink-0 bg-white shadow-[-12px_0_40px_-28px_rgba(31,41,51,0.35)] lg:w-96" aria-label="Current order">{ticket}</aside>
+        )}
       </main>
+      </div>
 
       {!wide && ticketOpen && tab === "order" && (
         <div role="dialog" aria-modal="true" aria-label="Current order" className="fixed inset-0 z-40 flex flex-col bg-white">
@@ -425,7 +476,7 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
         </Sheet>
       )}
       {toast && (
-        <div role={toast.bad ? "alert" : "status"} className={`fixed left-1/2 top-16 z-[60] w-max max-w-[90vw] -translate-x-1/2 rounded-2xl px-5 py-3.5 text-[15px] font-medium text-white shadow-lg ${toast.bad ? "bg-alert" : "bg-ink"}`}>
+        <div role={toast.bad ? "alert" : "status"} className={`pointer-events-none fixed left-1/2 z-[60] max-md:top-3 md:bottom-8 w-max max-w-[90vw] -translate-x-1/2 rounded-full px-6 py-3.5 text-[15px] font-medium text-white shadow-lg ${toast.bad ? "bg-alert" : "bg-ink"}`}>
           {toast.text}
         </div>
       )}

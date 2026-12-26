@@ -1,188 +1,124 @@
 import type { FloorTable } from "../../lib/types";
 
-export type TableVisualStatus = "open" | "occupied" | "ready" | "paid" | "dirty";
+export type TableVisualStatus = "open" | "waiting" | "occupied" | "ready" | "paid" | "dirty";
 
-const STATUS_STYLE: Record<
-  TableVisualStatus,
-  { fill: string; stroke: string; chair: string; text: string }
-> = {
-  open: {
-    fill: "#ffffff",
-    stroke: "#C9CDD3",
-    chair: "#E8ECF0",
-    text: "#1A1C1E",
-  },
-  occupied: {
-    fill: "#3B82F6",
-    stroke: "#2563EB",
-    chair: "#93C5FD",
-    text: "#ffffff",
-  },
-  ready: {
-    fill: "#F5A524",
-    stroke: "#D97706",
-    chair: "#FCD34D",
-    text: "#1A1C1E",
-  },
-  paid: {
-    fill: "#22C55E",
-    stroke: "#16A34A",
-    chair: "#86EFAC",
-    text: "#ffffff",
-  },
-  dirty: {
-    fill: "#F3F4F6",
-    stroke: "#9CA3AF",
-    chair: "#D1D5DB",
-    text: "#6B7280",
-  },
+const STATUS: Record<TableVisualStatus, { label: string; badge: string; dot: string }> = {
+  open: { label: "Open", badge: "bg-cloud text-smoke", dot: "bg-mist" },
+  waiting: { label: "Waiting for you", badge: "bg-amber text-ink", dot: "bg-amber" },
+  occupied: { label: "Ordered", badge: "bg-brand text-white", dot: "bg-brand" },
+  ready: { label: "Food ready", badge: "bg-[#168a54] text-white", dot: "bg-live" },
+  paid: { label: "Paid", badge: "bg-sea text-white", dot: "bg-sea" },
+  dirty: { label: "Needs clearing", badge: "bg-smoke text-white", dot: "bg-smoke" },
 };
+export const tableStatusLabel = (s: TableVisualStatus) => STATUS[s].label;
 
-function chairPositions(seats: number, shape: "rect" | "circle") {
-  const n = Math.max(1, Math.min(seats, 12));
-  if (shape === "circle") {
-    return Array.from({ length: n }, (_, i) => {
-      const a = (Math.PI * 2 * i) / n - Math.PI / 2;
-      return { x: 50 + Math.cos(a) * 42, y: 50 + Math.sin(a) * 42, rot: (a * 180) / Math.PI };
+interface TableOrder {
+  status: string;
+  payment_status: string;
+}
+
+/** A table can hold several orders. The one that needs staff most decides its color. */
+export function tableLook<T extends TableOrder>(tableStatus: FloorTable["status"], live: T[]): { status: TableVisualStatus; order: T | null } {
+  const waiting = live.find((o) => o.status === "awaiting_acceptance");
+  if (waiting) return { status: "waiting", order: waiting };
+  const ready = live.find((o) => o.status === "ready");
+  if (ready) return { status: "ready", order: ready };
+  const unpaid = live.find((o) => o.payment_status !== "paid");
+  if (unpaid) return { status: "occupied", order: unpaid };
+  if (live[0]) return { status: "paid", order: live[0] };
+  return { status: tableStatus === "dirty" ? "dirty" : tableStatus === "occupied" ? "occupied" : "open", order: null };
+}
+
+const SEAT = "absolute rounded-[0.55em] bg-white shadow-[0_1px_3px_rgba(31,41,51,0.14)]";
+
+/** Chairs around the table: two on the ends, the rest along the sides. */
+function Chairs({ seats, round }: { seats: number; round: boolean }) {
+  if (round) {
+    return Array.from({ length: seats }, (_, i) => {
+      const a = (360 * i) / seats;
+      return (
+        <span
+          key={i}
+          className={`${SEAT} left-1/2 top-1/2 h-[1.1em] w-[2.1em]`}
+          style={{ transform: `translate(-50%, -50%) rotate(${a}deg) translateY(-3.35em)` }}
+        />
+      );
     });
   }
-  const top = Math.ceil(n / 4);
-  const right = Math.floor((n - top) / 3) || (n > 2 ? 1 : 0);
-  const bottom = Math.ceil((n - top - right) / 2) || (n > 1 ? 1 : 0);
-  const left = Math.max(0, n - top - right - bottom);
-  const pts: { x: number; y: number; rot: number }[] = [];
-  for (let i = 0; i < top; i++) {
-    pts.push({ x: ((i + 1) / (top + 1)) * 100, y: 8, rot: 0 });
-  }
-  for (let i = 0; i < right; i++) {
-    pts.push({ x: 92, y: ((i + 1) / (right + 1)) * 100, rot: 90 });
-  }
-  for (let i = 0; i < bottom; i++) {
-    pts.push({ x: ((i + 1) / (bottom + 1)) * 100, y: 92, rot: 0 });
-  }
-  for (let i = 0; i < left; i++) {
-    pts.push({ x: 8, y: ((i + 1) / (left + 1)) * 100, rot: 90 });
-  }
-  return pts;
+  const ends = Math.min(seats, 2);
+  const sides = seats - ends;
+  const top = Math.ceil(sides / 2);
+  const along = (n: number, side: string) =>
+    Array.from({ length: n }, (_, i) => (
+      <span key={side + i} className={`${SEAT} h-[1.1em] w-[2.1em] -translate-x-1/2 ${side}`} style={{ left: `${((i + 0.5) / n) * 100}%` }} />
+    ));
+  return (
+    <>
+      <span className={`${SEAT} -left-[1.4em] top-1/2 h-[2.1em] w-[1.1em] -translate-y-1/2`} />
+      {ends > 1 && <span className={`${SEAT} -right-[1.4em] top-1/2 h-[2.1em] w-[1.1em] -translate-y-1/2`} />}
+      {along(top, "-top-[1.4em]")}
+      {along(sides - top, "-bottom-[1.4em]")}
+    </>
+  );
 }
 
-export function tableStatusFromOrder(opts: {
-  tableStatus: FloorTable["status"];
-  orderStatus?: string | null;
-  paymentStatus?: string | null;
-}): TableVisualStatus {
-  if (opts.paymentStatus === "paid" && opts.orderStatus && opts.orderStatus !== "completed") {
-    return "paid";
-  }
-  if (opts.orderStatus === "ready") return "ready";
-  if (opts.tableStatus === "dirty") return "dirty";
-  if (opts.tableStatus === "occupied" || (opts.orderStatus && !["completed", "canceled"].includes(opts.orderStatus))) {
-    return "occupied";
-  }
-  return "open";
-}
-
-export function formatElapsed(iso: string | null | undefined) {
-  if (!iso) return null;
-  const ms = Date.now() - new Date(iso).getTime();
-  if (ms < 0) return "00:00";
-  const totalSec = Math.floor(ms / 1000);
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
-/** Compact table glyph with chairs — used on POS map and floor designer. */
+/** A table seen from above, on the terminal and in the floor designer. */
 export default function TableSeat({
   table,
   status = "open",
-  elapsed,
+  note,
   selected,
   onClick,
-  style,
-  className = "",
   size = "sm",
 }: {
   table: Pick<FloorTable, "label" | "seat_count" | "shape">;
   status?: TableVisualStatus;
-  elapsed?: string | null;
+  /** Under the label: how long, or what's owed. */
+  note?: string | null;
   selected?: boolean;
-  editing?: boolean;
   onClick?: () => void;
-  onDelete?: () => void;
-  style?: React.CSSProperties;
-  className?: string;
   size?: "sm" | "md";
 }) {
-  const colors = STATUS_STYLE[status];
-  const chairs = chairPositions(Number(table.seat_count) || 2, table.shape);
-  const isCircle = table.shape === "circle";
-  const box = size === "md" ? "h-[92px] w-[92px]" : "h-[72px] w-[72px]";
-  const chair = size === "md" ? "h-3 w-5" : "h-2.5 w-4";
+  const seats = Math.max(1, Math.min(Number(table.seat_count) || 2, 12));
+  const round = table.shape === "circle";
+  const width = round ? 5.4 : Math.max(5.4, 2.7 * Math.ceil((seats - 2) / 2));
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`group relative flex flex-col items-center justify-center ${className}`}
-      style={style}
+      className={`relative block p-[1.6em] ${size === "md" ? "text-[11px]" : "text-[12px]"}`}
       title={`Table ${table.label}`}
+      aria-label={`Table ${table.label}, ${STATUS[status].label}${note ? `, ${note}` : ""}`}
+      data-status={status}
     >
-      <div className={`relative ${box}`}>
-        {chairs.map((c, i) => (
-          <span
-            key={i}
-            className={`absolute rounded-[5px] ${chair}`}
-            style={{
-              left: `${c.x}%`,
-              top: `${c.y}%`,
-              transform: `translate(-50%, -50%) rotate(${c.rot}deg)`,
-              background: colors.chair,
-            }}
-          />
-        ))}
-        <div
-          className={`absolute inset-[18%] flex items-center justify-center border-2 shadow-sm transition ${
-            isCircle ? "rounded-full" : "rounded-xl"
+      <span className="relative block h-[5.4em]" style={{ width: `${width}em` }}>
+        <Chairs seats={seats} round={round} />
+        <span
+          className={`absolute inset-0 flex flex-col items-center justify-center gap-[0.3em] bg-white shadow-[0_1px_2px_rgba(31,41,51,0.08),0_10px_20px_-12px_rgba(31,41,51,0.35)] ${
+            round ? "rounded-full" : "rounded-[1.1em]"
           } ${selected ? "ring-2 ring-brand ring-offset-2" : ""}`}
-          style={{
-            background: colors.fill,
-            borderColor: selected ? "#FF6B2C" : colors.stroke,
-            color: colors.text,
-          }}
         >
-          <span className={`font-bold leading-none ${size === "md" ? "text-xs" : "text-[11px]"}`}>{table.label}</span>
-        </div>
-      </div>
-      {elapsed && status !== "open" && (
-        <span className="mt-0.5 text-[10px] font-semibold tabular-nums text-brand">{elapsed}</span>
-      )}
+          <span className={`flex h-[2.7em] min-w-[2.7em] items-center justify-center rounded-full px-[0.5em] font-semibold ${STATUS[status].badge}`}>
+            <span className="max-w-[4.4em] truncate text-[1.1em]">{table.label}</span>
+          </span>
+          {note && <span className="whitespace-nowrap rounded-full bg-cloud px-[0.6em] text-[0.92em] font-semibold tabular-nums leading-[1.5em] text-ink">{note}</span>}
+        </span>
+      </span>
     </button>
   );
 }
 
-export function TableStatusLegend() {
-  const items: { status: TableVisualStatus; label: string }[] = [
-    { status: "open", label: "Open" },
-    { status: "occupied", label: "Occupied" },
-    { status: "ready", label: "Ready" },
-    { status: "paid", label: "Paid" },
-    { status: "dirty", label: "Needs clear" },
-  ];
+export function TableStatusLegend({ counts }: { counts?: Partial<Record<TableVisualStatus, number>> }) {
   return (
-    <div className="flex flex-wrap gap-3 text-xs text-smoke">
-      {items.map((item) => (
-        <span key={item.status} className="inline-flex items-center gap-1.5">
-          <span
-            className="h-2.5 w-2.5 rounded-full border"
-            style={{
-              background: STATUS_STYLE[item.status].fill,
-              borderColor: STATUS_STYLE[item.status].stroke,
-            }}
-          />
-          {item.label}
-        </span>
+    <ul className="scrollbar-none flex gap-x-5 gap-y-2 overflow-x-auto text-sm sm:flex-wrap">
+      {(Object.keys(STATUS) as TableVisualStatus[]).map((s) => (
+        <li key={s} className="flex shrink-0 items-center gap-2">
+          <span className={`size-3.5 rounded-full ring-3 ring-white ${STATUS[s].dot}`} />
+          {STATUS[s].label}
+          {counts && <span className="font-medium tabular-nums text-smoke">{counts[s] ?? 0}</span>}
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

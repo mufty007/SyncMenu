@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Copy, Plus, MonitorSmartphone, Search } from "lucide-react";
 import MenuThumb, { MENU_WITH_SECTIONS, type MenuWithSections } from "../../components/MenuThumb";
 import { EmptyState, Notice, PageHeader, Skeletons } from "../../components/ui";
+import { subscribe } from "../../lib/live";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { loadRestaurantOptions } from "../../lib/options";
@@ -22,12 +23,15 @@ export default function MenusPage() {
 
   useEffect(() => {
     if (!restaurant) return;
-    supabase
-      .from("menus")
-      .select(MENU_WITH_SECTIONS)
-      .eq("restaurant_id", restaurant.id)
-      .order("updated_at", { ascending: false })
-      .then(({ data }) => setMenus((data as MenuWithSections[]) ?? []));
+    const load = () =>
+      supabase
+        .from("menus")
+        .select(MENU_WITH_SECTIONS)
+        .eq("restaurant_id", restaurant.id)
+        .order("updated_at", { ascending: false })
+        .then(({ data, error: err }) => setMenus((prev) => (err && prev ? prev : ((data as MenuWithSections[]) ?? []))));
+    void load();
+    return subscribe(restaurant.id, "setup_updated", () => void load());
   }, [restaurant]);
 
   async function duplicateMenu(source: Menu) {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Banknote, CheckCircle2, CreditCard } from "lucide-react";
+import Perforation from "../components/Perforation";
 import { formatPrice } from "../lib/format";
 import { PAYMENT_LABEL } from "../lib/payments";
 import type { PaymentMethod } from "../lib/types";
@@ -141,7 +142,7 @@ export default function PaySheet({
   }
 
   const chip = (on: boolean) =>
-    `min-h-12 rounded-xl border px-4 text-[15px] font-medium tabular-nums ${on ? "border-ink bg-ink text-white" : "border-mist bg-white"}`;
+    `min-h-12 rounded-full border px-5 text-[15px] font-medium tabular-nums transition-colors ${on ? "border-brand bg-brand/10 text-rust" : "border-mist bg-white active:bg-cloud"}`;
   const problem = error && (
     <p role="alert" className="mb-4 rounded-xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">
       {error}
@@ -202,14 +203,11 @@ export default function PaySheet({
   }
 
   return (
-    <Sheet title="Take payment" onClose={busy ? undefined : onClose}>
+    <Sheet title="Take payment" onClose={busy ? undefined : onClose} wide>
       {problem}
-      <p className="text-center text-smoke">{amount === t.due ? "Amount due" : `This payment, out of ${money(t.due)}`}</p>
-      <p className="text-center text-5xl font-semibold tabular-nums" aria-live="polite">
-        {money(amount)}
-      </p>
-
-      <fieldset className="mt-6">
+      <div className="grid gap-6 md:grid-cols-[1fr_17rem]">
+      <div>
+      <fieldset>
         <legend className="mb-2 text-sm font-medium">Split the bill</legend>
         <div className="flex flex-wrap gap-2">
           {[1, 2, 3, 4].map((n) => (
@@ -237,28 +235,53 @@ export default function PaySheet({
           </button>
         </div>
         {customTip !== null && <MoneyInput label="Tip amount" value={customTip} onChange={setCustomTip} />}
-        {tip > 0 && <p className="mt-2 text-sm text-smoke">Includes a {money(tip)} tip</p>}
       </fieldset>
-
-      <div className="mt-6 space-y-2">
+        <p className="mb-2 mt-5 text-sm font-medium">Pay with</p>
+      <div className="grid gap-3 sm:grid-cols-2">
         {boot.payment_methods.map((m) => (
           <button
             key={m}
             type="button"
             disabled={base <= 0 || busy || !online}
-            className="btn-primary min-h-16 w-full rounded-2xl text-lg"
+            className="flex min-h-24 flex-col items-start justify-between gap-3 rounded-3xl border border-mist bg-white p-4 text-left text-base font-semibold transition-colors hover:border-brand active:bg-brand/10 disabled:opacity-45"
             onClick={() => {
               setError(null);
               setTendered("");
               setMethod(m);
             }}
           >
-            {m === "cash" ? <Banknote size={22} /> : <CreditCard size={22} />}
+            <span className="flex size-10 items-center justify-center rounded-full bg-brand/10 text-rust">{m === "cash" ? <Banknote size={20} /> : <CreditCard size={20} />}</span>
             {PAYMENT_LABEL[m]}
           </button>
         ))}
       </div>
+      </div>
+      <div className="self-start rounded-3xl bg-cloud py-5 max-md:order-first">
+        <div className="px-5 text-center">
+          <p className="text-smoke">{amount === t.due ? "Amount due" : "This payment"}</p>
+          <p className="mt-1 text-[2.75rem] font-medium leading-none tracking-[-0.04em] tabular-nums" aria-live="polite">
+            {money(amount)}
+          </p>
+        </div>
+        <Perforation bg="bg-white" className="my-5" />
+        <dl className="space-y-1.5 px-5 text-[15px] text-smoke">
+          <SummaryRow label="Bill" value={money(t.total)} />
+          {t.paid > 0 && <SummaryRow label="Already paid" value={`−${money(t.paid)}`} />}
+          {tip > 0 && <SummaryRow label="Tip" value={money(tip)} />}
+          {base < t.due && <SummaryRow label="Left after this" value={money(t.due - base)} />}
+        </dl>
+      </div>
+      </div>
     </Sheet>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt>{label}</dt>
+      <dd className="font-medium tabular-nums text-ink">{value}</dd>
+    </div>
   );
 }
 
