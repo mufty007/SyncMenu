@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Check, Minus, Plus, X } from "lucide-react";
 import { formatPrice } from "../lib/format";
 import { addCartLine, hasOptions, optionNames } from "../lib/options";
 import type { GuestSubmit } from "../lib/guestCheckout";
@@ -20,7 +20,6 @@ export function useGuestCart() {
       return;
     }
     setCart((prev) => addCartLine(prev, item));
-    setOpen(true);
   }
 
   function addChosen(options: OrderItemOption[], qty: number, instructions: string) {
@@ -28,7 +27,6 @@ export function useGuestCart() {
     const item = choosing;
     setCart((prev) => addCartLine(prev, item, options, qty, instructions));
     setChoosing(null);
-    setOpen(true);
   }
 
   function updateQty(index: number, delta: number) {
@@ -87,24 +85,33 @@ export function GuestOptionsSheet({
 
 export function GuestCartButton({
   count,
+  subtotal,
+  currency,
   accent,
   onClick,
 }: {
   count: number;
+  subtotal: number;
+  currency: string;
   accent: string;
   onClick: () => void;
 }) {
   if (count <= 0) return null;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg"
-      style={{ background: accent }}
-    >
-      <ShoppingBag size={16} />
-      View cart · {count}
-    </button>
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg bg-gradient-to-t from-white via-white/90 to-transparent px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-8">
+      <button
+        type="button"
+        onClick={onClick}
+        className="anim-fade pointer-events-auto flex min-h-14 w-full items-center gap-3 rounded-full pl-3 pr-6 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgba(31,41,51,0.5)] transition-transform active:scale-[0.98]"
+        style={{ background: accent }}
+      >
+        <span>View order</span>
+        <span className="-order-1 flex h-8 min-w-8 items-center justify-center rounded-full bg-white px-2 text-sm text-ink tabular-nums" aria-live="polite">
+          {count}
+        </span>
+        <span className="ml-auto tabular-nums">{formatPrice(subtotal, currency)}</span>
+      </button>
+    </div>
   );
 }
 
@@ -172,47 +179,55 @@ export function GuestCartSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Your order</h2>
-          <button className="btn-ghost px-2" onClick={onClose} aria-label="Close">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Your order"
+        onClick={(e) => e.stopPropagation()}
+        className="anim-slide-up max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-white px-5 shadow-xl sm:rounded-[2rem]"
+      >
+        <div className="sticky top-0 z-10 -mx-5 flex items-center justify-between bg-white py-3 pl-5 pr-3">
+          <h2 className="text-2xl font-medium tracking-[-0.03em]">Your order</h2>
+          <button type="button" className="icon-btn h-11 w-11" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
 
-        <ul className="mt-4 space-y-3">
+        <ul className="divide-y divide-mist">
           {cart.map((line, index) => (
-            <li key={`${line.menu_item_id}-${index}`} className="text-sm">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
+            <li key={`${line.menu_item_id}-${index}`} className="py-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
                   <p className="font-medium">{line.name}</p>
-                  {line.options.length > 0 && (
-                    <p className="text-xs text-smoke">{optionNames(line.options)}</p>
-                  )}
-                  <p style={{ color: accent }} className="font-semibold">
-                    {formatPrice(line.unit_price * line.qty, currency)}
-                  </p>
-                  <input
-                    className="input mt-1 py-1 text-xs"
-                    placeholder="Instructions (no onions…)"
-                    value={line.instructions}
-                    onChange={(e) =>
-                      setCart((prev) =>
-                        prev.map((l, i) =>
-                          i === index ? { ...l, instructions: e.target.value } : l
-                        )
-                      )
-                    }
-                  />
+                  {line.options.length > 0 && <p className="mt-0.5 text-sm text-smoke">{optionNames(line.options)}</p>}
                 </div>
-                <div className="flex items-center gap-1">
-                  <button className="btn-ghost px-1.5" onClick={() => updateQty(index, -1)}>
-                    <Minus size={14} />
+                <p className="shrink-0 font-semibold tabular-nums">{formatPrice(line.unit_price * line.qty, currency)}</p>
+              </div>
+              <div className="mt-2.5 flex items-center gap-3">
+                <input
+                  className="input min-h-11 min-w-0 flex-1"
+                  placeholder="Add a note, like no onions"
+                  aria-label={`Note for ${line.name}`}
+                  value={line.instructions}
+                  onChange={(e) =>
+                    setCart((prev) => prev.map((l, i) => (i === index ? { ...l, instructions: e.target.value } : l)))
+                  }
+                />
+                <div className="flex shrink-0 items-center rounded-full bg-cloud">
+                  <button
+                    type="button"
+                    className="icon-btn h-11 w-11"
+                    aria-label={line.qty === 1 ? `Remove ${line.name}` : `Fewer ${line.name}`}
+                    onClick={() => updateQty(index, -1)}
+                  >
+                    {line.qty === 1 ? <X size={16} /> : <Minus size={16} />}
                   </button>
-                  <span className="w-5 text-center font-semibold">{line.qty}</span>
-                  <button className="btn-ghost px-1.5" onClick={() => updateQty(index, 1)}>
-                    <Plus size={14} />
+                  <span className="w-5 text-center font-semibold tabular-nums" aria-live="polite">
+                    {line.qty}
+                  </span>
+                  <button type="button" className="icon-btn h-11 w-11" aria-label={`More ${line.name}`} onClick={() => updateQty(index, 1)}>
+                    <Plus size={16} />
                   </button>
                 </div>
               </div>
@@ -220,37 +235,37 @@ export function GuestCartSheet({
           ))}
         </ul>
 
-        <div className="mt-4 space-y-2">
-          <input
-            className="input"
-            placeholder={requireGuestName ? "Your name (required)" : "Your name (optional)"}
-            value={guestLabel}
-            onChange={(e) => setGuestLabel(e.target.value)}
-          />
-          <textarea
-            className="input min-h-[72px]"
-            placeholder="Order notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
+        <div className="space-y-4 border-t border-mist pt-5">
+          <label className="block text-sm font-medium">
+            {requireGuestName ? "Your name" : "Your name (optional)"}
+            <input
+              className="input mt-1.5 min-h-11"
+              autoComplete="given-name"
+              required={requireGuestName}
+              value={guestLabel}
+              onChange={(e) => setGuestLabel(e.target.value)}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Anything else we should know?
+            <textarea className="input mt-1.5 min-h-18" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </label>
         </div>
 
         {tipPrompts.length > 0 && (
-          <div className="mt-3">
-            <p className="text-xs font-medium text-smoke">Tip</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <div className="mt-5">
+            <p className="text-sm font-medium">Add a tip</p>
+            <div className="mt-2 flex gap-2">
               {tipPrompts.map((pct) => (
                 <button
                   key={pct}
                   type="button"
-                  className="rounded-full border px-3 py-1 text-xs font-medium"
-                  style={
-                    tipPct === pct
-                      ? { background: accent, borderColor: accent, color: "#fff" }
-                      : undefined
-                  }
+                  aria-pressed={tipPct === pct}
+                  className={`min-h-11 flex-1 rounded-full border text-sm font-medium transition-colors ${
+                    tipPct === pct ? "border-ink bg-ink text-white" : "border-mist"
+                  }`}
                   onClick={() => {
-                    setTipPct(pct);
+                    setTipPct(tipPct === pct ? null : pct);
                     setCustomTip("");
                   }}
                 >
@@ -258,8 +273,10 @@ export function GuestCartSheet({
                 </button>
               ))}
               <input
-                className="input w-24 py-1 text-xs"
-                placeholder="Custom $"
+                className="input min-h-11 w-24 rounded-full text-center"
+                inputMode="decimal"
+                aria-label="Other tip amount"
+                placeholder="Other"
                 value={customTip}
                 onChange={(e) => {
                   setCustomTip(e.target.value);
@@ -270,7 +287,7 @@ export function GuestCartSheet({
           </div>
         )}
 
-        <div className="mt-4 space-y-1 border-t border-mist pt-3 text-sm">
+        <div className="mt-6 space-y-1.5 rounded-3xl bg-cloud p-4 text-sm tabular-nums">
           <div className="flex justify-between">
             <span className="text-smoke">Subtotal</span>
             <span>{formatPrice(subtotal, currency)}</span>
@@ -287,18 +304,21 @@ export function GuestCartSheet({
               <span>{formatPrice(tip, currency)}</span>
             </div>
           )}
-          <div className="flex justify-between font-semibold">
+          <div className="flex justify-between pt-1 text-lg font-semibold">
             <span>Total</span>
             <span>{formatPrice(total, currency)}</span>
           </div>
         </div>
 
-        {error && <p className="mt-3 text-sm text-alert">{error}</p>}
-
-        <div className="mt-4 flex flex-col gap-2">
+        <div className="sticky bottom-0 -mx-5 mt-4 flex flex-col gap-2 border-t border-mist bg-white px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+          {error && (
+            <p role="alert" className="rounded-2xl bg-alert/10 px-4 py-2.5 text-sm font-medium text-alert">
+              {error}
+            </p>
+          )}
           {pay.card && total > 0 && (
             <button
-              className="btn-primary min-h-12 w-full"
+              className="btn-primary min-h-13 w-full text-base"
               style={{ background: accent, borderColor: accent }}
               disabled={submitting || cart.length === 0}
               onClick={() => void submit("card")}
@@ -308,7 +328,7 @@ export function GuestCartSheet({
           )}
           {pay.card && pay.counter && total > 0 ? (
             <button
-              className="btn-secondary min-h-12 w-full"
+              className="btn-secondary min-h-13 w-full text-base"
               disabled={submitting || cart.length === 0}
               onClick={() => void submit("cash")}
             >
@@ -318,14 +338,14 @@ export function GuestCartSheet({
             (!pay.card || total <= 0) && (
               <>
                 <button
-                  className="btn-primary min-h-12 w-full"
+                  className="btn-primary min-h-13 w-full text-base"
                   style={{ background: accent, borderColor: accent }}
                   disabled={submitting || cart.length === 0}
                   onClick={() => void submit("cash")}
                 >
                   {submitting ? "Sending…" : "Place order"}
                 </button>
-                {total > 0 && <p className="text-center text-xs text-smoke">You pay at the counter.</p>}
+                {total > 0 && <p className="text-center text-sm text-smoke">You pay at the counter.</p>}
               </>
             )
           )}
@@ -349,14 +369,14 @@ export function GuestOrderSent({
 }) {
   const waiting = order.status === "awaiting_acceptance";
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center p-8 text-center">
-      <div
-        className="flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold text-white"
-        style={{ background: accent }}
-      >
-        ✓
+    <div
+      className="flex min-h-dvh flex-col items-center justify-center p-8 text-center"
+      style={{ background: `linear-gradient(180deg, ${accent}33, #fff 60%)` }}
+    >
+      <div className="flex size-20 items-center justify-center rounded-full bg-live text-white">
+        <Check size={36} strokeWidth={3} aria-hidden />
       </div>
-      <h1 className="mt-6 text-2xl font-semibold">Order #{order.number} sent</h1>
+      <h1 className="page-title mt-6">Order #{order.number} sent</h1>
       <p className="mt-2 max-w-sm text-smoke">
         {waiting
           ? "Staff will check it, then the kitchen starts."
@@ -365,15 +385,10 @@ export function GuestOrderSent({
             : "The kitchen has your order."}{" "}
         Pay at the counter.
       </p>
-      <a href={`/order-status/${order.id}`} className="btn-secondary mt-4 min-h-12">
+      <a href={`/order-status/${order.id}`} className="btn-primary mt-8 min-h-13 w-full max-w-xs text-base" style={{ background: accent }}>
         Track order
       </a>
-      <button
-        type="button"
-        className="btn-primary mt-3 min-h-12"
-        style={{ background: accent, borderColor: accent }}
-        onClick={onMore}
-      >
+      <button type="button" className="btn-secondary mt-3 min-h-13 w-full max-w-xs text-base" onClick={onMore}>
         Order more
       </button>
     </div>

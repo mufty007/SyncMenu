@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, ImagePlus, Plug } from "lucide-react";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import ScaledFrame from "../../components/ScaledFrame";
 import MenuBoard, { TEMPLATES } from "../../templates/MenuBoard";
 import { supabase } from "../../lib/supabase";
@@ -281,11 +281,7 @@ export default function Onboarding() {
   const canContinue = step === 0 ? name.trim().length > 1 : true;
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className={`w-full ${step === 2 ? "max-w-3xl" : "max-w-md"}`}>
-        <div className="mb-8 flex justify-center">
-          <Logo size={34} />
-        </div>
+    <AuthShell wide={step === 2}>
 
         {step < 3 && (
           <div className="mb-6">
@@ -304,10 +300,10 @@ export default function Onboarding() {
           </div>
         )}
 
-        <div className="card p-8">
+        <div>
           {step === 0 && (
             <>
-              <h1 className="text-xl font-semibold">Welcome! Tell us about your shop</h1>
+              <h1 className="page-title">Welcome! Tell us about your shop</h1>
               <p className="mt-1 text-sm text-smoke">
                 This shows up on your menu boards — you can change it anytime.
               </p>
@@ -349,7 +345,7 @@ export default function Onboarding() {
 
           {step === 1 && (
             <>
-              <h1 className="text-xl font-semibold">Make it yours</h1>
+              <h1 className="page-title">Make it yours</h1>
               <p className="mt-1 text-sm text-smoke">
                 Your logo and color appear on every board and your QR page.
               </p>
@@ -420,7 +416,7 @@ export default function Onboarding() {
 
           {step === 2 && (
             <>
-              <h1 className="text-xl font-semibold">How do you want to start?</h1>
+              <h1 className="page-title">How do you want to start?</h1>
               <p className="mt-1 text-sm text-smoke">
                 Import your Clover menu if you have the add-on, or start with sample items.
               </p>
@@ -514,7 +510,7 @@ export default function Onboarding() {
           {step === 3 && (
             <div className="text-center">
               <CheckCircle2 size={44} className="mx-auto text-live" />
-              <h1 className="mt-4 text-xl font-semibold">
+              <h1 className="mt-4 page-title">
                 You&apos;re all set{name.trim() ? `, ${name.trim()}` : ""}!
               </h1>
               {importedId ? (
@@ -524,7 +520,7 @@ export default function Onboarding() {
                     Integrations when you are ready.
                   </p>
                   <button
-                    className="btn-primary mt-6 w-full"
+                    className="btn-primary mt-6 min-h-12 w-full"
                     onClick={() => navigate(`/app/menus/${importedId}`, { replace: true })}
                   >
                     Open imported menu
@@ -545,7 +541,7 @@ export default function Onboarding() {
                     </ul>
                   )}
                   <button
-                    className="btn-primary mt-6 w-full"
+                    className="btn-primary mt-6 min-h-12 w-full"
                     onClick={() =>
                       navigate(
                         billingIntent.plan ? buildBillingPath(billingIntent) : "/app",
@@ -560,7 +556,7 @@ export default function Onboarding() {
             </div>
           )}
 
-          {error && <p className="mt-4 text-sm text-alert">{error}</p>}
+          {error && <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">{error}</p>}
 
           {step < 3 && (
             <div className="mt-8 flex items-center justify-between">
@@ -604,7 +600,6 @@ export default function Onboarding() {
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

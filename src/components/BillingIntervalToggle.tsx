@@ -16,14 +16,15 @@ export default function BillingIntervalToggle({
 }) {
   return (
     <div className={`flex justify-center ${className}`}>
-      <div className="inline-flex rounded-xl border border-mist bg-white p-1">
+      <div className="inline-flex rounded-full bg-mist/70 p-1">
         {OPTIONS.map(({ value: optionValue, label }) => (
           <button
             key={optionValue}
             type="button"
+            aria-pressed={value === optionValue}
             onClick={() => onChange(optionValue)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
-              value === optionValue ? "bg-brand text-white" : "text-smoke hover:text-ink"
+            className={`min-h-10 rounded-full px-5 py-1.5 text-sm font-medium transition-colors ${
+              value === optionValue ? "bg-ink text-white" : "text-smoke hover:text-ink"
             }`}
           >
             {label}

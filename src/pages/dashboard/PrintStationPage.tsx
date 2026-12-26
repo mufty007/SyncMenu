@@ -84,8 +84,8 @@ export default function PrintStationPage() {
   }[]) ?? [];
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <h1 className="text-2xl font-semibold">Print station</h1>
+    <div className="max-w-2xl">
+      <h1 className="page-title">Print station</h1>
       <p className="mt-1 text-sm text-smoke">
         Keep this tab open on the counter tablet. For raw ESC/POS (USB or LAN), use the Node
         bridge in <code className="rounded bg-cloud px-1">tools/print-bridge</code>.

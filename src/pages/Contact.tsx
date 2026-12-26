@@ -18,31 +18,24 @@ export default function Contact() {
   }
 
   return (
-    <div className="marketing-shell grain">
+    <div className="marketing-shell">
       <SiteHeader />
 
-      <section className="mx-auto max-w-6xl px-4 pb-28 pt-12 sm:px-6 sm:pt-16">
-        <Reveal>
-          <div className="max-w-2xl">
-            <span className="eyebrow">Support</span>
-            <h1 className="font-display mt-5 text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">
-              Talk to a human
-            </h1>
-            <p className="mt-4 max-w-lg text-lg font-light text-smoke">
-              Question about screens, pricing, Clover sync, or getting your first
-              menu live? We answer fast — owners are busy, we get it.
-            </p>
-          </div>
-        </Reveal>
-
-        <div className="mt-14 grid items-start gap-6 lg:grid-cols-[320px_1fr]">
+      <section className="sky -mt-[4.75rem] px-5 pb-44 pt-36 text-center">
+        <h1 className="headline text-[2.75rem] sm:text-6xl">Talk to a person</h1>
+        <p className="mx-auto mt-5 max-w-[44ch] text-pretty text-base leading-relaxed text-ink/80 sm:text-lg">
+          Ask about screens, pricing, Clover, or getting your first menu live.
+        </p>
+      </section>
+      <section className="relative z-10 mx-auto max-w-6xl px-5 pb-24 sm:px-8">
+        <div className="-mt-28 grid items-start gap-6 lg:grid-cols-[320px_1fr]">
           <div className="space-y-4">
             {[
               {
                 icon: Mail,
                 title: "Email us",
                 body: (
-                  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-brand">
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-rust">
                     {SUPPORT_EMAIL}
                   </a>
                 ),
@@ -50,18 +43,18 @@ export default function Contact() {
               {
                 icon: Clock,
                 title: "Response time",
-                body: "Usually within one business day — faster on weekdays.",
+                body: "Usually within one business day.",
               },
               {
                 icon: MessageCircleQuestion,
                 title: "Before you write",
-                body: "Pairing or sync issues? Try reloading the TV player first — it reconnects automatically.",
+                body: "Pairing or sync issues? Try reloading the TV player first. It reconnects by itself.",
               },
             ].map(({ icon: Icon, title, body }, i) => (
               <Reveal key={title} delay={i * 80}>
-                <div className="flex gap-4 rounded-2xl border border-mist bg-cloud/60 p-5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10">
-                    <Icon size={19} className="text-brand" strokeWidth={1.75} />
+                <div className="flex gap-4 rounded-3xl bg-cloud p-5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
+                    <Icon size={19} className="text-rust" strokeWidth={1.75} />
                   </div>
                   <div>
                     <p className="font-semibold">{title}</p>
@@ -73,8 +66,8 @@ export default function Contact() {
           </div>
 
           <Reveal delay={120}>
-            <form onSubmit={handleSubmit} className="rounded-2xl border border-mist bg-white p-7 shadow-[0_12px_40px_rgba(31,41,51,0.04)]">
-              <h2 className="text-lg font-semibold">Send a message</h2>
+            <form onSubmit={handleSubmit} className="rounded-[2rem] bg-white p-7 shadow-[0_30px_70px_-35px_rgba(120,45,10,0.45)] sm:p-9">
+              <h2 className="text-2xl font-medium tracking-[-0.03em]">Send a message</h2>
               <p className="mt-1 text-xs text-smoke">
                 This opens your email app with everything filled in.
               </p>

@@ -11,6 +11,7 @@ import {
   uploadMenuMedia,
 } from "../../lib/uploadMedia";
 import Toggle from "../../components/Toggle";
+import { EmptyState, Notice, PageHeader, Skeletons } from "../../components/ui";
 
 export default function MediaLibraryPage() {
   const { restaurant } = useAuth();
@@ -113,32 +114,40 @@ export default function MediaLibraryPage() {
     }
   }
 
-  if (loading) return <p className="text-sm text-smoke">Loading…</p>;
-
   return (
-    <div className="max-w-4xl">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Media library</h1>
-          <p className="mt-1 text-sm text-smoke">
-            Upload GIFs and short videos for promo slides in playlists.
-          </p>
+    <div>
+      <PageHeader
+        title="Media"
+        subtitle="Photos, GIFs and short videos for promo slides in your playlists."
+        actions={
+          <button className="btn-primary" onClick={() => fileRef.current?.click()} disabled={uploading}>
+            {uploading ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
+            {uploading ? "Uploading…" : "Upload"}
+          </button>
+        }
+      />
+      {!loading && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-smoke">
+          <div
+            role="meter"
+            aria-label="Storage used"
+            aria-valuemin={0}
+            aria-valuemax={limitMb}
+            aria-valuenow={usedMb}
+            className="h-2 w-40 overflow-hidden rounded-full bg-mist"
+          >
+            <div
+              className={`h-full rounded-full ${usedMb / limitMb > 0.9 ? "bg-alert" : "bg-brand"}`}
+              style={{ width: `${Math.min(100, Math.max(2, (usedMb / limitMb) * 100))}%` }}
+            />
+          </div>
+          <span>
+            {usedMb} of {limitMb} MB used
+          </span>
+          <span>Videos up to 30 seconds, GIFs up to 15 MB</span>
         </div>
-        <button
-          className="btn-primary"
-          onClick={() => fileRef.current?.click()}
-          disabled={uploading}
-        >
-          {uploading ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />}
-          Upload media
-        </button>
-      </div>
-
-      <p className="mt-3 text-xs text-smoke">
-        Storage: {usedMb} / {limitMb} MB · MP4/WebM up to 30s · GIF up to 15 MB
-      </p>
-
-      {error && <p className="mt-3 text-sm text-alert">{error}</p>}
+      )}
+      {error && <Notice tone="red" className="mb-6">{error}</Notice>}
 
       <input
         ref={fileRef}
@@ -152,66 +161,85 @@ export default function MediaLibraryPage() {
         }}
       />
 
-      <div className="mt-6 space-y-4">
-        {assets.map((asset) => (
-          <div key={asset.id} className="card flex flex-wrap gap-4 p-4">
-            <div className="h-24 w-40 shrink-0 overflow-hidden rounded-lg bg-ink">
-              {asset.kind === "video" ? (
-                asset.thumbnail_url ? (
-                  <img src={asset.thumbnail_url} alt="" className="h-full w-full object-cover" />
-                ) : (
+      {loading ? (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <Skeletons className="h-80" />
+        </div>
+      ) : assets.length === 0 ? (
+        <div className="card">
+          <EmptyState
+            icon={Film}
+            title="No media yet"
+            hint="Upload a photo, GIF or short MP4, then add it to a playlist as a promo slide."
+            action={
+              <button className="btn-primary" onClick={() => fileRef.current?.click()} disabled={uploading}>
+                <ImagePlus size={16} /> Upload your first file
+              </button>
+            }
+          />
+        </div>
+      ) : (
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {assets.map((asset) => (
+            <li key={asset.id} className="card overflow-hidden">
+              <div className="relative aspect-video bg-ink">
+                {asset.kind === "video" && !asset.thumbnail_url ? (
                   <div className="flex h-full items-center justify-center text-white/60">
                     <Film size={28} />
                   </div>
-                )
-              ) : (
-                <img src={asset.url} alt="" className="h-full w-full object-cover" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1 space-y-3">
-              <input
-                className="input font-medium"
-                value={asset.name}
-                onChange={(e) => patchAsset(asset.id, { name: e.target.value })}
-                onBlur={(e) => void patchAsset(asset.id, { name: e.target.value.trim() || "Untitled" })}
-              />
-              <div className="flex items-center gap-2">
-                <Link2 size={14} className="shrink-0 text-smoke" />
-                <input
-                  className="input py-1.5 text-sm"
-                  placeholder="Link URL (order page, promo…)"
-                  value={asset.link_url ?? ""}
-                  onChange={(e) => patchAsset(asset.id, { link_url: e.target.value || null })}
-                />
+                ) : (
+                  <img
+                    src={(asset.kind === "video" && asset.thumbnail_url) || asset.url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                )}
+                <span className="absolute bottom-2 left-2 rounded-md bg-ink/80 px-2 py-0.5 text-xs font-medium capitalize text-white">
+                  {asset.kind}
+                  {asset.duration_seconds != null && ` · ${Math.round(asset.duration_seconds)}s`}
+                </span>
               </div>
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="space-y-3 p-4">
+                <div className="flex items-center gap-1">
+                  <input
+                    className="-ml-2 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 font-semibold outline-none hover:border-mist focus:border-brand"
+                    aria-label="Name"
+                    value={asset.name}
+                    onChange={(e) => patchAsset(asset.id, { name: e.target.value })}
+                    onBlur={(e) => void patchAsset(asset.id, { name: e.target.value.trim() || "Untitled" })}
+                  />
+                  <span className="shrink-0 text-xs text-smoke">
+                    {Math.max(1, Math.round(asset.file_size_bytes / 1024))} KB
+                  </span>
+                  <button
+                    className="icon-btn icon-btn-danger -mr-2"
+                    aria-label={`Delete ${asset.name}`}
+                    title="Delete"
+                    onClick={() => void removeAsset(asset)}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+                <div className="relative">
+                  <Link2 size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-smoke" />
+                  <input
+                    className="input pl-9"
+                    aria-label="Link"
+                    placeholder="Link, like your order page"
+                    value={asset.link_url ?? ""}
+                    onChange={(e) => patchAsset(asset.id, { link_url: e.target.value || null })}
+                  />
+                </div>
                 <Toggle
-                  label="Show QR on screen"
+                  label="Show the link as a QR code"
                   checked={asset.show_qr}
                   onChange={(show_qr) => void patchAsset(asset.id, { show_qr })}
                 />
-                <span className="text-xs capitalize text-smoke">
-                  {asset.kind}
-                  {asset.duration_seconds != null && ` · ${Math.round(asset.duration_seconds)}s`}
-                  {" · "}
-                  {Math.max(1, Math.round(asset.file_size_bytes / 1024))} KB
-                </span>
               </div>
-            </div>
-            <button
-              className="btn-ghost self-start text-alert hover:bg-alert/10 hover:text-alert"
-              onClick={() => void removeAsset(asset)}
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-        ))}
-        {assets.length === 0 && (
-          <div className="card p-8 text-center text-sm text-smoke">
-            No media yet. Upload a GIF or short MP4 to use in playlist promo slides.
-          </div>
-        )}
-      </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

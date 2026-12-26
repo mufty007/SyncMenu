@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Check } from "lucide-react";
 import Logo from "../components/Logo";
 import { formatPrice } from "../lib/format";
 import { callFunction } from "../lib/functions";
@@ -40,6 +41,8 @@ const MESSAGE: Record<string, string> = {
 };
 /** How long to wait for Stripe to confirm before offering to pay again. */
 const CONFIRM_MS = 30_000;
+
+const STEPS = ["Order received", "Being made", "Ready for you"];
 
 export default function GuestOrderStatusPage() {
   const { orderId: paramId } = useParams();
@@ -131,50 +134,83 @@ export default function GuestOrderStatusPage() {
   const money = (n: number) => formatPrice(Number(n), restaurant.currency);
   const ready = ["ready", "served", "completed"].includes(order.order_status);
   const waitingForStripe = unpaid && confirming;
+  const step = ready ? 2 : ["submitted", "in_kitchen"].includes(order.order_status) ? 1 : 0;
   const payText: Record<string, string> = { paid: "Paid", partial: "Partly paid", refunded: "Refunded" };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-5 py-12 text-center">
-      <div
-        className="flex h-16 w-16 items-center justify-center rounded-full text-2xl font-bold text-white"
-        style={{ background: accent }}
-      >
-        {ready ? "✓" : "#"}
-      </div>
-      <p className="mt-4 text-sm font-medium text-smoke">{restaurant.name}</p>
-      <h1 className="mt-1 text-3xl font-semibold">Order #{order.order_number}</h1>
-      <p className="mt-2 text-lg font-medium" style={{ color: accent }} aria-live="polite">
-        {waitingForStripe ? "Confirming your payment" : orderStatusLabel(order.order_status)}
-      </p>
+    <div
+      className="flex min-h-dvh justify-center px-5 py-10"
+      style={{ background: `linear-gradient(180deg, ${accent}40, #fff 22rem)` }}
+    >
+    <main className="w-full max-w-md">
+      <p className="text-sm font-medium">{restaurant.name}</p>
+      <h1 className="headline mt-1 text-4xl">Order #{order.order_number}</h1>
       {(order.table_label || order.guest_label) && (
-        <p className="mt-1 text-sm text-smoke">
+        <p className="mt-2 text-sm text-ink/80">
           {order.table_label ? `Table ${order.table_label}` : order.guest_label}
         </p>
       )}
-      <p className="mt-4 text-sm">
-        Total {money(order.total)}
-        {order.order_status !== "canceled" || order.payment_status !== "unpaid"
-          ? ` · ${payText[order.payment_status] ?? "Not paid yet"}`
-          : ""}
-      </p>
-      {Number(order.refunded) > 0 && order.payment_status !== "refunded" && (
-        <p className="mt-1 text-sm">{money(order.refunded)} refunded</p>
-      )}
-      <p className="mt-6 max-w-xs text-sm text-smoke">
-        {waitingForStripe
-          ? "This only takes a moment. Please keep this page open."
-          : MESSAGE[order.order_status] ?? "The kitchen is working on your order. This page updates by itself."}
-      </p>
+
+      <section className="card mt-6 p-6">
+        <p className="text-xl font-medium tracking-[-0.03em]" aria-live="polite">
+          {waitingForStripe ? "Confirming your payment" : orderStatusLabel(order.order_status)}
+        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-smoke">
+          {waitingForStripe
+            ? "This only takes a moment. Please keep this page open."
+            : MESSAGE[order.order_status] ?? "The kitchen is working on your order. This page updates by itself."}
+        </p>
+        {order.order_status !== "canceled" && (
+          <ol className="mt-6">
+            {STEPS.map((label, i) => (
+              <li key={label} className="relative flex gap-3 pb-5 last:pb-0" aria-current={i === step ? "step" : undefined}>
+                {i < STEPS.length - 1 && (
+                  <span
+                    aria-hidden
+                    className="absolute bottom-0 left-[0.6875rem] top-6 w-0.5"
+                    style={{ background: i < step ? accent : "var(--color-mist)" }}
+                  />
+                )}
+                <span
+                  className={`flex size-6 shrink-0 items-center justify-center rounded-full ${i <= step ? "text-white" : "border-2 border-mist"}`}
+                  style={i <= step ? { background: accent } : undefined}
+                >
+                  {(i < step || ready) && i <= step ? (
+                    <Check size={14} strokeWidth={3} aria-hidden />
+                  ) : (
+                    i === step && <span className="size-2 rounded-full bg-white" />
+                  )}
+                </span>
+                <span className={`text-sm leading-6 ${i <= step ? "font-medium" : "text-smoke"}`}>{label}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section className="card mt-4 flex items-baseline justify-between gap-4 p-6">
+        <p>
+          Total <span className="font-semibold tabular-nums">{money(order.total)}</span>
+        </p>
+        <p className="text-right text-sm text-smoke">
+          {order.order_status !== "canceled" || order.payment_status !== "unpaid"
+            ? payText[order.payment_status] ?? "Not paid yet"
+            : ""}
+          {Number(order.refunded) > 0 && order.payment_status !== "refunded" && (
+            <span className="block">{money(order.refunded)} refunded</span>
+          )}
+        </p>
+      </section>
       {error && unpaid && (
-        <p role="alert" className="mt-4 max-w-xs text-sm font-medium text-alert">
+        <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">
           {error}
         </p>
       )}
       {unpaid && !confirming ? (
-        <div className="mt-8 w-full max-w-xs space-y-2">
+        <div className="mt-6 space-y-2">
           <button
             type="button"
-            className="btn-primary min-h-12 w-full"
+            className="btn-primary min-h-13 w-full text-base"
             style={{ background: accent, borderColor: accent }}
             disabled={busy}
             onClick={() => void act(() => openCardPayment(order.id))}
@@ -184,7 +220,7 @@ export default function GuestOrderStatusPage() {
           {pay?.counter && (
             <button
               type="button"
-              className="btn-secondary min-h-12 w-full"
+              className="btn-secondary min-h-13 w-full text-base"
               disabled={busy}
               onClick={() => void act(() => callFunction("guest-checkout", { order_id: order.id, action: "counter" }))}
             >
@@ -196,13 +232,13 @@ export default function GuestOrderStatusPage() {
         !unpaid && (
           <Link
             to={`/r/${restaurant.id}`}
-            className="btn-primary mt-8 min-h-12"
-            style={{ background: accent, borderColor: accent }}
+            className="btn-secondary mt-6 min-h-13 w-full text-base"
           >
             Back to menu
           </Link>
         )
       )}
+    </main>
     </div>
   );
 }

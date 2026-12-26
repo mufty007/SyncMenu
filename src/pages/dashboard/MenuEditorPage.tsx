@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  ChevronDown,
   Copy,
   Expand,
   ImagePlus,
@@ -429,11 +430,12 @@ export default function MenuEditorPage() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/app/menus" className="btn-ghost">
+        <Link to="/app/menus" className="icon-btn" aria-label="Back to menus">
           <ArrowLeft size={16} />
         </Link>
         <input
-          className="min-w-0 flex-1 rounded-xl border border-transparent bg-transparent px-2 py-1 text-2xl font-semibold outline-none transition-colors focus:border-mist focus:bg-white"
+          aria-label="Menu name"
+          className="page-title min-w-0 flex-1 basis-[calc(100%-4rem)] rounded-xl border border-transparent bg-transparent px-2 py-1 outline-none transition-colors hover:border-mist focus:border-brand focus:bg-white sm:basis-60"
           value={menu.name}
           onChange={(e) => patchMenu({ name: e.target.value })}
         />
@@ -534,11 +536,11 @@ export default function MenuEditorPage() {
         />
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-8 xl:grid-cols-[1fr_420px]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* -------- content editor -------- */}
         <div className="space-y-5">
           {sections.map((section, si) => (
-            <div key={section.id} className="card p-5">
+            <div key={section.id} className="card p-3 sm:p-5">
               <div className="flex items-center gap-2">
                 <input
                   className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-semibold outline-none focus:border-mist"
@@ -551,18 +553,18 @@ export default function MenuEditorPage() {
                   }}
                   onBlur={(e) => renameSection(section.id, e.target.value.trim() || "Section")}
                 />
-                <button className="btn-ghost px-2" onClick={() => moveSection(si, -1)} disabled={si === 0} title="Move up">
+                <button className="icon-btn" aria-label="Move section up" onClick={() => moveSection(si, -1)} disabled={si === 0} title="Move up">
                   <ArrowUp size={15} />
                 </button>
-                <button className="btn-ghost px-2" onClick={() => moveSection(si, 1)} disabled={si === sections.length - 1} title="Move down">
+                <button className="icon-btn" aria-label="Move section down" onClick={() => moveSection(si, 1)} disabled={si === sections.length - 1} title="Move down">
                   <ArrowDown size={15} />
                 </button>
-                <button className="btn-ghost px-2 text-alert hover:bg-alert/10 hover:text-alert" onClick={() => deleteSection(section)} title="Delete section">
+                <button className="icon-btn icon-btn-danger" aria-label="Delete section" onClick={() => deleteSection(section)} title="Delete section">
                   <Trash2 size={15} />
                 </button>
               </div>
 
-              <div className="mt-3 space-y-2">
+              <div className="mt-2 divide-y divide-mist border-t border-mist">
                 {section.items.map((item, ii) => (
                   <ItemRow
                     key={item.id}
@@ -581,7 +583,7 @@ export default function MenuEditorPage() {
                   />
                 ))}
               </div>
-              <button className="btn-ghost mt-3 text-brand hover:bg-brand/10 hover:text-brand" onClick={() => addItem(section)}>
+              <button className="btn-ghost mt-3 text-brand hover:bg-brand/10 hover:text-rust" onClick={() => addItem(section)}>
                 <Plus size={15} /> Add item
               </button>
             </div>
@@ -666,10 +668,10 @@ export default function MenuEditorPage() {
                   <button
                     key={o}
                     onClick={() => patchMenu({ orientation: o })}
-                    className={`rounded-xl border px-2 py-2.5 text-sm font-medium capitalize transition-colors ${
+                    className={`choice capitalize ${
                       menu.orientation === o
-                        ? "border-brand bg-brand/10 text-brand"
-                        : "border-mist text-smoke hover:border-smoke/40"
+                        ? "choice-active"
+                        : ""
                     }`}
                   >
                     {o}
@@ -935,10 +937,10 @@ export default function MenuEditorPage() {
                   <button
                     key={value}
                     onClick={() => patchConfig({ density: value })}
-                    className={`rounded-xl border px-2 py-2.5 text-sm font-medium transition-colors ${
+                    className={`choice ${
                       config.density === value
-                        ? "border-brand bg-brand/10 text-brand"
-                        : "border-mist text-smoke hover:border-smoke/40"
+                        ? "choice-active"
+                        : ""
                     }`}
                   >
                     {label}
@@ -957,10 +959,10 @@ export default function MenuEditorPage() {
                   <button
                     key={c}
                     onClick={() => patchConfig({ columns: c })}
-                    className={`rounded-xl border px-2 py-2.5 text-sm font-medium capitalize transition-colors ${
+                    className={`choice capitalize ${
                       config.columns === c
-                        ? "border-brand bg-brand/10 text-brand"
-                        : "border-mist text-smoke hover:border-smoke/40"
+                        ? "choice-active"
+                        : ""
                     }`}
                   >
                     {c}
@@ -1055,10 +1057,10 @@ function Choice<T extends string>({
           <button
             key={v}
             onClick={() => onChange(v)}
-            className={`flex-1 rounded-xl border px-2 py-2 text-sm font-medium transition-colors ${
+            className={`choice flex-1 ${
               value === v
-                ? "border-brand bg-brand/10 text-brand"
-                : "border-mist text-smoke hover:border-smoke/40"
+                ? "choice-active"
+                : ""
             }`}
           >
             {l}
@@ -1260,7 +1262,7 @@ function QrModal({ menuId, onClose }: { menuId: string; onClose: () => void }) {
         <p className="mt-3 border-t border-mist pt-3 text-xs text-smoke">
           Want one QR for your whole restaurant — all menus, ordering links and
           socials?{" "}
-          <Link to="/app/public" className="font-medium text-brand">
+          <Link to="/app/public" className="font-medium text-rust">
             Set up your public page
           </Link>
         </p>
@@ -1295,6 +1297,16 @@ function ItemRow({
   const [price, setPrice] = useState(String(item.price));
   const [calories, setCalories] = useState(item.calories != null ? String(item.calories) : "");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const tagLabels = DIETARY_TAGS.filter((t) => (item.tags ?? []).includes(t.id)).map((t) => t.label);
+  const summary = [
+    item.description,
+    item.calories != null && `${item.calories} kcal`,
+    ...tagLabels,
+    optionNames && `Options: ${optionNames}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   useEffect(() => {
     setName(item.name);
@@ -1305,11 +1317,10 @@ function ItemRow({
 
   return (
     <div
-      className={`flex items-start gap-3 rounded-xl border border-mist/70 p-3 transition-opacity ${
-        item.available ? "" : "opacity-50"
-      }`}
+      className="flex items-start gap-3 py-3"
     >
       <button
+        aria-label={`Photo of ${item.name}`}
         className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-mist bg-cloud"
         onClick={() => fileRef.current?.click()}
         title="Upload photo"
@@ -1331,10 +1342,11 @@ function ItemRow({
           e.target.value = "";
         }}
       />
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex gap-2">
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
-            className="input py-1.5"
+            aria-label="Item name"
+            className="input min-w-0 flex-1 basis-full py-2 font-medium sm:basis-0"
             value={name}
             placeholder="Item name"
             onChange={(e) => setName(e.target.value)}
@@ -1346,7 +1358,7 @@ function ItemRow({
           />
           <div className="relative w-24 shrink-0">
             <input
-              className="input py-1.5 text-right"
+              className="input py-2 text-right tabular-nums"
               value={price}
               inputMode="decimal"
               onChange={(e) => setPrice(e.target.value)}
@@ -1359,106 +1371,114 @@ function ItemRow({
               aria-label={`Price (${currency})`}
             />
           </div>
-          <div className="w-24 shrink-0">
-            <input
-              className="input py-1.5 text-right"
-              value={calories}
-              inputMode="numeric"
-              placeholder="kcal"
-              onChange={(e) => setCalories(e.target.value)}
-              onBlur={() => {
-                const parsed = parseInt(calories, 10);
-                const value = Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-                setCalories(value != null ? String(value) : "");
-                if (value !== (item.calories ?? null)) onChange({ calories: value });
-              }}
-              aria-label="Calories per serving"
-              title="Calories per serving (optional)"
-            />
+          <div className="ml-auto flex items-center gap-2 sm:ml-0">
+            <span className={`text-xs font-medium ${item.available ? "text-smoke" : "text-alert"}`}>
+              {item.available ? "Available" : "Sold out"}
+            </span>
+            <span role="group" aria-label={`${item.name} is available`}>
+              <Toggle checked={item.available} onChange={(v) => onChange({ available: v })} />
+            </span>
           </div>
         </div>
-        <input
-          className="input py-1.5 text-sm"
-          value={description}
-          placeholder="Description (optional)"
-          onChange={(e) => setDescription(e.target.value)}
-          onBlur={() => {
-            if (description !== item.description) onChange({ description });
-          }}
-        />
-        <div className="flex flex-wrap gap-1 pt-0.5">
-          {DIETARY_TAGS.map((tag) => {
-            const active = (item.tags ?? []).includes(tag.id);
-            const Icon = TAG_ICONS[tag.id];
-            return (
-              <button
-                key={tag.id}
-                type="button"
-                title={tag.label}
-                onClick={() =>
-                  onChange({
-                    tags: active
-                      ? (item.tags ?? []).filter((t) => t !== tag.id)
-                      : [...(item.tags ?? []), tag.id],
-                  })
-                }
-                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                  active
-                    ? "border-brand bg-brand/10 text-brand"
-                    : "border-mist text-smoke/70 hover:border-smoke/40"
-                }`}
-              >
-                {Icon && <Icon size={11} strokeWidth={2.4} />}
-                {tag.label}
-              </button>
-            );
-          })}
-        </div>
-        {onOptions && (
+
+        <div className="flex flex-wrap items-center gap-x-1">
           <button
             type="button"
-            className="btn-ghost -ml-2 max-w-full px-2 py-1 text-xs"
-            onClick={onOptions}
+            aria-expanded={open}
+            className="-ml-2 flex min-h-10 min-w-0 flex-1 basis-40 items-center gap-2 rounded-lg px-2 text-left text-sm text-smoke hover:text-ink"
+            onClick={() => setOpen(!open)}
           >
-            <SlidersHorizontal size={13} className="shrink-0" />
-            <span className="truncate">
-              {optionNames ? `Options: ${optionNames}` : "Add sizes or extras"}
-            </span>
+            <ChevronDown size={16} className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+            <span className="truncate">{summary || "Description, dietary info and options"}</span>
           </button>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <Toggle
-          label=""
-          checked={item.available}
-          onChange={(v) => onChange({ available: v })}
-        />
-        <div className="flex">
-          <button
-            className={`btn-ghost px-1.5 py-1 ${item.featured ? "text-amber hover:text-amber" : ""}`}
-            onClick={() => onChange({ featured: !item.featured })}
-            title={item.featured ? "Remove from featured" : "Feature this item"}
-          >
-            <Star size={14} className={item.featured ? "fill-amber" : ""} />
-          </button>
-          {onMoveUp && (
-            <button className="btn-ghost px-1.5 py-1" onClick={onMoveUp} title="Move up">
-              <ArrowUp size={14} />
+          <div className="flex shrink-0">
+            <button
+              className={`icon-btn ${item.featured ? "text-amber hover:text-amber" : ""}`}
+              aria-pressed={item.featured}
+              onClick={() => onChange({ featured: !item.featured })}
+              aria-label="Featured"
+              title={item.featured ? "Remove from featured" : "Feature this item"}
+            >
+              <Star size={16} className={item.featured ? "fill-amber" : ""} />
             </button>
-          )}
-          {onMoveDown && (
-            <button className="btn-ghost px-1.5 py-1" onClick={onMoveDown} title="Move down">
-              <ArrowDown size={14} />
+            <button className="icon-btn" disabled={!onMoveUp} onClick={onMoveUp} aria-label="Move up" title="Move up">
+              <ArrowUp size={16} />
             </button>
-          )}
-          <button
-            className="btn-ghost px-1.5 py-1 text-alert hover:bg-alert/10 hover:text-alert"
-            onClick={onDelete}
-            title="Delete item"
-          >
-            <Trash2 size={14} />
-          </button>
+            <button className="icon-btn" disabled={!onMoveDown} onClick={onMoveDown} aria-label="Move down" title="Move down">
+              <ArrowDown size={16} />
+            </button>
+            <button className="icon-btn icon-btn-danger" onClick={onDelete} aria-label={`Delete ${item.name}`} title="Delete item">
+              <Trash2 size={16} />
+            </button>
+          </div>
         </div>
+
+        {open && (
+          <div className="space-y-4 rounded-xl bg-cloud p-4">
+            <label className="block text-sm font-medium">
+              Description
+              <textarea
+                className="input mt-1.5 min-h-18"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                onBlur={() => {
+                  if (description !== item.description) onChange({ description });
+                }}
+              />
+            </label>
+            <div>
+              <p className="label">Dietary</p>
+              <div className="flex flex-wrap gap-2">
+                {DIETARY_TAGS.map((tag) => {
+                  const active = (item.tags ?? []).includes(tag.id);
+                  const Icon = TAG_ICONS[tag.id];
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        onChange({
+                          tags: active
+                            ? (item.tags ?? []).filter((t) => t !== tag.id)
+                            : [...(item.tags ?? []), tag.id],
+                        })
+                      }
+                      className={`choice inline-flex items-center gap-1.5 ${active ? "choice-active" : ""}`}
+                    >
+                      {Icon && <Icon size={14} strokeWidth={2.2} />}
+                      {tag.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="block w-32 text-sm font-medium">
+                Calories
+                <input
+                  className="input mt-1.5 tabular-nums"
+                  value={calories}
+                  inputMode="numeric"
+                  placeholder="Optional"
+                  onChange={(e) => setCalories(e.target.value)}
+                  onBlur={() => {
+                    const parsed = parseInt(calories, 10);
+                    const value = Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+                    setCalories(value != null ? String(value) : "");
+                    if (value !== (item.calories ?? null)) onChange({ calories: value });
+                  }}
+                />
+              </label>
+              {onOptions && (
+                <button type="button" className="btn-secondary max-w-full" onClick={onOptions}>
+                  <SlidersHorizontal size={15} className="shrink-0" />
+                  <span className="truncate">{optionNames ? `Options: ${optionNames}` : "Add sizes or extras"}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

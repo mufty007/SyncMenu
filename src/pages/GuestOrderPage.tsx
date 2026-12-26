@@ -112,36 +112,28 @@ export default function GuestOrderPage() {
 
   return (
     <div className="mx-auto min-h-screen max-w-lg bg-white pb-28">
-      <header className="border-b border-mist px-5 py-6 text-center">
-        {restaurant.logo_url && (
-          <img
-            src={restaurant.logo_url}
-            alt=""
-            className="mx-auto h-14 w-14 rounded-2xl object-contain"
-          />
-        )}
-        <h1 className="mt-3 text-2xl font-semibold">{restaurant.name}</h1>
-        {ctx.table && (
-          <p className="mt-1 text-sm font-medium" style={{ color: accent }}>
-            Table {ctx.table.label}
-          </p>
-        )}
-        <p className="mt-1 text-sm text-smoke">Choose what you'd like and send your order from here.</p>
+      <header className="px-5 pb-6 pt-8" style={{ background: `linear-gradient(180deg, ${accent}40, #fff)` }}>
+        <div className="flex items-center gap-4">
+          {restaurant.logo_url && (
+            <img src={restaurant.logo_url} alt="" className="size-14 rounded-2xl bg-white object-contain" />
+          )}
+          <div className="min-w-0">
+            <h1 className="page-title">{restaurant.name}</h1>
+            {ctx.table && <p className="mt-0.5 font-medium">Table {ctx.table.label}</p>}
+          </div>
+        </div>
+        <p className="mt-4 text-sm text-ink/80">Tap + to add something, then send your order from here.</p>
       </header>
 
       {menus.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto border-b border-mist px-5 py-3">
+        <div className="scrollbar-none flex gap-2 overflow-x-auto px-5 pb-2" role="group" aria-label="Menus">
           {menus.map((m, i) => (
             <button
               key={m.id}
               type="button"
+              aria-pressed={i === menuIndex}
               onClick={() => setMenuIndex(i)}
-              className="shrink-0 rounded-full px-3 py-1 text-xs font-medium"
-              style={
-                i === menuIndex
-                  ? { background: accent, color: "#fff" }
-                  : { background: "#F4F6F8", color: "#52606D" }
-              }
+              className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-medium ${i === menuIndex ? "bg-ink text-white" : "bg-cloud text-smoke"}`}
             >
               {m.name}
             </button>
@@ -149,7 +141,7 @@ export default function GuestOrderPage() {
         </div>
       )}
 
-      <div className="px-5 py-4">
+      <div className="px-5 pb-4">
         {menu ? (
           <CustomerMenuList
             sections={menu.sections}
@@ -166,6 +158,8 @@ export default function GuestOrderPage() {
       <GuestOptionsSheet cartApi={cartApi} currency={restaurant.currency} accent={accent} />
       <GuestCartButton
         count={cartApi.count}
+        subtotal={cartApi.subtotal}
+        currency={restaurant.currency}
         accent={accent}
         onClick={() => cartApi.setOpen(true)}
       />

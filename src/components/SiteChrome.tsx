@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Menu, X } from "lucide-react";
 import Logo from "./Logo";
 
 const NAV_LINKS = [
@@ -14,44 +14,42 @@ const NAV_LINKS = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
 
   return (
     <>
       <header className="pointer-events-none sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
-        <div className="pointer-events-auto mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full border border-white/60 bg-white/75 px-3 py-2 shadow-[0_8px_40px_rgba(31,41,51,0.08)] backdrop-blur-xl sm:px-4">
-          <Link to="/" onClick={() => setOpen(false)} aria-label="SyncMenu home" className="pl-1">
+        <div className="pointer-events-auto mx-auto flex max-w-6xl items-center justify-between gap-3 max-lg:rounded-full max-lg:bg-white/85 max-lg:py-1.5 max-lg:pl-3 max-lg:pr-1.5 max-lg:shadow-[0_8px_30px_-12px_rgba(31,41,51,0.25)] max-lg:backdrop-blur-xl">
+          <Link to="/" onClick={() => setOpen(false)} aria-label="SyncMenu home" className="rounded-full lg:bg-white/70 lg:px-3 lg:py-2 lg:backdrop-blur-xl">
             <Logo size={28} />
           </Link>
 
-          <nav className="hidden items-center gap-0.5 lg:flex">
+          <nav aria-label="Main" className="hidden items-center rounded-full bg-white/70 p-1 shadow-[0_8px_30px_-12px_rgba(31,41,51,0.2)] backdrop-blur-xl lg:flex">
             {NAV_LINKS.map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
-                className="rounded-full px-3 py-1.5 text-[13px] font-medium text-smoke transition-colors duration-200 hover:bg-cloud hover:text-ink"
+                aria-current={pathname === to ? "page" : undefined}
+                className={`flex min-h-10 items-center rounded-full px-4 text-sm font-medium transition-colors duration-200 hover:bg-white hover:text-ink ${
+                  pathname === to ? "bg-white text-ink" : "text-ink/75"
+                }`}
               >
                 {label}
               </Link>
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2 lg:flex">
-            <Link
-              to="/login"
-              className="rounded-full px-3 py-1.5 text-[13px] font-medium text-smoke transition-colors hover:text-ink"
-            >
+          <div className="hidden items-center gap-1.5 lg:flex">
+            <Link to="/login" className="flex min-h-10 items-center rounded-full bg-white/70 px-4 text-sm font-medium backdrop-blur-xl transition-colors hover:bg-white">
               Log in
             </Link>
-            <Link to="/signup" className="btn-cta text-[13px]">
+            <Link to="/signup" className="btn-primary">
               Start free trial
-              <span className="btn-cta-icon">
-                <ArrowUpRight size={14} strokeWidth={2} />
-              </span>
             </Link>
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
-            <Link to="/signup" className="btn-primary rounded-full px-3.5 py-2 text-xs">
+            <Link to="/signup" className="btn-primary px-4">
               Try free
             </Link>
             <button
@@ -85,7 +83,7 @@ export function SiteHeader() {
                 >
                   <Link
                     to={to}
-                    className="block rounded-2xl px-4 py-3.5 font-display text-lg font-semibold tracking-tight text-ink transition-colors hover:bg-cloud"
+                    className="block rounded-2xl px-4 py-3.5 text-lg font-medium tracking-[-0.02em] text-ink transition-colors hover:bg-cloud"
                     onClick={() => setOpen(false)}
                   >
                     {label}
@@ -104,13 +102,10 @@ export function SiteHeader() {
               <li className="pt-1">
                 <Link
                   to="/signup"
-                  className="btn-cta w-full justify-between"
+                  className="btn-primary min-h-12 w-full"
                   onClick={() => setOpen(false)}
                 >
                   Start free trial
-                  <span className="btn-cta-icon">
-                    <ArrowUpRight size={14} strokeWidth={2} />
-                  </span>
                 </Link>
               </li>
             </ul>
@@ -123,78 +118,77 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-mist/70 bg-white">
+    <footer className="bg-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:flex-row lg:justify-between">
         <div className="max-w-sm">
           <Logo size={26} />
           <p className="mt-4 text-sm leading-relaxed text-smoke">
-            The menu system of record for independent restaurants. Edit once —
-            TVs, Clover, delivery, and QR orders stay matched.
+            One menu for your TVs, your counter, your kitchen and your guests' phones.
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-16">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-smoke">
+            <p className="text-sm font-medium">
               Product
             </p>
-            <ul className="mt-4 space-y-2.5 text-sm text-ink/80">
+            <ul className="mt-4 space-y-2.5 text-sm text-smoke">
               <li>
-                <Link to="/#features" className="transition-colors hover:text-brand">
+                <Link to="/#features" className="transition-colors hover:text-rust">
                   Features
                 </Link>
               </li>
               <li>
-                <Link to="/#how-it-works" className="transition-colors hover:text-brand">
+                <Link to="/#how-it-works" className="transition-colors hover:text-rust">
                   How it works
                 </Link>
               </li>
               <li>
-                <Link to="/#clover" className="transition-colors hover:text-brand">
+                <Link to="/#clover" className="transition-colors hover:text-rust">
                   Clover sync
                 </Link>
               </li>
               <li>
-                <Link to="/#pricing" className="transition-colors hover:text-brand">
+                <Link to="/#pricing" className="transition-colors hover:text-rust">
                   Pricing
                 </Link>
               </li>
             </ul>
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-smoke">
+            <p className="text-sm font-medium">
               Company
             </p>
-            <ul className="mt-4 space-y-2.5 text-sm text-ink/80">
+            <ul className="mt-4 space-y-2.5 text-sm text-smoke">
               <li>
-                <Link to="/for-designers" className="transition-colors hover:text-brand">
+                <Link to="/for-designers" className="transition-colors hover:text-rust">
                   For designers
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="transition-colors hover:text-brand">
+                <Link to="/contact" className="transition-colors hover:text-rust">
                   Contact
                 </Link>
               </li>
               <li>
-                <Link to="/signup" className="transition-colors hover:text-brand">
+                <Link to="/signup" className="transition-colors hover:text-rust">
                   Start free trial
                 </Link>
               </li>
             </ul>
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-smoke">
+            <p className="text-sm font-medium">
               Legal
             </p>
-            <ul className="mt-4 space-y-2.5 text-sm text-ink/80">
+            <ul className="mt-4 space-y-2.5 text-sm text-smoke">
               <li>
-                <Link to="/privacy" className="transition-colors hover:text-brand">
+                <Link to="/privacy" className="transition-colors hover:text-rust">
                   Privacy
                 </Link>
               </li>
               <li>
-                <Link to="/terms" className="transition-colors hover:text-brand">
+                <Link to="/terms" className="transition-colors hover:text-rust">
                   Terms
                 </Link>
               </li>
@@ -203,7 +197,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-mist/60">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-smoke sm:px-6">
+        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-smoke sm:px-6">
           Menus in sync. © {new Date().getFullYear()} SyncMenu
         </p>
       </div>

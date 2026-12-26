@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Copy, Plus, Printer, Trash2 } from "lucide-react";
+import SettingsTabs from "../../components/SettingsTabs";
+import Toggle from "../../components/Toggle";
+import { Notice, PageHeader, Skeletons } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../lib/supabase";
 import type {
@@ -131,52 +134,44 @@ export default function OrderingSettingsPage() {
     setMessage("Bridge token copied.");
   }
 
-  if (!restaurant || !settings) return null;
+  if (!restaurant || !settings) {
+    return (
+      <div className="max-w-3xl space-y-6">
+        <Skeletons className="h-40" />
+      </div>
+    );
+  }
 
   const taxPercent = (settings.tax_rate_bps / 100).toFixed(2);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-semibold">Ordering & printers</h1>
-      <p className="mt-1 text-sm text-smoke">
-        Turn on QR + POS ordering, tax, and kitchen/receipt printers.
-      </p>
-
+    <div>
+      <PageHeader title="Settings" subtitle="Ordering, tax and where tickets print. Changes save by themselves." />
+      <SettingsTabs />
+      <div className="max-w-3xl space-y-6">
       {message && (
-        <div className="mt-4 rounded-xl border border-live/30 bg-live/10 px-3 py-2 text-sm">
-          {message}
-        </div>
+        <Notice tone={/^(Saved|Bridge token|Test print)/.test(message) ? "green" : "red"}>{message}</Notice>
       )}
 
       {!settings.enabled && (
-        <div className="card mt-6 border-brand/25 bg-brand/5 p-5">
-          <p className="font-semibold">Get ordering live in a minute</p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-smoke">
-            <li>Enable ordering below</li>
-            <li>Choose single restaurant QR or per-table codes on Floor</li>
-            <li>Open Kitchen on a tablet and take a test order from POS</li>
+        <div className="card border-brand/30 bg-brand/5 p-5 sm:p-6">
+          <h2 className="text-base font-semibold">Take your first order</h2>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-smoke marker:font-semibold marker:text-ink">
+            <li>Turn on ordering.</li>
+            <li>Choose one QR code for the restaurant, or one per table.</li>
+            <li>Set up a terminal under Point of sale and send a test order.</li>
           </ol>
-          <button
-            className="btn-primary mt-4"
-            onClick={() => void saveSettings({ enabled: true })}
-          >
-            Enable ordering now
+          <button className="btn-primary mt-4" onClick={() => void saveSettings({ enabled: true })}>
+            Turn on ordering
           </button>
         </div>
       )}
 
-      <section className="card mt-6 space-y-4 p-5">
-        <h2 className="font-semibold">Ordering</h2>
-        <label className="flex items-center justify-between gap-3 text-sm">
-          <span>Enable ordering</span>
-          <input
-            type="checkbox"
-            checked={settings.enabled}
-            onChange={(e) => void saveSettings({ enabled: e.target.checked })}
-          />
-        </label>
-        <label className="block text-sm">
-          Mode
+      <section className="card space-y-4 p-5 sm:p-6">
+        <h2 className="text-base font-semibold">Ordering</h2>
+        <Toggle label="Take orders" checked={settings.enabled} onChange={(v) => void saveSettings({ enabled: v })} />
+        <label className="block text-sm font-medium">
+          QR codes
           <select
             className="input mt-1"
             value={settings.mode}
@@ -184,14 +179,14 @@ export default function OrderingSettingsPage() {
               void saveSettings({ mode: e.target.value as "hub_only" | "tables" })
             }
           >
-            <option value="hub_only">Single restaurant QR</option>
-            <option value="tables">Per-table QR</option>
+            <option value="hub_only">One code for the whole restaurant</option>
+            <option value="tables">A code on every table</option>
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="block text-sm font-medium">
           Tax rate (%)
           <input
-            className="input mt-1"
+            className="input mt-1.5 block max-w-40 tabular-nums"
             type="number"
             min={0}
             max={50}
@@ -204,49 +199,29 @@ export default function OrderingSettingsPage() {
             }
           />
         </label>
-        <label className="flex items-center justify-between gap-3 text-sm">
-          <span>Accept QR guest orders</span>
-          <input
-            type="checkbox"
-            checked={settings.accept_qr_orders}
-            onChange={(e) => void saveSettings({ accept_qr_orders: e.target.checked })}
-          />
-        </label>
-        <label className="flex items-center justify-between gap-3 text-sm">
-          <span>Auto-send to kitchen on submit</span>
-          <input
-            type="checkbox"
-            checked={settings.auto_send_to_kitchen}
-            onChange={(e) => void saveSettings({ auto_send_to_kitchen: e.target.checked })}
-          />
-        </label>
-        <label className="flex items-center justify-between gap-3 text-sm">
-          <span>Require guest name</span>
-          <input
-            type="checkbox"
-            checked={settings.require_guest_name}
-            onChange={(e) => void saveSettings({ require_guest_name: e.target.checked })}
-          />
-        </label>
-        <div className="flex flex-wrap gap-2 pt-2">
-          <Link to="/app/floor" className="btn-secondary">
-            Floor plan
-          </Link>
-          <Link to="/app/kitchen" className="btn-secondary">
-            Kitchen board
-          </Link>
-          <Link to="/app/pos" className="btn-secondary">
-            Point of sale
-          </Link>
-          <button className="btn-ghost" disabled={saving} onClick={() => setMessage("Settings saved.")}>
-            {saving ? "Saving…" : "Saved automatically"}
-          </button>
-        </div>
+        <Toggle
+          label="Guests can order from the QR code"
+          checked={settings.accept_qr_orders}
+          onChange={(v) => void saveSettings({ accept_qr_orders: v })}
+        />
+        <Toggle
+          label="Send orders to the kitchen right away"
+          checked={settings.auto_send_to_kitchen}
+          onChange={(v) => void saveSettings({ auto_send_to_kitchen: v })}
+        />
+        <Toggle
+          label="Ask guests for their name"
+          checked={settings.require_guest_name}
+          onChange={(v) => void saveSettings({ require_guest_name: v })}
+        />
+        <p aria-live="polite" className="text-xs text-smoke">
+          {saving ? "Saving…" : "Saved automatically"}
+        </p>
       </section>
 
-      <section className="card mt-6 space-y-4 p-5">
+      <section className="card space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Printers</h2>
+          <h2 className="text-base font-semibold">Printers</h2>
           <div className="flex gap-2">
             <button className="btn-secondary" onClick={() => void addPrinter("bridge")}>
               <Plus size={14} /> Bridge / USB
@@ -269,6 +244,7 @@ export default function OrderingSettingsPage() {
             <div key={p.id} className="rounded-xl border border-mist p-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <input
+                  aria-label="Printer name"
                   className="input max-w-xs font-medium"
                   value={p.name}
                   onChange={(e) => void updatePrinter(p.id, { name: e.target.value })}
@@ -277,7 +253,7 @@ export default function OrderingSettingsPage() {
                   <button className="btn-ghost" onClick={() => void testPrint(p.id)}>
                     <Printer size={14} /> Test
                   </button>
-                  <button className="btn-ghost text-alert" onClick={() => void removePrinter(p.id)}>
+                  <button aria-label={`Remove ${p.name}`} className="icon-btn icon-btn-danger" onClick={() => void removePrinter(p.id)}>
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -339,9 +315,9 @@ export default function OrderingSettingsPage() {
         })}
       </section>
 
-      <section className="card mt-6 space-y-4 p-5">
+      <section className="card space-y-4 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold">Print bridge</h2>
+          <h2 className="text-base font-semibold">Print bridge</h2>
           <button className="btn-secondary" onClick={() => void createBridge()}>
             <Plus size={14} /> Create device
           </button>
@@ -360,8 +336,8 @@ export default function OrderingSettingsPage() {
           >
             <div>
               <p className="text-sm font-medium">{b.name}</p>
-              <p className="font-mono text-[11px] text-smoke">{b.device_token}</p>
-              <p className="text-[11px] text-smoke">
+              <p className="font-mono text-xs text-smoke">{b.device_token}</p>
+              <p className="text-xs text-smoke">
                 Last seen:{" "}
                 {b.last_seen_at ? new Date(b.last_seen_at).toLocaleString() : "never"}
               </p>
@@ -372,6 +348,7 @@ export default function OrderingSettingsPage() {
           </div>
         ))}
       </section>
+      </div>
     </div>
   );
 }

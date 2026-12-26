@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, Plug, RefreshCw, Unplug } from "lucide-react";
+import { Download, Plug, RefreshCw, Unplug } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import SettingsTabs from "../../components/SettingsTabs";
+import { EmptyState, Notice, PageHeader } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { usePlatformSettings } from "../../lib/usePlatformSettings";
 import type { Menu } from "../../lib/types";
@@ -187,25 +189,27 @@ export default function IntegrationsPage() {
   const importRunning = integration?.initial_import_status === "running";
 
   return (
-    <div className="max-w-2xl">
-      <Link to="/app/settings" className="inline-flex items-center gap-1 text-sm text-smoke hover:text-ink">
-        <ArrowLeft size={16} /> Settings
-      </Link>
-      <h1 className="mt-4 text-2xl font-semibold">Integrations</h1>
-      <p className="mt-1 text-sm text-smoke">
-        Import your Clover menu into SyncMenu, then push updates back when you are ready. Delivery
-        apps linked in Clover follow your Clover inventory.
-      </p>
-
+    <div>
+      <PageHeader title="Settings" subtitle="Import your Clover menu, then push updates back when you're ready." />
+      <SettingsTabs />
+      <div className="max-w-2xl">
       {!featureEnabled && (
-        <div className="card mt-8 p-6 text-sm text-smoke">
-          Clover delivery sync is not enabled on this platform yet. Contact support if you use Clover
-          and want this feature.
+        <div className="card">
+          <EmptyState
+            icon={Plug}
+            title="Clover isn't available yet"
+            hint="Use Clover and want your menu to stay matched? Tell us and we'll let you know."
+            action={
+              <Link to="/contact" className="btn-secondary">
+                Contact support
+              </Link>
+            }
+          />
         </div>
       )}
 
       {featureEnabled && !entitled && (
-        <div className="card mt-8 p-6">
+        <div className="card p-5 sm:p-6">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
               <Plug size={20} />
@@ -229,7 +233,7 @@ export default function IntegrationsPage() {
       )}
 
       {available && (
-        <div className="card mt-8 p-6">
+        <div className="card p-5 sm:p-6">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
               <Plug size={20} />
@@ -372,10 +376,9 @@ export default function IntegrationsPage() {
         </div>
       )}
 
-      {message && (
-        <div className="mt-4 rounded-xl border border-live/30 bg-live/10 p-4 text-sm">{message}</div>
-      )}
-      {error && <p className="mt-4 text-sm text-alert">{error}</p>}
+      {message && <Notice tone="green" className="mt-4">{message}</Notice>}
+      {error && <Notice tone="red" className="mt-4">{error}</Notice>}
+      </div>
     </div>
   );
 }

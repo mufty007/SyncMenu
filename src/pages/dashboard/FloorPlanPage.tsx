@@ -310,7 +310,7 @@ export default function FloorPlanPage() {
     <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="page-title">Floor</h1>
+          <h1 className="page-title">Tables</h1>
           <p className="mt-1 max-w-xl text-sm text-smoke">
             Place tables the way the room is laid out. The terminal uses this map live.
           </p>
@@ -364,7 +364,7 @@ export default function FloorPlanPage() {
       )}
 
       <div className="mt-5 grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <section className="flex min-h-[28rem] flex-col overflow-hidden rounded-3xl border border-mist bg-white">
+        <section className="flex min-h-[28rem] flex-col overflow-hidden rounded-2xl border border-mist bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-mist px-3 py-2">
             <p className="px-1 text-sm font-medium">Room</p>
             <div className="flex gap-2">
@@ -442,7 +442,7 @@ export default function FloorPlanPage() {
 
         <aside className="flex min-h-0 flex-col gap-3">
           {selected ? (
-            <div className="card flex flex-1 flex-col p-4">
+            <div className="card flex flex-1 flex-col p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold">{selected.label}</h2>

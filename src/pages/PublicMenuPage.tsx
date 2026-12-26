@@ -56,8 +56,8 @@ export default function PublicMenuPage() {
   const accent = menu.template_config?.accent ?? restaurant.brand_color ?? "#FF6B2C";
 
   return (
-    <div className="mx-auto min-h-screen max-w-lg bg-white pb-16 shadow-sm">
-      <header className="px-6 pb-6 pt-10 text-center" style={{ background: `${accent}12` }}>
+    <div className="mx-auto min-h-screen max-w-lg bg-white pb-16">
+      <header className="px-6 pb-6 pt-12 text-center" style={{ background: `linear-gradient(180deg, ${accent}40, #fff)` }}>
         {restaurant.logo_url && (
           <img
             src={restaurant.logo_url}
@@ -65,13 +65,8 @@ export default function PublicMenuPage() {
             className="mx-auto mb-3 h-16 w-16 rounded-2xl object-contain"
           />
         )}
-        <p
-          className="text-xs font-semibold uppercase tracking-[0.2em]"
-          style={{ color: accent }}
-        >
-          {restaurant.name}
-        </p>
-        <h1 className="font-display mt-1 text-3xl font-bold">{menu.name}</h1>
+        <p className="text-sm font-medium">{restaurant.name}</p>
+        <h1 className="headline mt-1 text-4xl">{menu.name}</h1>
       </header>
 
       <div className="px-5">

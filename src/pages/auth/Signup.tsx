@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { resolvePostAuthPath } from "../../lib/authRedirect";
 import { parseBillingParams, saveBillingIntent } from "../../lib/billingParams";
@@ -70,30 +70,24 @@ export default function Signup() {
   }
 
   return (
-    <div className="auth-shell">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Link to="/">
-            <Logo size={34} />
-          </Link>
-        </div>
+    <AuthShell>
         {needsConfirm ? (
-          <div className="rounded-2xl border border-mist bg-white p-8 text-center shadow-[0_12px_40px_rgba(31,41,51,0.05)]">
-            <h1 className="font-display text-2xl font-bold tracking-tight">Check your inbox</h1>
+          <div>
+            <h1 className="page-title">Check your inbox</h1>
             <p className="mt-2 text-sm text-smoke">
               We sent a confirmation link to <strong>{email}</strong>. Click it,
               then come back and log in.
             </p>
-            <Link to="/login" className="btn-primary mt-6 w-full">
+            <Link to="/login" className="btn-primary mt-6 min-h-12 w-full">
               Go to login
             </Link>
           </div>
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border border-mist bg-white p-8 shadow-[0_12px_40px_rgba(31,41,51,0.05)]"
+           
           >
-            <h1 className="font-display text-2xl font-bold tracking-tight">
+            <h1 className="page-title">
               {isDesigner ? "Create your designer account" : "Start your free trial"}
             </h1>
             <p className="mt-1 text-sm text-smoke">
@@ -133,13 +127,13 @@ export default function Signup() {
                 <p className="mt-1 text-xs text-smoke">At least 8 characters.</p>
               </div>
             </div>
-            {error && <p className="mt-4 text-sm text-alert">{error}</p>}
-            <button type="submit" className="btn-primary mt-6 w-full" disabled={busy}>
+            {error && <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">{error}</p>}
+            <button type="submit" className="btn-primary mt-6 min-h-12 w-full" disabled={busy}>
               {busy ? "Creating account…" : "Create account"}
             </button>
             <p className="mt-4 text-center text-sm text-smoke">
               Already have an account?{" "}
-              <Link to="/login" className="font-medium text-brand hover:text-ember">
+              <Link to="/login" className="font-medium text-rust hover:text-ember">
                 Log in
               </Link>
             </p>
@@ -148,7 +142,7 @@ export default function Signup() {
                 Design menus for restaurants?{" "}
                 <Link
                   to="/signup?type=designer"
-                  className="font-medium text-brand hover:text-ember"
+                  className="font-medium text-rust hover:text-ember"
                 >
                   Sign up as a designer
                 </Link>
@@ -156,7 +150,6 @@ export default function Signup() {
             )}
           </form>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }

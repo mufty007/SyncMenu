@@ -8,6 +8,7 @@ import {
   parseBillingParams,
   type BillingInterval,
 } from "../../lib/billingParams";
+import { Notice, PageHeader } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { trialDaysLeft } from "../../lib/format";
 import { usePlatformSettings } from "../../lib/usePlatformSettings";
@@ -162,22 +163,22 @@ export default function BillingPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Billing</h1>
-          <p className="mt-1 text-sm text-smoke">
-            {restaurant?.managed_by_studio_id
-              ? "Partner pricing for this shop. The restaurant pays — the studio is free."
-              : "Every feature on every plan — pick by how many screens you run."}
-          </p>
-        </div>
-        {active && (
-          <button className="btn-primary" onClick={() => void openPortal()} disabled={busyPlan !== null || !canPay}>
-            <ExternalLink size={15} />
-            {busyPlan === "portal" ? "Opening…" : "Manage billing"}
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Billing"
+        subtitle={
+          restaurant?.managed_by_studio_id
+            ? "Partner pricing for this shop. The restaurant pays, and the studio is free."
+            : "Every plan has every feature. Pick by how many screens you run."
+        }
+        actions={
+          active && (
+            <button className="btn-primary" onClick={() => void openPortal()} disabled={busyPlan !== null || !canPay}>
+              <ExternalLink size={15} />
+              {busyPlan === "portal" ? "Opening…" : "Manage billing"}
+            </button>
+          )
+        }
+      />
 
       {justSucceeded && (
         <div className="mt-6 rounded-xl border border-live/30 bg-live/10 p-4 text-sm">
@@ -191,7 +192,7 @@ export default function BillingPage() {
         </div>
       )}
 
-      <div className="mt-6 rounded-xl bg-cloud p-4 text-sm">
+      <div className="card p-4 text-sm sm:px-5">
         {active ? (
           <p>
             You're on <strong className="capitalize">{sub?.plan_id ?? "a paid"}</strong> —{" "}
@@ -253,7 +254,7 @@ export default function BillingPage() {
           on their account. You can see status here.
         </div>
       )}
-      {error && <p className="mt-4 text-sm text-alert">{error}</p>}
+      {error && <Notice tone="red" className="mt-4">{error}</Notice>}
 
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-3">
         {catalog.map((plan) => {
@@ -358,9 +359,11 @@ export default function BillingPage() {
         </section>
       )}
 
-      <p className="mt-6 text-xs text-smoke">
-        Test mode: use card 4242 4242 4242 4242, any future expiry, any CVC.
-      </p>
+      {import.meta.env.DEV && (
+        <p className="mt-6 text-xs text-smoke">
+          Test mode: use card 4242 4242 4242 4242, any future expiry, any CVC.
+        </p>
+      )}
     </div>
   );
 }

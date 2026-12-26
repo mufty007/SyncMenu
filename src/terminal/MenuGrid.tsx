@@ -74,7 +74,7 @@ export default function MenuGrid({
                 setSectionId(s.id);
                 setQuery("");
               }}
-              className={`min-h-12 shrink-0 rounded-xl px-4 text-left text-[15px] font-medium ${on ? "bg-ink text-white" : "text-ink active:bg-mist max-lg:bg-cloud"}`}
+              className={`min-h-12 shrink-0 rounded-full px-5 text-left text-[15px] font-medium ${on ? "bg-ink text-white" : "text-ink active:bg-mist max-lg:bg-cloud"}`}
             >
               {s.name}
             </button>
@@ -84,7 +84,7 @@ export default function MenuGrid({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="relative px-3 pt-3">
           <Search size={18} className="pointer-events-none absolute left-6 top-1/2 mt-1.5 -translate-y-1/2 text-smoke" />
-          <input className="input min-h-12 pl-10 pr-12" placeholder="Search the menu" aria-label="Search the menu" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="input min-h-12 rounded-full border-transparent pl-10 pr-12" placeholder="Search the menu" aria-label="Search the menu" value={query} onChange={(e) => setQuery(e.target.value)} />
           {query && (
             <button type="button" className="absolute right-3 top-3 flex h-12 w-12 items-center justify-center text-smoke" aria-label="Clear search" onClick={() => setQuery("")}>
               <X size={18} />
@@ -92,7 +92,7 @@ export default function MenuGrid({
           )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
             {items.map((i) => {
               const n = inTicket.get(i.id);
               return (
@@ -101,10 +101,10 @@ export default function MenuGrid({
                   type="button"
                   disabled={disabled || !i.available}
                   onClick={() => onPick(i)}
-                  className="relative flex min-h-24 flex-col justify-between gap-2 rounded-2xl border border-mist bg-white p-3 text-left active:border-ink active:bg-cloud disabled:opacity-45"
+                  className="relative flex min-h-28 flex-col justify-between gap-2 rounded-3xl bg-white p-4 text-left shadow-[0_1px_2px_rgba(31,41,51,0.05),0_8px_20px_-16px_rgba(31,41,51,0.3)] transition-transform active:scale-[0.97] disabled:opacity-45"
                 >
                   <span className={`line-clamp-3 text-[15px] font-semibold leading-snug ${n ? "pr-7" : ""}`}>{i.name}</span>
-                  <span className="text-sm text-smoke tabular-nums">
+                  <span className="text-[15px] font-medium text-smoke tabular-nums">
                     {!i.available ? "Sold out" : `${formatPrice(Number(i.price), currency)}${hasOptions(i) ? " +" : ""}`}
                   </span>
                   {n && (

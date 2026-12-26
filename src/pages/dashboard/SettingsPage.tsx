@@ -1,7 +1,8 @@
-import { Link } from "react-router-dom";
 import { useRef, useState, type FormEvent } from "react";
-import { ImagePlus, Plug, UtensilsCrossed } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import SettingsTabs from "../../components/SettingsTabs";
+import { Notice, PageHeader } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 
 const CURRENCIES = ["USD", "GBP", "EUR", "CAD", "AUD"];
@@ -111,15 +112,18 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-xl">
-      <h1 className="text-2xl font-semibold">Settings</h1>
-      <p className="mt-1 text-sm text-smoke">
-        {canDesign
-          ? "Your restaurant profile — shown on every menu board."
-          : "Brand settings are managed by your designer. You can still handle billing and screens."}
-      </p>
-
-      <form onSubmit={save} className="card mt-8 space-y-5 p-6">
+    <div>
+      <PageHeader
+        title="Settings"
+        subtitle={
+          canDesign
+            ? "Your restaurant's name and look, shown on every menu and to guests."
+            : "Your designer manages the brand. You can still handle billing and screens."
+        }
+      />
+      <SettingsTabs />
+      <div className="max-w-2xl space-y-6">
+      <form onSubmit={save} className="card space-y-5 p-5 sm:p-6">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -199,7 +203,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {error && <p className="text-sm text-alert">{error}</p>}
+        {error && <Notice tone="red">{error}</Notice>}
         {canDesign && (
           <div className="flex items-center gap-3">
             <button type="submit" className="btn-primary" disabled={busy}>
@@ -210,45 +214,16 @@ export default function SettingsPage() {
         )}
       </form>
 
-      <Link
-        to="/app/ordering"
-        className="card mt-6 flex items-center gap-4 p-6 transition-colors hover:border-brand/30"
-      >
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
-          <UtensilsCrossed size={20} />
-        </div>
-        <div>
-          <p className="font-medium">Ordering & printers</p>
-          <p className="text-sm text-smoke">
-            QR orders, POS, kitchen tickets, tax, and thermal printers.
-          </p>
-        </div>
-      </Link>
-
-      {canDesign && (
-        <Link
-          to="/app/settings/integrations"
-          className="card mt-6 flex items-center gap-4 p-6 transition-colors hover:border-brand/30"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
-            <Plug size={20} />
-          </div>
-          <div>
-            <p className="font-medium">Integrations</p>
-            <p className="text-sm text-smoke">Connect Clover to push menu changes to delivery apps.</p>
-          </div>
-        </Link>
-      )}
-
       {canInviteDesigner && (
-        <section className="card mt-6 space-y-3 p-6">
+        <section className="card space-y-3 p-5 sm:p-6">
           <h2 className="font-semibold">Invite a designer</h2>
           <p className="text-sm text-smoke">
             Invite a SyncMenu studio to design boards. You keep billing until you
             confirm a transfer.
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
+              aria-label="Designer email"
               className="input flex-1"
               type="email"
               placeholder="Designer email"
@@ -264,7 +239,7 @@ export default function SettingsPage() {
       )}
 
       {partnerManaged && (
-        <section className="card mt-6 space-y-3 p-6">
+        <section className="card space-y-3 p-5 sm:p-6">
           <h2 className="font-semibold">Account control</h2>
           <p className="text-sm text-smoke">
             Transfers need the other party to confirm. The Stripe subscription stays as-is.
@@ -299,6 +274,7 @@ export default function SettingsPage() {
           {session && <p className="text-xs text-smoke">A banner appears for the other party until they confirm.</p>}
         </section>
       )}
+      </div>
     </div>
   );
 }

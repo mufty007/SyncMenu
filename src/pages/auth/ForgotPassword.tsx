@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import SetupNotice from "../SetupNotice";
 
@@ -28,31 +28,25 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="auth-shell">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Link to="/">
-            <Logo size={34} />
-          </Link>
-        </div>
+    <AuthShell>
         {sent ? (
-          <div className="rounded-2xl border border-mist bg-white p-8 text-center shadow-[0_12px_40px_rgba(31,41,51,0.05)]">
-            <h1 className="font-display text-2xl font-bold tracking-tight">Check your inbox</h1>
+          <div>
+            <h1 className="page-title">Check your inbox</h1>
             <p className="mt-2 text-sm text-smoke">
               If an account exists for <strong>{email}</strong>, we've sent a
               link to reset your password. It expires after a short while, so
               use it soon.
             </p>
-            <Link to="/login" className="btn-secondary mt-6 w-full">
+            <Link to="/login" className="btn-secondary mt-6 min-h-12 w-full">
               Back to login
             </Link>
           </div>
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border border-mist bg-white p-8 shadow-[0_12px_40px_rgba(31,41,51,0.05)]"
+           
           >
-            <h1 className="font-display text-2xl font-bold tracking-tight">Reset your password</h1>
+            <h1 className="page-title">Reset your password</h1>
             <p className="mt-1 text-sm text-smoke">
               Enter your account email and we'll send you a reset link.
             </p>
@@ -70,19 +64,18 @@ export default function ForgotPassword() {
                 autoComplete="email"
               />
             </div>
-            {error && <p className="mt-4 text-sm text-alert">{error}</p>}
-            <button type="submit" className="btn-primary mt-6 w-full" disabled={busy}>
+            {error && <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">{error}</p>}
+            <button type="submit" className="btn-primary mt-6 min-h-12 w-full" disabled={busy}>
               {busy ? "Sending…" : "Send reset link"}
             </button>
             <p className="mt-4 text-center text-sm text-smoke">
               Remembered it?{" "}
-              <Link to="/login" className="font-medium text-brand hover:text-ember">
+              <Link to="/login" className="font-medium text-rust hover:text-ember">
                 Log in
               </Link>
             </p>
           </form>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }

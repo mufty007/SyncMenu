@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MonitorPlay, Plus, Trash2 } from "lucide-react";
+import { ListVideo, MonitorPlay, MonitorX, Plus, Trash2 } from "lucide-react";
+import MenuThumb, { MENU_WITH_SECTIONS, type MenuWithSections } from "../../components/MenuThumb";
+import { EmptyState, Notice, PageHeader, Pill, Skeletons } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { usePlanLimits } from "../../lib/usePlanLimits";
-import type { Menu, Playlist, Screen } from "../../lib/types";
+import type { Playlist, Screen } from "../../lib/types";
 import { isScreenOnline, timeAgo } from "../../lib/format";
 
 export default function ScreensPage() {
   const { restaurant } = useAuth();
   const [screens, setScreens] = useState<Screen[] | null>(null);
-  const [menus, setMenus] = useState<Menu[]>([]);
+  const [menus, setMenus] = useState<MenuWithSections[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [code, setCode] = useState("");
@@ -18,14 +20,12 @@ export default function ScreensPage() {
 
   const load = useCallback(async () => {
     if (!restaurant) return;
-    const [{ data: s }, { data: m }, { data: p }] = await Promise.all([
-      supabase.from("screens").select("*").eq("restaurant_id", restaurant.id).order("paired_at"),
-      supabase.from("menus").select("*").eq("restaurant_id", restaurant.id).order("name"),
-      supabase.from("playlists").select("*").eq("restaurant_id", restaurant.id).order("name"),
-    ]);
-    setScreens((s as Screen[]) ?? []);
-    setMenus((m as Menu[]) ?? []);
-    setPlaylists((p as Playlist[]) ?? []);
+    const { data } = await supabase
+      .from("screens")
+      .select("*")
+      .eq("restaurant_id", restaurant.id)
+      .order("paired_at");
+    setScreens((data as Screen[]) ?? []);
   }, [restaurant]);
 
   useEffect(() => {
@@ -33,6 +33,17 @@ export default function ScreensPage() {
     const interval = setInterval(() => void load(), 20_000);
     return () => clearInterval(interval);
   }, [load]);
+
+  useEffect(() => {
+    if (!restaurant) return;
+    void Promise.all([
+      supabase.from("menus").select(MENU_WITH_SECTIONS).eq("restaurant_id", restaurant.id).order("name"),
+      supabase.from("playlists").select("*").eq("restaurant_id", restaurant.id).order("name"),
+    ]).then(([{ data: m }, { data: p }]) => {
+      setMenus((m as MenuWithSections[]) ?? []);
+      setPlaylists((p as Playlist[]) ?? []);
+    });
+  }, [restaurant]);
 
   async function assign(screen: Screen, value: string) {
     const patch =
@@ -67,37 +78,40 @@ export default function ScreensPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Screens</h1>
-          <p className="mt-1 text-sm text-smoke">
-            Every TV, tablet or display running your menus.
-          </p>
-        </div>
-        <button className="btn-primary" onClick={() => setShowAdd((v) => !v)} disabled={atLimit}>
-          <Plus size={16} /> Add screen
-        </button>
-      </div>
+      <PageHeader
+        title="Screens"
+        subtitle="Every TV, tablet or display running your menus."
+        actions={
+          <button className="btn-primary" onClick={() => setShowAdd((v) => !v)} disabled={atLimit} aria-expanded={showAdd}>
+            <Plus size={16} /> Add screen
+          </button>
+        }
+      />
       {atLimit && (
-        <p className="mt-3 text-sm text-smoke">
-          Your plan includes up to {screenLimit} screen{screenLimit === 1 ? "" : "s"}.
-        </p>
+        <Notice className="mb-6">
+          Your plan includes up to {screenLimit} screen{screenLimit === 1 ? "" : "s"}.{" "}
+          <Link to="/app/billing" className="font-semibold text-ink underline underline-offset-2">
+            See plans
+          </Link>
+        </Notice>
       )}
 
       {showAdd && !atLimit && (
-        <div className="card mt-6 p-6">
-          <h2 className="font-semibold">Pair a new screen</h2>
-          <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-smoke">
+        <div className="card mb-6 p-5 sm:p-6">
+          <h2 className="text-base font-semibold">Pair a new screen</h2>
+          <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-smoke marker:font-semibold marker:text-ink">
             <li>
-              On your TV, tablet or display, open the browser and go to{" "}
+              On the TV, tablet or display, open the browser and go to{" "}
               <code className="rounded bg-cloud px-1.5 py-0.5 font-medium text-ink">{playerUrl}</code>
             </li>
-            <li>The screen shows a QR code — scan it with your phone (you're already logged in), or…</li>
-            <li>Type the 6-letter code from the TV here:</li>
+            <li>Scan the QR code it shows with your phone.</li>
+            <li>Can't scan? Type the 6-letter code here.</li>
           </ol>
           <form onSubmit={submitCode} className="mt-4 flex max-w-xs gap-2">
             <input
               className="input font-mono uppercase tracking-widest"
+              aria-label="Code on the screen"
+              autoComplete="off"
               placeholder="ABC123"
               maxLength={6}
               value={code}
@@ -107,103 +121,121 @@ export default function ScreensPage() {
               Pair
             </button>
           </form>
-          <p className="mt-4 rounded-xl border border-brand/30 bg-brand/5 p-3 text-sm">
-            <strong>Best results:</strong> run the player on a ~$25 streaming
-            stick in kiosk mode — true fullscreen, starts on power-on.{" "}
-            <Link to="/app/setup-tv" className="font-medium text-brand">
-              See the TV setup guide →
+          <p className="mt-4 text-sm leading-relaxed text-smoke">
+            For everyday use, a streaming stick in kiosk mode works best: true full screen, and it starts with the TV.{" "}
+            <Link to="/app/setup-tv" className="font-medium text-rust underline underline-offset-2">
+              TV setup guide
             </Link>
           </p>
         </div>
       )}
 
-      {screens === null ? (
-        <p className="mt-10 text-sm text-smoke">Loading…</p>
-      ) : screens.length === 0 ? (
-        <div className="card mt-8 flex flex-col items-center p-14 text-center">
-          <MonitorPlay size={36} className="text-smoke" strokeWidth={1.5} />
-          <p className="mt-4 font-medium">No screens yet</p>
-          <p className="mt-1 max-w-sm text-sm text-smoke">
-            Add one and we'll have you live in minutes.
-          </p>
-          <button className="btn-primary mt-6" onClick={() => setShowAdd(true)}>
-            <Plus size={16} /> Add your first screen
-          </button>
-          <Link to="/app/setup-tv" className="mt-3 text-sm font-medium text-brand">
-            Not sure what hardware to use? Read the TV setup guide
-          </Link>
+      {screens === null || !restaurant ? (
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <Skeletons className="h-80" />
         </div>
+      ) : screens.length === 0 ? (
+        !showAdd && (
+          <div className="card">
+            <EmptyState
+              icon={MonitorPlay}
+              title="No screens yet"
+              hint="Any TV or tablet with a browser works. Add one and you're live in minutes."
+              action={
+                <>
+                  <button className="btn-primary" onClick={() => setShowAdd(true)}>
+                    <Plus size={16} /> Add your first screen
+                  </button>
+                  <Link to="/app/setup-tv" className="btn-secondary">
+                    TV setup guide
+                  </Link>
+                </>
+              }
+            />
+          </div>
+        )
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {screens.map((screen) => {
             const online = isScreenOnline(screen.last_seen_at);
+            const menu = menus.find((m) => m.id === screen.assigned_menu_id);
+            const playlist = playlists.find((p) => p.id === screen.assigned_playlist_id);
             const assignedValue = screen.assigned_menu_id
               ? `menu:${screen.assigned_menu_id}`
               : screen.assigned_playlist_id
                 ? `playlist:${screen.assigned_playlist_id}`
                 : "";
             return (
-              <div key={screen.id} className="card p-5">
-                <div className="flex items-center gap-3">
-                  <input
-                    className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-semibold outline-none focus:border-mist"
-                    defaultValue={screen.name}
-                    onBlur={(e) => {
-                      const v = e.target.value.trim();
-                      if (v && v !== screen.name) void rename(screen, v);
-                    }}
-                  />
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-                      online ? "bg-live/10 text-live" : "bg-alert/10 text-alert"
-                    }`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${online ? "bg-live" : "bg-alert"}`} />
-                    {online ? "Online" : "Offline"}
-                  </span>
-                  <button
-                    className="btn-ghost px-2 text-alert hover:bg-alert/10 hover:text-alert"
-                    onClick={() => void removeScreen(screen)}
-                    title="Remove screen"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+              <li key={screen.id} className="card overflow-hidden">
+                <div className="relative border-b border-mist">
+                  {menu ? (
+                    <MenuThumb menu={menu} restaurant={restaurant} />
+                  ) : (
+                    <div className="flex aspect-video flex-col items-center justify-center gap-2 bg-ink text-sm font-medium text-white/75">
+                      {playlist ? <ListVideo size={26} /> : <MonitorX size={26} />}
+                      {playlist ? playlist.name : "Nothing on this screen"}
+                    </div>
+                  )}
                 </div>
-                <p className="mt-1 px-2 text-xs text-smoke">
-                  {screen.orientation} · last seen {timeAgo(screen.last_seen_at)}
-                </p>
-                <div className="mt-4">
-                  <label className="label">Displaying</label>
-                  <select
-                    className="input"
-                    value={assignedValue}
-                    onChange={(e) => void assign(screen, e.target.value)}
-                  >
-                    <option value="">Nothing assigned</option>
-                    {menus.length > 0 && (
-                      <optgroup label="Menus">
-                        {menus.map((m) => (
-                          <option key={m.id} value={`menu:${m.id}`}>
-                            {m.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    {playlists.length > 0 && (
-                      <optgroup label="Playlists">
-                        {playlists.map((p) => (
-                          <option key={p.id} value={`playlist:${p.id}`}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                  </select>
+                <div className="p-4">
+                  <div className="flex items-center gap-2">
+                    <input
+                      className="-ml-2 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-base font-semibold outline-none hover:border-mist focus:border-brand"
+                      aria-label="Screen name"
+                      defaultValue={screen.name}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (v && v !== screen.name) void rename(screen, v);
+                      }}
+                    />
+                    <Pill tone={online ? "green" : "red"}>{online ? "Online" : "Offline"}</Pill>
+                  </div>
+                  <p className="mt-0.5 text-xs text-smoke">
+                    <span className="capitalize">{screen.orientation}</span> · Last seen {timeAgo(screen.last_seen_at)}
+                  </p>
+                  <div className="mt-4 flex items-end gap-1">
+                    <label className="min-w-0 flex-1 text-sm font-medium">
+                      Showing
+                      <select
+                        className="input mt-1.5"
+                        value={assignedValue}
+                        onChange={(e) => void assign(screen, e.target.value)}
+                      >
+                        <option value="">Nothing</option>
+                        {menus.length > 0 && (
+                          <optgroup label="Menus">
+                            {menus.map((m) => (
+                              <option key={m.id} value={`menu:${m.id}`}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {playlists.length > 0 && (
+                          <optgroup label="Playlists">
+                            {playlists.map((p) => (
+                              <option key={p.id} value={`playlist:${p.id}`}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
+                    </label>
+                    <button
+                      className="icon-btn icon-btn-danger"
+                      onClick={() => void removeScreen(screen)}
+                      aria-label={`Remove ${screen.name}`}
+                      title="Remove screen"
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

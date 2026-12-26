@@ -80,19 +80,19 @@ export default function ItemOptionsSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Options for ${item.name}`}
-        className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-xl sm:rounded-3xl"
+        className="flex max-h-[92dvh] w-full max-w-md flex-col anim-slide-up rounded-t-[2rem] bg-white shadow-xl sm:rounded-[2rem]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-mist px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">{item.name}</h2>
+            <h2 className="text-2xl font-medium tracking-[-0.03em]">{item.name}</h2>
             {item.description && <p className="mt-0.5 text-sm text-smoke">{item.description}</p>}
           </div>
           <button
@@ -135,7 +135,7 @@ export default function ItemOptionsSheet({
                         aria-checked={active}
                         disabled={full && !active}
                         onClick={() => toggle(g, c.id)}
-                        className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-mist px-3 text-left text-sm transition-colors disabled:opacity-45"
+                        className="flex min-h-13 w-full items-center gap-3 rounded-2xl border border-mist px-4 text-left text-sm transition-colors disabled:opacity-45"
                         style={
                           active
                             ? { borderColor: accent, background: `${accent}14` }
@@ -176,7 +176,7 @@ export default function ItemOptionsSheet({
         </div>
 
         <div className="flex items-center gap-3 border-t border-mist px-5 py-4">
-          <div className="flex items-center">
+          <div className="flex items-center rounded-full bg-cloud">
             <button
               type="button"
               className="btn-ghost h-12 w-11 px-0"
@@ -200,7 +200,7 @@ export default function ItemOptionsSheet({
           </div>
           <button
             type="button"
-            className="btn-primary min-h-12 flex-1"
+            className="btn-primary min-h-13 flex-1 text-base"
             style={{ background: accent, borderColor: accent, opacity: missing ? 0.6 : 1 }}
             onClick={add}
           >

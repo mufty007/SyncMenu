@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 
@@ -33,13 +33,9 @@ export default function StudioSetup() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Logo size={34} />
-        </div>
-        <form onSubmit={handleSubmit} className="card p-8">
-          <h1 className="text-xl font-semibold">Name your studio</h1>
+    <AuthShell>
+        <form onSubmit={handleSubmit}>
+          <h1 className="page-title">Name your studio</h1>
           <p className="mt-1 text-sm text-smoke">
             {isDesigner
               ? "This is the workspace you use to design menus for restaurants. It's free."
@@ -59,12 +55,11 @@ export default function StudioSetup() {
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          {error && <p className="mt-4 text-sm text-alert">{error}</p>}
-          <button type="submit" className="btn-primary mt-6 w-full" disabled={busy || name.trim().length < 2}>
+          {error && <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">{error}</p>}
+          <button type="submit" className="btn-primary mt-6 min-h-12 w-full" disabled={busy || name.trim().length < 2}>
             {busy ? "Creating…" : "Create studio"}
           </button>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

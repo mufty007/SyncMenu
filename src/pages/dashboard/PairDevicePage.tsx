@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../lib/supabase";
 
@@ -30,15 +30,11 @@ export default function PairDevicePage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Logo size={34} />
-        </div>
+    <AuthShell>
         {kind ? (
-          <div className="card p-8 text-center">
+          <div className="text-center">
             <CheckCircle2 size={40} className="mx-auto text-live" />
-            <h1 className="mt-4 text-xl font-semibold">{name.trim()} is connected</h1>
+            <h1 className="mt-4 page-title">{name.trim()} is connected</h1>
             <p className="mt-2 text-sm text-smoke">
               {kind === "terminal"
                 ? "It opens the sign-in screen in a few seconds. Each person signs in with their own PIN."
@@ -49,8 +45,8 @@ export default function PairDevicePage() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={submit} className="card p-8">
-            <h1 className="text-xl font-semibold">Connect this device</h1>
+          <form onSubmit={submit}>
+            <h1 className="page-title">Connect this device</h1>
             <p className="mt-2 text-sm text-smoke">
               Check that the device shows{" "}
               <span className="font-mono font-semibold text-ink">{code.toUpperCase()}</span>. Once connected it can take
@@ -86,7 +82,6 @@ export default function PairDevicePage() {
             </button>
           </form>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }

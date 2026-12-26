@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import type { Orientation } from "../../lib/types";
@@ -34,26 +34,22 @@ export default function PairConfirmPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Logo size={34} />
-        </div>
+    <AuthShell>
         {done ? (
-          <div className="card p-8 text-center">
+          <div className="text-center">
             <CheckCircle2 size={40} className="mx-auto text-live" />
-            <h1 className="mt-4 text-xl font-semibold">Screen paired!</h1>
+            <h1 className="mt-4 page-title">Screen paired!</h1>
             <p className="mt-2 text-sm text-smoke">
               Your TV is connecting now. Assign it a menu or playlist and it
               goes live instantly.
             </p>
-            <Link to="/app/screens" className="btn-primary mt-6 w-full">
+            <Link to="/app/screens" className="btn-primary mt-6 min-h-12 w-full">
               Go to screens
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="card p-8">
-            <h1 className="text-xl font-semibold">Pair this screen</h1>
+          <form onSubmit={handleSubmit}>
+            <h1 className="page-title">Pair this screen</h1>
             <p className="mt-1 text-sm text-smoke">
               Pairing code: <span className="font-mono font-semibold text-ink">{code}</span>
             </p>
@@ -90,13 +86,12 @@ export default function PairConfirmPage() {
                 </div>
               </div>
             </div>
-            {error && <p className="mt-4 text-sm text-alert">{error}</p>}
-            <button type="submit" className="btn-primary mt-6 w-full" disabled={busy}>
+            {error && <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">{error}</p>}
+            <button type="submit" className="btn-primary mt-6 min-h-12 w-full" disabled={busy}>
               {busy ? "Pairing…" : "Confirm & pair"}
             </button>
           </form>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }

@@ -298,15 +298,15 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-cloud">
-      <header className="flex shrink-0 items-center gap-1 bg-ink px-2 text-white sm:px-3">
-        <nav className="flex" aria-label="Terminal">
+      <header className="flex h-16 shrink-0 items-center gap-1 border-b border-mist bg-white px-2 sm:px-3">
+        <nav className="flex rounded-full bg-cloud p-0.5" aria-label="Terminal">
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
               aria-current={tab === id ? "page" : undefined}
               onClick={() => setTab(id)}
-              className={`relative flex h-14 items-center gap-2 px-3 text-[15px] font-medium sm:px-5 ${tab === id ? "bg-white/15" : "text-white/75"}`}
+              className={`relative flex h-12 items-center gap-2 rounded-full px-4 text-[15px] font-medium transition-colors sm:px-5 ${tab === id ? "bg-ink text-white" : "text-smoke"}`}
             >
               <Icon size={18} className="max-sm:hidden" />
               {label}
@@ -320,12 +320,12 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
         </nav>
         <div className="flex-1" />
         {!onNewOrder && (
-          <button type="button" className="flex h-12 items-center gap-1.5 rounded-xl px-3 text-[15px] font-medium active:bg-white/15" onClick={() => show(newDraft())} aria-label="New order">
+          <button type="button" className="flex h-12 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium active:bg-cloud" onClick={() => show(newDraft())} aria-label="New order">
             <Plus size={18} />
             <span className="max-sm:hidden">New order</span>
           </button>
         )}
-        <button type="button" className="flex h-12 items-center gap-2 rounded-xl px-3 text-[15px] active:bg-white/15 disabled:opacity-50" onClick={lock} disabled={busy} aria-label={`Lock. Signed in as ${session.staff.name}`}>
+        <button type="button" className="flex h-12 items-center gap-2 rounded-full px-3 text-[15px] active:bg-cloud disabled:opacity-50" onClick={lock} disabled={busy} aria-label={`Lock. Signed in as ${session.staff.name}`}>
           <Lock size={16} />
           <span className="max-w-28 truncate max-sm:hidden">{session.staff.name}</span>
         </button>
@@ -343,7 +343,7 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
             <div className="flex min-w-0 flex-1 flex-col">
               <MenuGrid menus={boot.menus} currency={currency} draft={draft} disabled={busy || Boolean(order && (isClosed(order) || order.status.startsWith("awaiting")))} onPick={pick} />
               {!wide && (
-                <button type="button" className="m-3 flex min-h-14 items-center justify-between rounded-2xl bg-brand px-5 font-semibold text-white disabled:opacity-50" disabled={count === 0} onClick={() => setTicketOpen(true)}>
+                <button type="button" className="m-3 flex min-h-14 items-center justify-between rounded-full bg-brand px-6 font-semibold text-white disabled:opacity-50" disabled={count === 0} onClick={() => setTicketOpen(true)}>
                   <span>View order{count > 0 ? ` (${count})` : ""}</span>
                   <span className="tabular-nums">{formatPrice((order ? totals.due : totals.total) / 100, currency)}</span>
                 </button>

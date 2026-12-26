@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Search, Star } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Search, X } from "lucide-react";
 import { formatPrice } from "../lib/format";
 import { hasOptions } from "../lib/options";
 import { TAG_ICONS } from "../templates/shared";
@@ -8,8 +8,8 @@ import { DIETARY_TAGS, type MenuItem, type MenuSection } from "../lib/types";
 type SectionWithItems = MenuSection & { items: MenuItem[] };
 
 /**
- * Customer-facing menu list with search, dietary-tag filters, and section
- * jump chips. Shared by the per-menu page (/m/:id) and the hub (/r/:id).
+ * Customer-facing menu list with search, dietary-tag filters, and category
+ * tabs that follow the scroll. Shared by the per-menu page (/m/:id) and the hub (/r/:id).
  */
 export default function CustomerMenuList({
   sections,
@@ -69,54 +69,96 @@ export default function CustomerMenuList({
 
   const filtering = q.length > 0 || activeTags.length > 0;
 
+  // Keep the tab for whatever is on screen marked and in view.
+  const [current, setCurrent] = useState<string | null>(null);
+  const tabs = useRef<HTMLElement>(null);
+  const ids = filtered.map((s) => s.id).join();
+  useEffect(() => {
+    const onScroll = () => {
+      let id = ids.split(",")[0];
+      for (const s of ids.split(",")) {
+        const top = document.getElementById(`sec-${s}`)?.getBoundingClientRect().top;
+        if (top != null && top < 220) id = s;
+      }
+      setCurrent(id);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [ids]);
+  useEffect(() => {
+    const row = tabs.current;
+    const tab = row?.querySelector<HTMLElement>("[aria-current]");
+    if (row && tab) row.scrollTo({ left: tab.offsetLeft - 40, behavior: "smooth" });
+  }, [current]);
+
   return (
     <div>
       {/* filter bar */}
-      <div className="sticky top-0 z-10 -mx-5 border-b border-mist/60 bg-white/95 px-5 py-3 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-5 border-b border-mist bg-white/95 px-5 pt-3 backdrop-blur">
         <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-smoke/60" />
+          <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-smoke" />
           <input
-            className="input pl-9"
-            placeholder="Search the menu…"
+            className="input min-h-11 rounded-full border-transparent bg-cloud pl-11 pr-11 text-base"
+            placeholder="Search the menu"
+            aria-label="Search the menu"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              className="absolute right-0 top-0 flex size-11 items-center justify-center text-smoke"
+              onClick={() => setQuery("")}
+            >
+              <X size={17} />
+            </button>
+          )}
         </div>
         {availableTags.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="scrollbar-none -mx-5 mt-2.5 flex gap-2 overflow-x-auto px-5">
             {availableTags.map((t) => {
               const active = activeTags.includes(t.id);
               const Icon = TAG_ICONS[t.id];
               return (
                 <button
                   key={t.id}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() => toggleTag(t.id)}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors"
-                  style={
-                    active
-                      ? { background: accent, borderColor: accent, color: "#fff" }
-                      : { borderColor: "#E4E7EB", color: "#52606D" }
-                  }
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors ${
+                    active ? "border-ink bg-ink text-white" : "border-mist text-smoke"
+                  }`}
                 >
-                  {Icon && <Icon size={12} strokeWidth={2.4} />}
+                  {Icon && <Icon size={14} strokeWidth={2.2} />}
                   {t.label}
                 </button>
               );
             })}
           </div>
         )}
-        {!filtering && filtered.length > 1 && (
-          <div className="scrollbar-none mt-2.5 flex gap-1.5 overflow-x-auto">
-            {filtered.map((s) => (
-              <a
-                key={s.id}
-                href={`#sec-${s.id}`}
-                className="shrink-0 rounded-full bg-cloud px-3 py-1 text-xs font-medium text-smoke"
-              >
-                {s.name}
-              </a>
-            ))}
-          </div>
+        {!filtering && filtered.length > 1 ? (
+          <nav ref={tabs} aria-label="Categories" className="scrollbar-none relative -mx-5 mt-1 flex gap-6 overflow-x-auto px-5">
+            {filtered.map((s) => {
+              const on = s.id === current;
+              return (
+                <a
+                  key={s.id}
+                  href={`#sec-${s.id}`}
+                  aria-current={on ? "true" : undefined}
+                  className={`flex min-h-11 shrink-0 items-center border-b-2 text-sm font-medium transition-colors ${
+                    on ? "text-ink" : "border-transparent text-smoke"
+                  }`}
+                  style={on ? { borderColor: accent } : undefined}
+                >
+                  {s.name}
+                </a>
+              );
+            })}
+          </nav>
+        ) : (
+          <div className="h-3" />
         )}
       </div>
 
@@ -124,78 +166,71 @@ export default function CustomerMenuList({
       <div className="space-y-8 pt-6">
         {filtered.length === 0 && (
           <p className="py-10 text-center text-sm text-smoke">
-            Nothing matches — try clearing the search or filters.
+            Nothing matches. Try another word or clear the filters.
           </p>
         )}
         {filtered.map((section) => (
-          <section key={section.id} id={`sec-${section.id}`} className="scroll-mt-36">
-            <h2 className="mb-3 flex items-center gap-3 text-lg font-semibold">
-              {section.name}
-              <span className="h-0.5 flex-1 rounded-full" style={{ background: `${accent}33` }} />
-            </h2>
-            <div className="space-y-3">
-              {section.items.map((item) => (
-                <div key={item.id} className="flex gap-3 rounded-2xl border border-mist/70 p-3">
-                  {item.image_url && (
-                    <img
-                      src={item.image_url}
-                      alt=""
-                      className="h-16 w-16 shrink-0 rounded-xl object-cover"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="font-medium">
-                        {item.name}
-                        {(item.tags ?? []).map((tagId) => {
-                          const tag = DIETARY_TAGS.find((t) => t.id === tagId);
-                          const Icon = TAG_ICONS[tagId];
-                          return tag && Icon ? (
-                            <span
-                              key={tagId}
-                              title={tag.label}
-                              className="ml-1.5 inline-flex align-middle text-smoke"
-                            >
-                              <Icon size={14} strokeWidth={2.2} />
-                            </span>
-                          ) : null;
-                        })}
-                        {item.featured && (
-                          <span
-                            className="ml-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 align-middle text-[11px] font-semibold text-white"
-                            style={{ background: accent }}
-                          >
-                            <Star size={10} fill="#fff" strokeWidth={0} />
-                            {badgeText}
+          <section key={section.id} id={`sec-${section.id}`} className="scroll-mt-44">
+            <h2 className="text-xl font-medium tracking-[-0.03em]">{section.name}</h2>
+            <ul className="mt-1 divide-y divide-mist">
+              {section.items.map((item) => {
+                const canAdd = orderable && onAddItem;
+                const tags = DIETARY_TAGS.filter((t) => (item.tags ?? []).includes(t.id)).map((t) => t.label);
+                return (
+                  <li
+                    key={item.id}
+                    className={`relative flex items-center gap-4 py-4 ${canAdd ? "cursor-pointer" : ""}`}
+                    onClick={canAdd ? () => onAddItem(item) : undefined}
+                  >
+                    <div className="min-w-0 flex-1">
+                      {item.featured && (
+                        <p className="mb-1 w-fit rounded-full px-2.5 py-0.5 text-xs font-medium text-ink" style={{ background: `${accent}26` }}>
+                          {badgeText}
+                        </p>
+                      )}
+                      <h3 className="font-medium leading-snug">{item.name}</h3>
+                      {item.description && (
+                        <p className="mt-1 line-clamp-2 text-sm leading-snug text-smoke">{item.description}</p>
+                      )}
+                      <p className="mt-1.5 text-sm">
+                        <span className="font-semibold tabular-nums">{formatPrice(item.price, currency)}</span>
+                        {(tags.length > 0 || item.calories != null) && (
+                          <span className="text-smoke">
+                            {" · "}
+                            {[...tags, item.calories != null && `${item.calories} kcal`].filter(Boolean).join(" · ")}
                           </span>
                         )}
                       </p>
-                      <p className="shrink-0 font-semibold" style={{ color: accent }}>
-                        {formatPrice(item.price, currency)}
-                      </p>
                     </div>
-                    {item.description && (
-                      <p className="mt-0.5 text-sm leading-snug text-smoke">{item.description}</p>
+                    {(item.image_url || canAdd) && (
+                      <div className={`relative shrink-0 ${item.image_url ? "" : "self-center"}`}>
+                        {item.image_url && (
+                          <img src={item.image_url} alt="" loading="lazy" className="size-24 rounded-2xl object-cover" />
+                        )}
+                        {canAdd && (
+                          <button
+                            type="button"
+                            className={`flex size-11 items-center justify-center rounded-full border border-mist bg-white shadow-[0_6px_16px_-6px_rgba(31,41,51,0.35)] transition-transform active:scale-90 ${
+                              item.image_url ? "absolute -bottom-2 -right-2" : ""
+                            }`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onAddItem(item);
+                            }}
+                          >
+                            <Plus size={20} aria-hidden />
+                            <span className="sr-only">
+                              Add {item.name}
+                              {hasOptions(item) ? ", choose options" : ""}
+                            </span>
+                          </button>
+                        )}
+                      </div>
                     )}
-                    {item.calories != null && (
-                      <p className="mt-0.5 text-xs font-medium text-smoke/80">
-                        {item.calories} kcal
-                      </p>
-                    )}
-                    {orderable && onAddItem && (
-                      <button
-                        type="button"
-                        className="mt-2 min-h-9 rounded-full px-4 text-xs font-semibold text-white"
-                        style={{ background: accent }}
-                        onClick={() => onAddItem(item)}
-                      >
-                        {hasOptions(item) ? "Choose options" : "Add"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         ))}
       </div>

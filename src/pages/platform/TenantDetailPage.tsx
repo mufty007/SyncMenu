@@ -270,7 +270,7 @@ export default function TenantDetailPage() {
       </Link>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{tenant.name}</h1>
+        <h1 className="page-title">{tenant.name}</h1>
         <StatusBadge status={tenant.status} />
       </div>
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellOff, ChefHat } from "lucide-react";
 import KitchenBoard, { useTicketChime, type KitchenTicket } from "../../components/kitchen/KitchenBoard";
+import { EmptyState, Notice, PageHeader, Skeletons } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { useSoundBlocked } from "../../lib/chime";
 import { loadKitchenOrders, subscribeOrders, type OrderWithItems } from "../../lib/orders";
@@ -91,46 +92,37 @@ export default function KitchenPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Kitchen</h1>
-          <p className="mt-1 text-sm text-smoke">
-            Every order the kitchen still has to make. For a tablet in the kitchen, pair a{" "}
-            <Link to="/app/pos" className="font-medium text-ink underline">
+      <PageHeader
+        title="Kitchen"
+        subtitle={
+          <>
+            Every order still to make. For a tablet in the kitchen, pair a{" "}
+            <Link to="/app/pos" className="font-medium text-ink underline underline-offset-2">
               kitchen screen
             </Link>
             .
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-ghost" onClick={toggleSound}>
+          </>
+        }
+        actions={
+          <button type="button" className="btn-secondary" onClick={toggleSound}>
             {soundOn ? <Bell size={16} /> : <BellOff size={16} />}
             {soundOn ? "Sound on" : "Sound off"}
           </button>
-          <Link to="/app/orders" className="btn-ghost">
-            History
-          </Link>
-        </div>
-      </div>
-
-      {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">
-          {error}
-        </p>
-      )}
+        }
+      />
+      {error && <Notice tone="red" className="mb-6">{error}</Notice>}
       {tickets === null && !error && (
-        <div className="mt-10 flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-mist border-t-brand" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Skeletons className="h-56" />
         </div>
       )}
       {tickets?.length === 0 && (
-        <div className="card mt-6 px-6 py-14 text-center">
-          <p className="font-medium">No orders right now</p>
-          <p className="mt-1 text-sm text-smoke">New ones show up here by themselves.</p>
+        <div className="card">
+          <EmptyState icon={ChefHat} title="All caught up" hint="New orders show up here by themselves, with a sound." />
         </div>
       )}
       {tickets && tickets.length > 0 && (
-        <div className="mt-6">
+        <div>
           <KitchenBoard tickets={tickets} busyId={busy} onStatus={(id, s) => void setStatus(id, s)} />
         </div>
       )}

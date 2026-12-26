@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChefHat, ExternalLink, Plus, Tablet } from "lucide-react";
 import StripeConnect from "../../components/pos/StripeConnect";
 import Toggle from "../../components/Toggle";
+import { Notice, PageHeader, Pill } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { timeAgo } from "../../lib/format";
 import { supabase } from "../../lib/supabase";
@@ -104,27 +105,21 @@ export default function PosSetupPage() {
   if (!restaurant) return null;
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-lg">
-          <h1 className="text-2xl font-semibold">Point of sale</h1>
-          <p className="mt-1 text-sm text-smoke">
-            Turn any tablet or touchscreen computer into a counter terminal or a kitchen screen.
-          </p>
-        </div>
-        <Link to="/app/ordering" className="btn-ghost">
-          Tax, QR ordering and printers
-        </Link>
-      </div>
-
-      {error && (
-        <p role="alert" className="mt-4 rounded-xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">
-          {error}
-        </p>
-      )}
-
-      <section className="card mt-6 p-5">
-        <h2 className="font-semibold">Connect a device</h2>
+    <div>
+      <PageHeader
+        title="Point of sale"
+        subtitle="Turn any tablet or touchscreen computer into a counter terminal or a kitchen screen."
+        actions={
+          <Link to="/app/ordering" className="btn-secondary">
+            Tax and printers
+          </Link>
+        }
+      />
+      {error && <Notice tone="red" className="mb-6">{error}</Notice>}
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="space-y-6">
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-base font-semibold">Connect a device</h2>
         <p className="mt-1 text-sm text-smoke">
           On the tablet, open{" "}
           <a href="/terminal" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ink underline">
@@ -192,10 +187,10 @@ export default function PosSetupPage() {
         )}
       </section>
 
-      <section className="card mt-6 p-5">
+      <section className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-semibold">Staff</h2>
+            <h2 className="text-base font-semibold">Staff</h2>
             <p className="mt-1 text-sm text-smoke">Everyone signs in with their own PIN. Only managers can cancel orders or remove sent items.</p>
           </div>
           <button type="button" className="btn-secondary" onClick={() => setEditing("new")}>
@@ -219,11 +214,13 @@ export default function PosSetupPage() {
                 <li key={s.id} className="flex items-center justify-between gap-3 py-3">
                   <div>
                     <p className={`text-sm font-medium ${s.active ? "" : "text-smoke"}`}>{s.name}</p>
-                    <p className="text-xs text-smoke">
-                      {s.role === "manager" ? "Manager" : "Cashier"}
-                      {s.active ? "" : " · Can't sign in"}
-                    </p>
+                    <p className="text-xs text-smoke">{s.role === "manager" ? "Manager" : "Cashier"}</p>
                   </div>
+                  {!s.active && (
+                    <span className="ml-auto">
+                      <Pill>Can't sign in</Pill>
+                    </span>
+                  )}
                   <button type="button" className="btn-ghost" aria-label={`Edit ${s.name}`} onClick={() => setEditing(s)}>
                     Edit
                   </button>
@@ -234,9 +231,11 @@ export default function PosSetupPage() {
         )}
       </section>
 
-      <section className="card mt-6 p-5">
-        <h2 className="font-semibold">How you serve</h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="How you serve">
+      </div>
+      <div className="space-y-6">
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-base font-semibold">How you serve</h2>
+        <div className="mt-4 grid gap-2" role="radiogroup" aria-label="How you serve">
           {(
             [
               ["counter", "Counter service", "Customers order and pay first. The terminal opens on the menu."],
@@ -250,7 +249,7 @@ export default function PosSetupPage() {
               role="radio"
               aria-checked={style === id}
               onClick={() => void saveSettings({ service_style: id })}
-              className={`rounded-xl border p-4 text-left ${style === id ? "border-ink ring-1 ring-ink" : "border-mist"}`}
+              className={`rounded-xl border p-4 text-left transition-colors ${style === id ? "border-brand bg-brand/5 ring-1 ring-brand" : "border-mist hover:border-smoke/40"}`}
             >
               <span className="block text-sm font-semibold">{label}</span>
               <span className="mt-1 block text-sm text-smoke">{hint}</span>
@@ -264,8 +263,8 @@ export default function PosSetupPage() {
         )}
       </section>
 
-      <section className="card mt-6 p-5">
-        <h2 className="font-semibold">Ways to pay at the counter</h2>
+      <section className="card p-5 sm:p-6">
+        <h2 className="text-base font-semibold">Ways to pay at the counter</h2>
         <div className="mt-2 divide-y divide-mist">
           {METHODS.map((m) => (
             <div key={m.id} className="flex items-center justify-between gap-4 py-3">
@@ -286,6 +285,8 @@ export default function PosSetupPage() {
         methods={guestMethods}
         onMethods={(m) => void saveSettings({ guest_payment_methods: m })}
       />
+      </div>
+      </div>
     </div>
   );
 }

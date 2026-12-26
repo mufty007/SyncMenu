@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Copy, ExternalLink, Printer, UtensilsCrossed } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "../../lib/supabase";
+import { Notice, PageHeader } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import {
   LINK_DEFS,
@@ -72,20 +73,16 @@ export default function PublicPagePage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Public page</h1>
-          <p className="mt-1 text-sm text-smoke">
-            The page customers see when they scan your QR code — menus, ordering
-            links and socials in one place.
-          </p>
-        </div>
-        <a href={hubUrl} target="_blank" rel="noreferrer" className="btn-secondary">
-          <ExternalLink size={15} /> Open page
-        </a>
-      </div>
-
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+      <PageHeader
+        title="Public page"
+        subtitle="What guests see when they scan your QR code: menus, ordering links and socials in one place."
+        actions={
+          <a href={hubUrl} target="_blank" rel="noreferrer" className="btn-secondary">
+            <ExternalLink size={15} /> Open page
+          </a>
+        }
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
         {/* left column: links + menus */}
         <form onSubmit={save} className="space-y-6">
           <div className="card flex flex-wrap items-center justify-between gap-3 border-brand/20 bg-brand/5 p-5">
@@ -125,7 +122,7 @@ export default function PublicPagePage() {
               <p className="mt-0.5 text-xs text-smoke">{group.blurb}</p>
               <div className="mt-4 space-y-3">
                 {LINK_DEFS.filter((d) => d.kind === group.kind).map((def) => (
-                  <div key={def.id} className="grid grid-cols-[110px_1fr] items-center gap-3">
+                  <div key={def.id} className="grid items-center gap-x-3 gap-y-1.5 sm:grid-cols-[120px_1fr]">
                     <label htmlFor={`link-${def.id}`} className="text-sm font-medium">
                       {def.label}
                     </label>
@@ -162,7 +159,7 @@ export default function PublicPagePage() {
               {menus.length === 0 && (
                 <p className="text-sm text-smoke">
                   No menus yet —{" "}
-                  <Link to="/app/menus" className="font-medium text-brand">
+                  <Link to="/app/menus" className="font-medium text-rust">
                     create one first
                   </Link>
                   .
@@ -171,7 +168,7 @@ export default function PublicPagePage() {
             </div>
           </div>
 
-          {error && <p className="text-sm text-alert">{error}</p>}
+          {error && <Notice tone="red">{error}</Notice>}
           <div className="flex items-center gap-3">
             <button type="submit" className="btn-primary" disabled={busy}>
               {busy ? "Saving…" : "Save changes"}
@@ -181,7 +178,7 @@ export default function PublicPagePage() {
         </form>
 
         {/* right column: share & print */}
-        <div className="card sticky top-8 p-6 text-center">
+        <div className="card p-6 text-center lg:sticky lg:top-8">
           <h2 className="font-semibold">Your QR code</h2>
           <p className="mt-0.5 text-xs text-smoke">
             One code for everything — tables, windows, bags.
@@ -201,7 +198,7 @@ export default function PublicPagePage() {
             <Copy size={14} /> {copied ? "Copied!" : "Copy link"}
           </button>
           <div className="mt-5 border-t border-mist pt-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-smoke">
+            <p className="text-sm font-semibold">
               Print kit
             </p>
             <div className="mt-3 space-y-2">

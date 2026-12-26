@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import SetupNotice from "../SetupNotice";
@@ -37,34 +37,28 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="auth-shell">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Link to="/">
-            <Logo size={34} />
-          </Link>
-        </div>
+    <AuthShell>
         {loading ? (
-          <div className="rounded-2xl border border-mist bg-white p-8 text-center text-sm text-smoke shadow-[0_12px_40px_rgba(31,41,51,0.05)]">
+          <div className="text-sm text-smoke">
             Loading…
           </div>
         ) : !session ? (
-          <div className="rounded-2xl border border-mist bg-white p-8 text-center shadow-[0_12px_40px_rgba(31,41,51,0.05)]">
-            <h1 className="font-display text-2xl font-bold tracking-tight">Link expired</h1>
+          <div>
+            <h1 className="page-title">Link expired</h1>
             <p className="mt-2 text-sm text-smoke">
               This reset link is invalid or has expired. Request a fresh one
               and try again.
             </p>
-            <Link to="/forgot-password" className="btn-primary mt-6 w-full">
+            <Link to="/forgot-password" className="btn-primary mt-6 min-h-12 w-full">
               Request new link
             </Link>
           </div>
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border border-mist bg-white p-8 shadow-[0_12px_40px_rgba(31,41,51,0.05)]"
+           
           >
-            <h1 className="font-display text-2xl font-bold tracking-tight">Choose a new password</h1>
+            <h1 className="page-title">Choose a new password</h1>
             <p className="mt-1 text-sm text-smoke">
               You're signed in via the reset link — set your new password below.
             </p>
@@ -101,13 +95,12 @@ export default function ResetPassword() {
                 />
               </div>
             </div>
-            {error && <p className="mt-4 text-sm text-alert">{error}</p>}
-            <button type="submit" className="btn-primary mt-6 w-full" disabled={busy}>
+            {error && <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">{error}</p>}
+            <button type="submit" className="btn-primary mt-6 min-h-12 w-full" disabled={busy}>
               {busy ? "Saving…" : "Set new password"}
             </button>
           </form>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }

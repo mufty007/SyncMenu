@@ -61,9 +61,9 @@ export default function KitchenBoard({
         const late = !ready && mins >= LATE_MIN;
         const rounds = [...new Set(t.items.map((i) => i.round))];
         return (
-          <article key={t.id} className="overflow-hidden rounded-2xl border border-mist bg-white text-ink">
+          <article key={t.id} className="overflow-hidden rounded-3xl border border-mist bg-white text-ink">
             <header
-              className={`flex items-start justify-between gap-3 px-4 py-3 ${
+              className={`flex items-start justify-between gap-3 px-5 py-3.5 ${
                 ready ? "bg-live text-white" : late ? "bg-alert text-white" : "bg-mist"
               }`}
             >
@@ -78,7 +78,7 @@ export default function KitchenBoard({
               </div>
               <p className="shrink-0 text-lg font-semibold tabular-nums">{ready ? "Ready" : `${mins} min`}</p>
             </header>
-            <div className="px-4 py-3">
+            <div className="px-5 pb-5 pt-3">
               {t.notes && <p className="mb-2 rounded-lg bg-amber/20 px-3 py-2 font-medium">{t.notes}</p>}
               {rounds.map((round) => (
                 <div key={round}>

@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, ClipboardList, RefreshCw } from "lucide-react";
 import PaymentsPanel from "../../components/PaymentsPanel";
+import { EmptyState, PageHeader, Pill, Skeletons, Tabs, type Tone } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { formatPrice } from "../../lib/format";
 import { orderStatusLabel, subscribeOrders } from "../../lib/orders";
@@ -23,6 +24,17 @@ interface HistoryRow {
   submitted_at: string | null;
   completed_at: string | null;
 }
+
+const STATUS_TONES: Record<string, Tone> = {
+  awaiting_acceptance: "amber",
+  awaiting_payment: "amber",
+  in_kitchen: "blue",
+  ready: "green",
+  served: "green",
+};
+const PAY_TONES: Record<string, Tone> = { paid: "green", partial: "amber", refunded: "neutral", unpaid: "amber" };
+const PAY_LABELS: Record<string, string> = { paid: "Paid", partial: "Partly paid", refunded: "Refunded", unpaid: "Not paid" };
+const SOURCES: Record<string, string> = { qr: "QR code", pos: "Counter" };
 
 const FILTERS = [
   { id: "all", label: "All", status: null as string | null },
@@ -107,73 +119,61 @@ export default function OrdersHistoryPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Orders</h1>
-          <p className="mt-1 text-sm text-smoke">History of QR and POS tickets.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/app/kitchen" className="btn-secondary">
-            Kitchen board
-          </Link>
-          <Link to="/app/pos" className="btn-secondary">
-            Point of sale
-          </Link>
-          <button className="btn-ghost" disabled={busy} onClick={() => void load()}>
-            <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> Refresh
+      <PageHeader
+        title="Orders"
+        subtitle="Everything guests and staff have ordered. Open an order to see its items, payments and refunds."
+        actions={
+          <button className="btn-secondary" disabled={busy} onClick={() => void load()}>
+            <RefreshCw size={15} className={busy ? "animate-spin" : ""} /> Refresh
           </button>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            className={filter === f.id ? "btn-primary" : "btn-ghost"}
-            onClick={() => setFilter(f.id)}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+        }
+      />
+      <Tabs label="Show orders" tabs={FILTERS} value={filter} onChange={setFilter} />
 
       {rows === null && (
-        <div className="mt-10 flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-mist border-t-brand" />
+        <div className="mt-6 space-y-3">
+          <Skeletons count={5} className="h-14" />
         </div>
       )}
 
       {rows && rows.length === 0 && (
-        <div className="card mt-8 flex flex-col items-center px-6 py-16 text-center">
-          <ClipboardList size={28} className="text-smoke" />
-          <p className="mt-3 font-medium">No orders yet</p>
-          <p className="mt-1 max-w-sm text-sm text-smoke">
-            Enable ordering and take a test order from the public QR or POS.
-          </p>
-          <Link to="/app/ordering" className="btn-primary mt-4">
-            Ordering settings
-          </Link>
+        <div className="card mt-6">
+          <EmptyState
+            icon={ClipboardList}
+            title={filter === "all" ? "No orders yet" : `No ${filter} orders`}
+            hint={
+              filter === "all"
+                ? "Turn on ordering, then scan your QR code or open a terminal to send a test order."
+                : "Orders show up here as their status changes."
+            }
+            action={
+              filter === "all" && (
+                <Link to="/app/ordering" className="btn-primary">
+                  Set up ordering
+                </Link>
+              )
+            }
+          />
         </div>
       )}
 
       {rows && rows.length > 0 && (
         <div className="card mt-6 overflow-x-auto p-0">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-mist bg-cloud/50 text-xs uppercase tracking-wide text-smoke">
+          <table className="data-table">
+            <thead>
               <tr>
-                <th className="px-4 py-3 font-medium">Order</th>
-                <th className="px-4 py-3 font-medium">Guest / table</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Pay</th>
-                <th className="px-4 py-3 font-medium text-right">Total</th>
-                <th className="px-4 py-3 font-medium">When</th>
+                <th>Order</th>
+                <th>Guest or table</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th className="text-right">Total</th>
+                <th>When</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <Fragment key={r.id}>
-                <tr className="border-b border-mist last:border-0 hover:bg-cloud/40">
+                <tr className="hover:bg-cloud/60">
                   <td className="px-4 py-3">
                     <button
                       type="button"
@@ -185,20 +185,26 @@ export default function OrdersHistoryPage() {
                       #{r.order_number}
                       <ChevronDown size={14} className={open === r.id ? "rotate-180" : ""} />
                     </button>
-                    <p className="text-xs uppercase text-smoke">
-                      {r.source} · {r.item_count} item{r.item_count === 1 ? "" : "s"}
+                    <p className="whitespace-nowrap text-xs text-smoke">
+                      {SOURCES[r.source] ?? r.source} · {r.item_count} item{r.item_count === 1 ? "" : "s"}
                     </p>
                   </td>
                   <td className="px-4 py-3">
                     {r.table_label ? `Table ${r.table_label}` : r.guest_label || "—"}
                   </td>
-                  <td className="px-4 py-3">{orderStatusLabel(r.status)}</td>
-                  <td className="px-4 py-3 capitalize">{r.payment_status}</td>
+                  <td className="px-4 py-3">
+                    <Pill tone={STATUS_TONES[r.status]}>{orderStatusLabel(r.status)}</Pill>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Pill tone={r.status === "canceled" && r.payment_status === "unpaid" ? "neutral" : PAY_TONES[r.payment_status]}>
+                      {PAY_LABELS[r.payment_status] ?? r.payment_status}
+                    </Pill>
+                  </td>
                   <td className="px-4 py-3 text-right font-semibold tabular-nums">
                     {formatPrice(Number(r.total), restaurant.currency)}
                   </td>
-                  <td className="px-4 py-3 text-xs text-smoke">
-                    {new Date(r.created_at).toLocaleString()}
+                  <td className="px-4 py-3 whitespace-nowrap text-xs text-smoke">
+                    {new Date(r.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
                   </td>
                 </tr>
                 {open === r.id && (

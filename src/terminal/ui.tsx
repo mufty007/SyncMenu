@@ -55,10 +55,10 @@ export function Sheet({
         aria-label={title}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[96dvh] w-full flex-col rounded-t-3xl bg-white outline-none sm:rounded-3xl ${wide ? "max-w-3xl" : "max-w-md"}`}
+        className={`flex max-h-[96dvh] w-full flex-col rounded-t-[2rem] bg-white outline-none sm:rounded-[2rem] ${wide ? "max-w-3xl" : "max-w-md"}`}
       >
         <div className="flex items-center justify-between gap-3 border-b border-mist py-2 pl-5 pr-2">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-xl font-medium tracking-[-0.03em]">{title}</h2>
           {onClose ? (
             <button type="button" className="btn-ghost h-12 w-12 px-0" onClick={onClose} aria-label="Close">
               <X size={20} />
@@ -88,7 +88,7 @@ export function Keypad({
   disabled?: boolean;
 }) {
   const cls =
-    "h-14 rounded-xl border border-mist bg-white text-xl font-semibold tabular-nums active:bg-mist disabled:opacity-40 sm:h-16";
+    "h-14 rounded-3xl bg-cloud text-xl font-medium tabular-nums active:bg-mist disabled:opacity-40 sm:h-16";
   return (
     <div className="grid grid-cols-3 gap-2">
       {KEYS.map((k) => (

@@ -146,26 +146,24 @@ export default function HubPage() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-lg bg-white pb-16 shadow-sm">
-      <header className="px-5 pb-5 pt-10 text-center" style={{ background: `${accent}12` }}>
+    <div className="mx-auto min-h-screen max-w-lg bg-white pb-28">
+      <header className="px-5 pb-7 pt-12 text-center" style={{ background: `linear-gradient(180deg, ${accent}40, #fff)` }}>
         {restaurant.logo_url && (
           <img
             src={restaurant.logo_url}
             alt=""
-            className="mx-auto mb-3 h-18 w-18 max-h-20 rounded-2xl object-contain"
+            className="mx-auto mb-3 h-18 w-18 max-h-20 rounded-2xl bg-white object-contain"
           />
         )}
-        <h1 className="font-display text-3xl font-bold">{restaurant.name}</h1>
-        {restaurant.about && <p className="mt-1.5 text-sm text-smoke">{restaurant.about}</p>}
+        <h1 className="headline text-4xl">{restaurant.name}</h1>
+        {restaurant.about && <p className="mx-auto mt-2 max-w-[38ch] text-pretty text-sm text-ink/80">{restaurant.about}</p>}
 
         {orderable && (
-          <p className="mt-3 text-sm font-medium" style={{ color: accent }}>
-            Tap Add to order from your table
-          </p>
+          <p className="mt-3 text-sm text-ink/80">Tap + to add something, then send your order from here.</p>
         )}
 
         {ordering?.status === "ok" && ordering.mode === "tables" && (
-          <p className="mt-3 text-sm text-smoke">
+          <p className="mt-3 text-sm text-ink/80">
             Scan the QR on your table to place an order here.
           </p>
         )}
@@ -181,7 +179,7 @@ export default function HubPage() {
                   href={href}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-mist bg-white px-4 py-2 text-sm font-semibold shadow-sm transition-transform active:scale-95"
+                  className="inline-flex items-center gap-2 rounded-full min-h-11 bg-white px-5 text-sm font-medium shadow-[0_6px_16px_-10px_rgba(31,41,51,0.5)] transition-transform active:scale-95"
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full"
@@ -194,8 +192,8 @@ export default function HubPage() {
             {phone && (
               <a
                 href={`tel:${phone.replace(/[^+\d]/g, "")}`}
-                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-sm transition-transform active:scale-95"
-                style={{ background: accent }}
+                className="inline-flex items-center gap-2 min-h-11 rounded-full px-5 text-sm font-medium text-white transition-transform active:scale-95"
+                style={{ background: "#1F2933" }}
               >
                 <Phone size={14} /> Call
               </a>
@@ -205,7 +203,7 @@ export default function HubPage() {
                 href={externalHref(website)!}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-mist bg-white px-4 py-2 text-sm font-semibold shadow-sm transition-transform active:scale-95"
+                className="inline-flex items-center gap-2 rounded-full min-h-11 bg-white px-5 text-sm font-medium shadow-[0_6px_16px_-10px_rgba(31,41,51,0.5)] transition-transform active:scale-95"
               >
                 <Globe size={14} /> Website
               </a>
@@ -225,8 +223,9 @@ export default function HubPage() {
                   href={href}
                   target="_blank"
                   rel="noreferrer"
+                  aria-label={def.label}
                   title={def.label}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-smoke shadow-sm transition-colors hover:text-ink"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-smoke shadow-sm transition-colors hover:text-ink"
                 >
                   <Icon size={16} />
                 </a>
@@ -237,9 +236,10 @@ export default function HubPage() {
       </header>
 
       {orderable && (
-        <div className="border-b border-mist px-5 py-3">
+        <div className="px-5 pb-3">
           <input
-            className="input"
+            className="input min-h-11"
+            aria-label="Table number or name"
             placeholder="Table number or name (optional)"
             value={guestTable}
             onChange={(e) => setGuestTable(e.target.value)}
@@ -248,17 +248,16 @@ export default function HubPage() {
       )}
 
       {menus.length > 1 && (
-        <div className="scrollbar-none flex gap-2 overflow-x-auto border-b border-mist/60 px-5 py-3">
+        <div className="scrollbar-none flex gap-2 overflow-x-auto px-5 pb-2">
           {menus.map((m, i) => (
             <button
               key={m.id}
               onClick={() => setMenuIndex(i)}
-              className="shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors"
-              style={
-                i === menuIndex
-                  ? { background: accent, color: "#fff" }
-                  : { background: "#F5F7FA", color: "#52606D" }
-              }
+              type="button"
+              aria-pressed={i === menuIndex}
+              className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-medium transition-colors ${
+                i === menuIndex ? "bg-ink text-white" : "bg-cloud text-smoke"
+              }`}
             >
               {m.name}
             </button>
@@ -290,6 +289,8 @@ export default function HubPage() {
           <GuestOptionsSheet cartApi={cartApi} currency={restaurant.currency} accent={accent} />
           <GuestCartButton
             count={cartApi.count}
+        subtotal={cartApi.subtotal}
+        currency={restaurant.currency}
             accent={accent}
             onClick={() => cartApi.setOpen(true)}
           />

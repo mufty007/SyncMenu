@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import SetupNotice from "../SetupNotice";
@@ -59,27 +59,21 @@ export default function InvitePage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Link to="/">
-            <Logo size={34} />
-          </Link>
-        </div>
-        <div className="card p-8">
+    <AuthShell>
+        <div>
           {!preview ? (
             <p className="text-sm text-smoke">Loading invite…</p>
           ) : !preview.ok ? (
             <>
-              <h1 className="text-xl font-semibold">Invite unavailable</h1>
+              <h1 className="page-title">Invite unavailable</h1>
               <p className="mt-2 text-sm text-smoke">{preview.error}</p>
-              <Link to="/login" className="btn-primary mt-6 w-full">
+              <Link to="/login" className="btn-primary mt-6 min-h-12 w-full">
                 Go to login
               </Link>
             </>
           ) : (
             <>
-              <h1 className="text-xl font-semibold">You&apos;re invited</h1>
+              <h1 className="page-title">You&apos;re invited</h1>
               <p className="mt-2 text-sm text-smoke">
                 Join <strong>{preview.restaurant_name}</strong> as{" "}
                 {preview.role === "designer" ? "their menu designer" : "the restaurant operator"}
@@ -89,9 +83,9 @@ export default function InvitePage() {
                 <p className="mt-6 text-sm text-smoke">Checking your session…</p>
               ) : session ? (
                 <>
-                  {error && <p className="mt-4 text-sm text-alert">{error}</p>}
+                  {error && <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">{error}</p>}
                   <button
-                    className="btn-primary mt-6 w-full"
+                    className="btn-primary mt-6 min-h-12 w-full"
                     disabled={busy}
                     onClick={() => void accept()}
                   >
@@ -121,7 +115,6 @@ export default function InvitePage() {
             </>
           )}
         </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

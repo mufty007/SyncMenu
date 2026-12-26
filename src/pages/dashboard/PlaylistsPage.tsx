@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ListVideo, Plus } from "lucide-react";
+import { ChevronRight, ListVideo, Plus } from "lucide-react";
+import { EmptyState, PageHeader, Skeletons } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import type { Playlist } from "../../lib/types";
@@ -34,48 +35,57 @@ export default function PlaylistsPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Playlists</h1>
-          <p className="mt-1 text-sm text-smoke">
-            Rotate multiple menu boards on a single screen.
-          </p>
-        </div>
-        <button className="btn-primary" onClick={() => void createPlaylist()}>
-          <Plus size={16} /> New playlist
-        </button>
-      </div>
-
-      {playlists === null ? (
-        <p className="mt-10 text-sm text-smoke">Loading…</p>
-      ) : playlists.length === 0 ? (
-        <div className="card mt-8 flex flex-col items-center p-14 text-center">
-          <ListVideo size={36} className="text-smoke" strokeWidth={1.5} />
-          <p className="mt-4 font-medium">No playlists yet</p>
-          <p className="mt-1 max-w-sm text-sm text-smoke">
-            Combine two or more menus into a rotating slideshow — breakfast
-            board, lunch specials, drinks — all on one TV.
-          </p>
-          <button className="btn-primary mt-6" onClick={() => void createPlaylist()}>
-            <Plus size={16} /> Create a playlist
+      <PageHeader
+        title="Playlists"
+        subtitle="Rotate several menus and promos on one screen."
+        actions={
+          <button className="btn-primary" onClick={() => void createPlaylist()}>
+            <Plus size={16} /> New playlist
           </button>
+        }
+      />
+      {playlists === null ? (
+        <div className="space-y-3">
+          <Skeletons className="h-18" />
+        </div>
+      ) : playlists.length === 0 ? (
+        <div className="card">
+          <EmptyState
+            icon={ListVideo}
+            title="No playlists yet"
+            hint="Combine menus and promos into a rotating slideshow: breakfast, lunch specials and drinks, all on one TV."
+            action={
+              <button className="btn-primary" onClick={() => void createPlaylist()}>
+                <Plus size={16} /> Create a playlist
+              </button>
+            }
+          />
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {playlists.map((p) => (
-            <Link
-              key={p.id}
-              to={`/app/playlists/${p.id}`}
-              className="card group p-5 transition-shadow duration-200 hover:shadow-md"
-            >
-              <ListVideo size={22} className="text-brand" />
-              <p className="mt-3 font-medium group-hover:text-brand">{p.name}</p>
-              <p className="mt-0.5 text-xs text-smoke">
-                {p.playlist_slides?.[0]?.count ?? 0} slide(s)
-              </p>
-            </Link>
-          ))}
-        </div>
+        <ul className="card divide-y divide-mist overflow-hidden">
+          {playlists.map((p) => {
+            const slides = p.playlist_slides?.[0]?.count ?? 0;
+            return (
+              <li key={p.id}>
+                <Link
+                  to={`/app/playlists/${p.id}`}
+                  className="flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-cloud sm:px-5"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-ember">
+                    <ListVideo size={19} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{p.name}</span>
+                    <span className="block text-xs text-smoke">
+                      {slides === 0 ? "No slides yet" : `${slides} slide${slides === 1 ? "" : "s"}`}
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-smoke" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

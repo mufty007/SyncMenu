@@ -90,9 +90,9 @@ export default function StripeConnect({
   }
 
   return (
-    <section className="card mt-6 p-5" aria-label="Card payments from phones">
+    <section className="card p-5 sm:p-6" aria-label="Card payments from phones">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Card payments from phones</h2>
+        <h2 className="text-base font-semibold">Card payments from phones</h2>
         {ready && (
           <span className="text-sm font-medium text-live">
             Stripe connected{account.livemode ? "" : " (test mode)"}

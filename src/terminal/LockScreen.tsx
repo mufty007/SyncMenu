@@ -96,7 +96,7 @@ export default function LockScreen({
   }, [press]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-white">
+    <div className="flex app-wash min-h-dvh flex-col bg-white">
       <OfflineBanner />
       {waiting > 0 && (
         <div role="alert" className="flex items-center justify-center gap-2 bg-brand px-4 py-4 text-lg font-semibold text-white">
@@ -107,7 +107,7 @@ export default function LockScreen({
       <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
         <div className="text-center">
           <Logo size={26} />
-          <h1 className="mt-6 text-2xl font-semibold">{boot.restaurant.name}</h1>
+          <h1 className="page-title mt-6">{boot.restaurant.name}</h1>
           <p className="mt-1 text-smoke">{boot.device.name}</p>
         </div>
 
@@ -132,7 +132,7 @@ export default function LockScreen({
                     setPin("");
                     setError(null);
                   }}
-                  className={`flex min-h-20 items-center gap-3 rounded-2xl border p-3 text-left ${
+                  className={`flex min-h-20 items-center gap-3 rounded-3xl border p-4 text-left ${
                     staff?.id === s.id ? "border-ink bg-ink text-white" : "border-mist bg-white"
                   }`}
                 >

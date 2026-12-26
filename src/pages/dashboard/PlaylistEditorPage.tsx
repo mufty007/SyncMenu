@@ -144,11 +144,12 @@ export default function PlaylistEditorPage() {
   return (
     <div className="max-w-3xl">
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/app/playlists" className="btn-ghost">
+        <Link to="/app/playlists" className="icon-btn" aria-label="Back to playlists">
           <ArrowLeft size={16} />
         </Link>
         <input
-          className="min-w-0 flex-1 rounded-xl border border-transparent bg-transparent px-2 py-1 text-2xl font-semibold outline-none focus:border-mist focus:bg-white"
+          aria-label="Playlist name"
+          className="page-title min-w-0 flex-1 rounded-xl border border-transparent bg-transparent px-2 py-1 outline-none hover:border-mist focus:border-brand focus:bg-white"
           value={playlist.name}
           onChange={(e) => setPlaylist({ ...playlist, name: e.target.value })}
           onBlur={(e) => void rename(e.target.value.trim() || "Untitled playlist")}
@@ -207,7 +208,7 @@ export default function PlaylistEditorPage() {
         {mediaAssets.length === 0 && (
           <p className="text-sm text-smoke">
             Upload GIFs and videos in the{" "}
-            <Link to="/app/media" className="font-medium text-brand">
+            <Link to="/app/media" className="font-medium text-rust">
               Media library
             </Link>
             .
@@ -216,7 +217,7 @@ export default function PlaylistEditorPage() {
         {menus.length === 0 && (
           <p className="text-sm text-smoke">
             You need at least one menu first —{" "}
-            <Link to="/app/menus" className="font-medium text-brand">
+            <Link to="/app/menus" className="font-medium text-rust">
               create one here
             </Link>
             .
@@ -263,18 +264,18 @@ export default function PlaylistEditorPage() {
               <option value="slide-up">Slide up</option>
             </select>
             <div className="flex">
-              <button className="btn-ghost px-1.5" onClick={() => void moveSlide(i, -1)} disabled={i === 0}>
+              <button className="icon-btn" aria-label="Move up" onClick={() => void moveSlide(i, -1)} disabled={i === 0}>
                 <ArrowUp size={15} />
               </button>
               <button
-                className="btn-ghost px-1.5"
-                onClick={() => void moveSlide(i, 1)}
+                className="icon-btn"
+                aria-label="Move down" onClick={() => void moveSlide(i, 1)}
                 disabled={i === slides.length - 1}
               >
                 <ArrowDown size={15} />
               </button>
               <button
-                className="btn-ghost px-1.5 text-alert hover:bg-alert/10 hover:text-alert"
+                aria-label="Remove slide" className="icon-btn icon-btn-danger"
                 onClick={() => void removeSlide(slide.id)}
               >
                 <Trash2 size={15} />

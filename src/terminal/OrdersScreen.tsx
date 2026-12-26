@@ -41,7 +41,7 @@ export default function OrdersScreen({
           <Group title="Waiting for you" count={waiting.length}>
             <div className="grid gap-3 md:grid-cols-2">
               {waiting.map((o) => (
-                <article key={o.id} className="flex flex-col rounded-2xl border-2 border-brand bg-white p-4">
+                <article key={o.id} className="flex flex-col rounded-3xl border-2 border-brand bg-white p-5">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="text-lg font-semibold">{orderName(o)}</h3>
                     <p className="font-semibold tabular-nums">{money(o.total)}</p>
@@ -169,7 +169,7 @@ function OrderButton({ o, money, onOpen }: { o: PosOrder; money: (n: number) => 
 function Group({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-3 text-lg font-semibold">
+      <h2 className="mb-3 text-xl font-medium tracking-[-0.03em]">
         {title} <span className="font-normal text-smoke">{count}</span>
       </h2>
       {children}
@@ -178,5 +178,5 @@ function Group({ title, count, children }: { title: string; count: number; child
 }
 
 const List = ({ children }: { children: ReactNode }) => (
-  <ul className="divide-y divide-mist overflow-hidden rounded-2xl border border-mist bg-white">{children}</ul>
+  <ul className="divide-y divide-mist overflow-hidden rounded-3xl bg-white shadow-[0_1px_2px_rgba(31,41,51,0.05)]">{children}</ul>
 );

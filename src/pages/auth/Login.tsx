@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import Logo from "../../components/Logo";
+import AuthShell from "../../components/AuthShell";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { resolvePostAuthPath } from "../../lib/authRedirect";
 import SetupNotice from "../SetupNotice";
@@ -34,18 +34,12 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-shell">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Link to="/">
-            <Logo size={34} />
-          </Link>
-        </div>
+    <AuthShell>
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-mist bg-white p-8 shadow-[0_12px_40px_rgba(31,41,51,0.05)]"
+         
         >
-          <h1 className="font-display text-2xl font-bold tracking-tight">Welcome back</h1>
+          <h1 className="page-title">Welcome back</h1>
           <p className="mt-1 text-sm text-smoke">
             Log in to manage your menus and screens.
           </p>
@@ -71,7 +65,7 @@ export default function Login() {
                 </label>
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-medium text-brand hover:text-ember"
+                  className="text-xs font-medium text-rust hover:text-ember"
                 >
                   Forgot password?
                 </Link>
@@ -87,22 +81,21 @@ export default function Login() {
               />
             </div>
           </div>
-          {error && <p className="mt-4 text-sm text-alert">{error}</p>}
-          <button type="submit" className="btn-primary mt-6 w-full" disabled={busy}>
+          {error && <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">{error}</p>}
+          <button type="submit" className="btn-primary mt-6 min-h-12 w-full" disabled={busy}>
             {busy ? "Logging in…" : "Log in"}
           </button>
           <p className="mt-4 text-center text-sm text-smoke">
             New to SyncMenu?{" "}
-            <Link to="/signup" className="font-medium text-brand hover:text-ember">
+            <Link to="/signup" className="font-medium text-rust hover:text-ember">
               Start your free trial
             </Link>
             {" · "}
-            <Link to="/signup?type=designer" className="font-medium text-brand hover:text-ember">
+            <Link to="/signup?type=designer" className="font-medium text-rust hover:text-ember">
               Designer signup
             </Link>
           </p>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 }
