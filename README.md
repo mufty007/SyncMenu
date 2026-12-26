@@ -20,7 +20,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0023_pos_terminal.sql`.
+   `supabase/migrations/0001_init.sql` through `0025_service_style_both.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -99,6 +99,31 @@ content is cached in localStorage so a network drop never blanks the screen.
   **Fully Kiosk Browser** with the player URL as its Start URL, "Launch on
   boot" and "Keep screen on" enabled — true fullscreen, survives power cuts.
   The in-app guide lives at `/app/setup-tv`.
+
+## Guest card payments (each restaurant's own Stripe account)
+
+Separate from billing below. Guests pay on Stripe's page, the money goes straight
+to the restaurant (direct charges), and SyncMenu adds no fee.
+
+1. In the Khidmah Stripe account, in **test mode**, turn on **Connect** and
+   complete its platform profile.
+2. Add a webhook for events on **Connected accounts** pointing at
+   `https://<project-ref>.supabase.co/functions/v1/stripe-connect-webhook` with:
+   `checkout.session.completed`, `checkout.session.expired`, `charge.refunded`,
+   `refund.created`, `refund.updated`, `refund.failed`, `account.updated`,
+   `account.application.deauthorized`.
+3. Set its signing secret and deploy:
+
+   ```bash
+   npx supabase secrets set STRIPE_CONNECT_WEBHOOK_SECRET=whsec_...
+   npx supabase functions deploy stripe-connect stripe-connect-webhook guest-checkout refund-payment
+   ```
+
+4. In `/app/pos`, choose **Connect Stripe**. Going live needs live keys, a live
+   webhook, and every restaurant connecting again.
+
+An order counts as paid only after a signed webhook or a lookup from our server.
+Refunds are approved in the database first (`order_refunds`), then sent to Stripe.
 
 ## Stripe billing (Khidmah platform account)
 

@@ -1,23 +1,63 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Printer, Trash2 } from "lucide-react";
+import { Copy, Minus, Plus, Printer, Trash2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import TableSeat, { TableStatusLegend } from "../../components/pos/TableSeat";
+import TableSeat, {
+  tableStatusFromOrder,
+  TableStatusLegend,
+  type TableVisualStatus,
+} from "../../components/pos/TableSeat";
 import { useAuth } from "../../context/AuthContext";
+import { subscribeOrders } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
-import type { FloorPlan, FloorTable, RestaurantOrderingSettings } from "../../lib/types";
+import type { FloorPlan, FloorTable, Order, RestaurantOrderingSettings } from "../../lib/types";
+
+const GRID = 10;
+const TABLE = 92;
+
+type LiveOrder = Pick<Order, "id" | "table_id" | "status" | "payment_status" | "created_at" | "order_number">;
+
+function snap(n: number) {
+  return Math.round(n / GRID) * GRID;
+}
+
+function statusLabel(status: TableVisualStatus) {
+  if (status === "dirty") return "Needs clear";
+  return status[0].toUpperCase() + status.slice(1);
+}
 
 export default function FloorPlanPage() {
   const { restaurant } = useAuth();
   const [plan, setPlan] = useState<FloorPlan | null>(null);
   const [tables, setTables] = useState<FloorTable[]>([]);
+  const [orders, setOrders] = useState<LiveOrder[]>([]);
   const [settings, setSettings] = useState<RestaurantOrderingSettings | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dragging, setDragging] = useState<{ id: string; ox: number; oy: number } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const [armedDelete, setArmedDelete] = useState(false);
+  const saveTimer = useRef<number | null>(null);
+  const pendingSave = useRef<{ id: string; patch: Partial<FloorTable> } | null>(null);
+  const tablesRef = useRef(tables);
+  tablesRef.current = tables;
+
+  const loadOrders = useCallback(async () => {
+    if (!restaurant) return;
+    const { data } = await supabase
+      .from("orders")
+      .select("id, table_id, status, payment_status, created_at, order_number")
+      .eq("restaurant_id", restaurant.id)
+      .not("status", "in", "(completed,canceled)");
+    setOrders((data as LiveOrder[]) ?? []);
+  }, [restaurant]);
 
   const load = useCallback(async () => {
     if (!restaurant) return;
+    setLoading(true);
+    setError(null);
     const [{ data: settingsData }, { data: plans }] = await Promise.all([
       supabase
         .from("restaurant_ordering_settings")
@@ -35,7 +75,7 @@ export default function FloorPlanPage() {
 
     let active = (plans as FloorPlan[] | null)?.[0] ?? null;
     if (!active) {
-      const { data: created } = await supabase
+      const { data: created, error: createError } = await supabase
         .from("floor_plans")
         .insert({
           restaurant_id: restaurant.id,
@@ -44,26 +84,43 @@ export default function FloorPlanPage() {
         })
         .select("*")
         .single();
+      if (createError) {
+        setError(createError.message);
+        setLoading(false);
+        return;
+      }
       active = created as FloorPlan;
     }
     setPlan(active);
 
-    const { data: tableRows } = await supabase
+    const { data: tableRows, error: tableError } = await supabase
       .from("floor_tables")
       .select("*")
       .eq("floor_plan_id", active.id)
       .order("sort_order")
       .order("label");
+    if (tableError) setError(tableError.message);
     setTables((tableRows as FloorTable[]) ?? []);
-  }, [restaurant]);
+    await loadOrders();
+    setLoading(false);
+  }, [restaurant, loadOrders]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!restaurant) return;
+    return subscribeOrders(restaurant.id, () => {
+      void loadOrders();
+    });
+  }, [restaurant, loadOrders]);
+
+  useEffect(() => () => flushSave(), []);
+
   async function setMode(mode: "hub_only" | "tables") {
     if (!restaurant) return;
-    const { data, error } = await supabase
+    const { data, error: modeError } = await supabase
       .from("restaurant_ordering_settings")
       .upsert({
         restaurant_id: restaurant.id,
@@ -72,22 +129,22 @@ export default function FloorPlanPage() {
       })
       .select("*")
       .single();
-    if (error) {
-      setMessage(error.message);
+    if (modeError) {
+      setError(modeError.message);
       return;
     }
     setSettings(data as RestaurantOrderingSettings);
     setMessage(
       mode === "hub_only"
-        ? "Using single restaurant QR. Floor plan kept for later."
-        : "Tables mode on — guests scan per-table codes."
+        ? "Guests now scan one restaurant code. Your floor plan is kept."
+        : "Guests now scan the code on their table."
     );
   }
 
   async function addTable(shape: "rect" | "circle" = "rect") {
     if (!restaurant || !plan) return;
     const n = tables.length + 1;
-    const { data, error } = await supabase
+    const { data, error: addError } = await supabase
       .from("floor_tables")
       .insert({
         restaurant_id: restaurant.id,
@@ -95,8 +152,8 @@ export default function FloorPlanPage() {
         label: `T-${n}`,
         shape,
         seat_count: shape === "circle" ? 6 : 4,
-        x: 60 + (n % 6) * 140,
-        y: 60 + Math.floor(n / 6) * 120,
+        x: snap(80 + ((n - 1) % 5) * 180),
+        y: snap(70 + Math.floor((n - 1) / 5) * 150),
         w: 110,
         h: 100,
         sort_order: n,
@@ -104,29 +161,53 @@ export default function FloorPlanPage() {
       })
       .select("*")
       .single();
-    if (error) {
-      setMessage(error.message);
+    if (addError) {
+      setError(addError.message);
       return;
     }
     setTables((t) => [...t, data as FloorTable]);
     setSelectedId((data as FloorTable).id);
+    setArmedDelete(false);
   }
 
-  async function saveTable(table: FloorTable, patch: Partial<FloorTable>) {
-    setTables((list) => list.map((t) => (t.id === table.id ? { ...t, ...patch } : t)));
-    await supabase.from("floor_tables").update(patch).eq("id", table.id);
+  function flushSave() {
+    const pending = pendingSave.current;
+    pendingSave.current = null;
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    if (pending) void supabase.from("floor_tables").update(pending.patch).eq("id", pending.id);
+  }
+
+  function persist(id: string, patch: Partial<FloorTable>) {
+    const merged =
+      pendingSave.current?.id === id ? { ...pendingSave.current.patch, ...patch } : patch;
+    if (pendingSave.current && pendingSave.current.id !== id) flushSave();
+    pendingSave.current = { id, patch: merged };
+    if (saveTimer.current) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(flushSave, 280);
+  }
+
+  function saveTable(table: FloorTable, patch: Partial<FloorTable>) {
+    const next = { ...table, ...patch };
+    setTables((list) => list.map((t) => (t.id === table.id ? next : t)));
+    persist(table.id, patch);
   }
 
   async function removeTable(table: FloorTable) {
-    if (!confirm(`Remove table ${table.label}?`)) return;
     setTables((list) => list.filter((t) => t.id !== table.id));
-    await supabase.from("floor_tables").delete().eq("id", table.id);
     if (selectedId === table.id) setSelectedId(null);
+    setArmedDelete(false);
+    const { error: removeError } = await supabase.from("floor_tables").delete().eq("id", table.id);
+    if (removeError) {
+      setError(removeError.message);
+      void load();
+    }
   }
 
   function onPointerDown(e: React.PointerEvent, table: FloorTable, el: HTMLElement) {
     e.preventDefault();
     setSelectedId(table.id);
+    setArmedDelete(false);
     const board = el.closest("[data-floor-board]") as HTMLElement | null;
     if (!board) return;
     const rect = board.getBoundingClientRect();
@@ -146,20 +227,18 @@ export default function FloorPlanPage() {
     const rect = board.getBoundingClientRect();
     const scaleX = plan.canvas.width / rect.width;
     const scaleY = plan.canvas.height / rect.height;
-    const x = Math.max(
-      0,
-      Math.min(plan.canvas.width - 80, (e.clientX - rect.left) * scaleX - dragging.ox)
+    const x = snap(
+      Math.max(0, Math.min(plan.canvas.width - TABLE, (e.clientX - rect.left) * scaleX - dragging.ox))
     );
-    const y = Math.max(
-      0,
-      Math.min(plan.canvas.height - 80, (e.clientY - rect.top) * scaleY - dragging.oy)
+    const y = snap(
+      Math.max(0, Math.min(plan.canvas.height - TABLE, (e.clientY - rect.top) * scaleY - dragging.oy))
     );
     setTables((list) => list.map((t) => (t.id === dragging.id ? { ...t, x, y } : t)));
   }
 
   async function onPointerUp() {
     if (!dragging) return;
-    const table = tables.find((t) => t.id === dragging.id);
+    const table = tablesRef.current.find((t) => t.id === dragging.id);
     setDragging(null);
     if (table) {
       await supabase.from("floor_tables").update({ x: table.x, y: table.y }).eq("id", table.id);
@@ -169,185 +248,348 @@ export default function FloorPlanPage() {
   const selected = tables.find((t) => t.id === selectedId) ?? null;
   const width = plan?.canvas.width ?? 1200;
   const height = plan?.canvas.height ?? 800;
+  const seats = tables.reduce((n, t) => n + (Number(t.seat_count) || 0), 0);
+  const tablesMode = settings?.mode === "tables";
+
+  const visual = useMemo(() => {
+    const map = new Map<string, { status: TableVisualStatus; order: LiveOrder | null }>();
+    for (const table of tables) {
+      const live = orders.filter((o) => o.table_id === table.id);
+      const ready = live.find((o) => o.status === "ready");
+      const unpaid = live.find((o) => o.payment_status !== "paid");
+      const lead = ready ?? unpaid ?? live[0] ?? null;
+      map.set(table.id, {
+        status: tableStatusFromOrder({
+          tableStatus: live.length ? "occupied" : table.status === "dirty" ? "dirty" : table.status,
+          orderStatus: lead?.status,
+          paymentStatus: lead?.payment_status,
+        }),
+        order: lead,
+      });
+    }
+    return map;
+  }, [tables, orders]);
+
+  const grouped = useMemo(() => {
+    const groups = new Map<string, FloorTable[]>();
+    for (const table of tables) {
+      const zone = table.zone?.trim() || "Unassigned";
+      groups.set(zone, [...(groups.get(zone) ?? []), table]);
+    }
+    return [...groups.entries()];
+  }, [tables]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!selected || dragging) return;
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      const step = e.shiftKey ? GRID * 4 : GRID;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const x = snap(
+          Math.max(0, Math.min(width - TABLE, Number(selected.x) + (e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0)))
+        );
+        const y = snap(
+          Math.max(0, Math.min(height - TABLE, Number(selected.y) + (e.key === "ArrowDown" ? step : e.key === "ArrowUp" ? -step : 0)))
+        );
+        saveTable(selected, { x, y });
+      }
+      if (e.key === "Escape") setSelectedId(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected, dragging, width, height]);
 
   if (!restaurant) return null;
 
+  const selectedVisual = selected ? visual.get(selected.id) : null;
+  const qrUrl = selected ? `${window.location.origin}/t/${selected.qr_token}` : "";
+
   return (
-    <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Floor plan</h1>
-          <p className="mt-1 text-sm text-smoke">
-            Drag tables like a seating map. The terminal uses this layout live.
+          <h1 className="page-title">Floor</h1>
+          <p className="mt-1 max-w-xl text-sm text-smoke">
+            Place tables the way the room is laid out. The terminal uses this map live.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            className={settings?.mode === "hub_only" ? "btn-primary" : "btn-secondary"}
-            onClick={() => void setMode("hub_only")}
-          >
-            Single restaurant QR
-          </button>
-          <button
-            className={settings?.mode === "tables" ? "btn-primary" : "btn-secondary"}
-            onClick={() => void setMode("tables")}
-          >
-            Tables mode
-          </button>
-          <Link to="/app/pos" className="btn-secondary">
-            Point of sale
-          </Link>
-          <Link to="/app/print-qr/table-tents" className="btn-ghost">
-            <Printer size={14} /> Print table QRs
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-mist bg-white p-1" role="radiogroup" aria-label="Guest QR mode">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!tablesMode}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${!tablesMode ? "bg-ink text-white" : "text-smoke"}`}
+              onClick={() => void setMode("hub_only")}
+            >
+              One restaurant QR
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={tablesMode}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tablesMode ? "bg-ink text-white" : "text-smoke"}`}
+              onClick={() => void setMode("tables")}
+            >
+              Table QRs
+            </button>
+          </div>
+          <Link to="/app/print-qr/table-tents" className="btn-secondary">
+            <Printer size={16} /> Print table QRs
           </Link>
         </div>
       </div>
 
-      {message && (
-        <div className="mt-4 rounded-xl border border-live/30 bg-live/10 px-3 py-2 text-sm">
-          {message}
-        </div>
-      )}
-
-      <div className="mt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-smoke">
+          {tables.length} {tables.length === 1 ? "table" : "tables"}
+          {tables.length > 0 ? ` · ${seats} seats` : ""}
+          {" · "}
+          {tablesMode ? "Guests scan the code on their table." : "Guests scan one restaurant code."}
+        </p>
         <TableStatusLegend />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
+      {(message || error) && (
         <div
-          data-floor-board
-          className="relative overflow-hidden rounded-3xl border border-mist bg-[#EAF2FB] touch-none"
-          style={{ aspectRatio: `${width} / ${height}` }}
-          onPointerMove={onPointerMove}
-          onPointerUp={() => void onPointerUp()}
-          onPointerLeave={() => void onPointerUp()}
+          className={`mt-4 rounded-xl border px-3 py-2 text-sm ${
+            error ? "border-alert/30 bg-alert/10 text-ink" : "border-live/30 bg-live/10"
+          }`}
+          role={error ? "alert" : "status"}
         >
-          {tables.map((table) => (
-            <div
-              key={table.id}
-              className="absolute cursor-grab active:cursor-grabbing"
-              style={{
-                left: `${(Number(table.x) / width) * 100}%`,
-                top: `${(Number(table.y) / height) * 100}%`,
-              }}
-              onPointerDown={(e) => onPointerDown(e, table, e.currentTarget)}
-            >
-              <TableSeat
-                table={table}
-                status={
-                  table.status === "occupied"
-                    ? "occupied"
-                    : table.status === "dirty"
-                      ? "dirty"
-                      : "open"
-                }
-                selected={table.id === selectedId}
-                editing
-                onClick={() => setSelectedId(table.id)}
-                onDelete={() => void removeTable(table)}
-              />
-              {table.zone && (
-                <p className="text-center text-[9px] font-medium uppercase tracking-wide text-smoke">
-                  {table.zone}
-                </p>
-              )}
-            </div>
-          ))}
-          {tables.length === 0 && (
-            <div className="absolute inset-0 flex items-center justify-center text-sm text-smoke">
-              Add tables to start designing your room
-            </div>
-          )}
+          {error ?? message}
         </div>
+      )}
 
-        <aside className="space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            <button className="btn-primary" onClick={() => void addTable("rect")}>
-              <Plus size={16} /> Table
-            </button>
-            <button className="btn-secondary" onClick={() => void addTable("circle")}>
-              <Plus size={16} /> Round
-            </button>
+      <div className="mt-5 grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <section className="flex min-h-[28rem] flex-col overflow-hidden rounded-3xl border border-mist bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-mist px-3 py-2">
+            <p className="px-1 text-sm font-medium">Room</p>
+            <div className="flex gap-2">
+              <button type="button" className="btn-primary py-2" onClick={() => void addTable("rect")}>
+                <Plus size={16} /> Table
+              </button>
+              <button type="button" className="btn-secondary py-2" onClick={() => void addTable("circle")}>
+                <Plus size={16} /> Round
+              </button>
+            </div>
           </div>
 
+          {loading ? (
+            <div className="flex flex-1 items-center justify-center bg-[#F4F1EB] text-sm text-smoke">Loading the room…</div>
+          ) : (
+            <div
+              data-floor-board
+              role="application"
+              aria-label="Floor map. Drag a table to move it. Arrow keys nudge the selected table."
+              className="relative min-h-[24rem] flex-1 touch-none overflow-hidden bg-[#F4F1EB]"
+              style={{
+                aspectRatio: `${width} / ${height}`,
+                backgroundImage: "radial-gradient(#d8d1c6 1px, transparent 1px)",
+                backgroundSize: "20px 20px",
+              }}
+              onPointerMove={onPointerMove}
+              onPointerUp={() => void onPointerUp()}
+              onPointerLeave={() => void onPointerUp()}
+              onPointerDown={(e) => {
+                if (e.target === e.currentTarget) {
+                  setSelectedId(null);
+                  setArmedDelete(false);
+                }
+              }}
+            >
+              {tables.map((table) => {
+                const look = visual.get(table.id);
+                return (
+                  <div
+                    key={table.id}
+                    className={`absolute ${dragging?.id === table.id ? "cursor-grabbing" : "cursor-grab"}`}
+                    style={{
+                      left: `${(Number(table.x) / width) * 100}%`,
+                      top: `${(Number(table.y) / height) * 100}%`,
+                    }}
+                    onPointerDown={(e) => onPointerDown(e, table, e.currentTarget)}
+                  >
+                    <TableSeat
+                      table={table}
+                      size="md"
+                      status={look?.status ?? "open"}
+                      selected={table.id === selectedId}
+                      onClick={() => setSelectedId(table.id)}
+                    />
+                    {table.zone && (
+                      <p className="mt-0.5 text-center text-[11px] font-medium text-smoke">{table.zone}</p>
+                    )}
+                  </div>
+                );
+              })}
+              {tables.length === 0 && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
+                  <p className="text-lg font-semibold">No tables yet</p>
+                  <p className="mt-1 max-w-sm text-sm text-smoke">
+                    Add a table or a round, then drag it into place. Staff will see the same layout on the terminal.
+                  </p>
+                  <button type="button" className="btn-primary mt-4" onClick={() => void addTable("rect")}>
+                    <Plus size={16} /> Add the first table
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        <aside className="flex min-h-0 flex-col gap-3">
           {selected ? (
-            <div className="card space-y-3 p-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold">{selected.label}</h2>
+            <div className="card flex flex-1 flex-col p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold">{selected.label}</h2>
+                  <p className="mt-0.5 text-sm text-smoke">
+                    {statusLabel(selectedVisual?.status ?? "open")}
+                    {selectedVisual?.order ? ` · Order #${selectedVisual.order.order_number}` : ""}
+                  </p>
+                </div>
                 <button
-                  className="btn-ghost text-alert"
-                  onClick={() => void removeTable(selected)}
+                  type="button"
+                  className={`btn-ghost px-2 ${armedDelete ? "text-alert" : "text-smoke"}`}
+                  onClick={() => {
+                    if (armedDelete) void removeTable(selected);
+                    else {
+                      setArmedDelete(true);
+                      window.setTimeout(() => setArmedDelete(false), 4000);
+                    }
+                  }}
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={16} />
+                  {armedDelete ? "Tap again" : "Remove"}
                 </button>
               </div>
-              <label className="block text-xs font-medium text-smoke">
+
+              <label className="label mt-4">
                 Label
                 <input
-                  className="input mt-1"
+                  className="input"
                   value={selected.label}
-                  onChange={(e) => void saveTable(selected, { label: e.target.value })}
+                  onChange={(e) => saveTable(selected, { label: e.target.value })}
                 />
               </label>
-              <label className="block text-xs font-medium text-smoke">
-                Zone (e.g. Main Dining)
+              <label className="label mt-3">
+                Zone
                 <input
-                  className="input mt-1"
+                  className="input"
                   value={selected.zone ?? ""}
-                  onChange={(e) => void saveTable(selected, { zone: e.target.value })}
-                  placeholder="Main Dining Area"
+                  onChange={(e) => saveTable(selected, { zone: e.target.value })}
+                  placeholder="Main dining"
                 />
               </label>
-              <label className="block text-xs font-medium text-smoke">
-                Seats
-                <input
-                  className="input mt-1"
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={selected.seat_count}
-                  onChange={(e) =>
-                    void saveTable(selected, { seat_count: Number(e.target.value) || 1 })
-                  }
-                />
-              </label>
-              <label className="block text-xs font-medium text-smoke">
-                Shape
-                <select
-                  className="input mt-1"
-                  value={selected.shape}
-                  onChange={(e) =>
-                    void saveTable(selected, {
-                      shape: e.target.value as "rect" | "circle",
-                    })
-                  }
+
+              <div className="mt-3">
+                <p className="label">Seats</p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn-secondary px-3"
+                    aria-label="Fewer seats"
+                    onClick={() => saveTable(selected, { seat_count: Math.max(1, Number(selected.seat_count) - 1) })}
+                  >
+                    <Minus size={16} />
+                  </button>
+                  <span className="min-w-8 text-center text-sm font-semibold tabular-nums">{selected.seat_count}</span>
+                  <button
+                    type="button"
+                    className="btn-secondary px-3"
+                    aria-label="More seats"
+                    onClick={() => saveTable(selected, { seat_count: Math.min(50, Number(selected.seat_count) + 1) })}
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <p className="label">Shape</p>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Table shape">
+                  {(
+                    [
+                      ["rect", "Rectangle"],
+                      ["circle", "Round"],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected.shape === id}
+                      className={`rounded-xl border px-3 py-2 text-sm font-medium ${
+                        selected.shape === id ? "border-ink bg-ink text-white" : "border-mist bg-white"
+                      }`}
+                      onClick={() => saveTable(selected, { shape: id })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-mist bg-cloud p-3 text-center">
+                <QRCodeSVG value={qrUrl} size={128} className="mx-auto" />
+                <p className="mt-2 text-xs text-smoke">Table QR</p>
+                <button
+                  type="button"
+                  className="btn-ghost mt-1"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(qrUrl).then(() => {
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 1600);
+                    });
+                  }}
                 >
-                  <option value="rect">Rectangle</option>
-                  <option value="circle">Circle</option>
-                </select>
-              </label>
-              <div className="rounded-xl border border-mist bg-white p-3 text-center">
-                <QRCodeSVG
-                  value={`${window.location.origin}/t/${selected.qr_token}`}
-                  size={140}
-                  className="mx-auto"
-                />
-                <p className="mt-2 break-all text-[10px] text-smoke">
-                  /t/{selected.qr_token}
-                </p>
+                  <Copy size={14} /> {copied ? "Copied" : "Copy link"}
+                </button>
               </div>
             </div>
           ) : (
-            <p className="text-sm text-smoke">Select a table to edit label, zone, seats, or QR.</p>
+            <div className="card flex min-h-0 flex-1 flex-col p-4">
+              <h2 className="font-semibold">Tables</h2>
+              <p className="mt-1 text-sm text-smoke">Select a table to edit its name, seats, or QR.</p>
+              {tables.length === 0 ? (
+                <p className="mt-6 text-sm text-smoke">Nothing on the floor yet.</p>
+              ) : (
+                <div className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto">
+                  {grouped.map(([zone, list]) => (
+                    <div key={zone}>
+                      <p className="text-xs font-medium text-smoke">{zone}</p>
+                      <ul className="mt-1 divide-y divide-mist">
+                        {list.map((table) => {
+                          const look = visual.get(table.id);
+                          return (
+                            <li key={table.id}>
+                              <button
+                                type="button"
+                                className="flex w-full items-center justify-between py-2.5 text-left"
+                                onClick={() => setSelectedId(table.id)}
+                              >
+                                <span>
+                                  <span className="block text-sm font-medium">{table.label}</span>
+                                  <span className="text-xs text-smoke">
+                                    {table.seat_count} seats · {table.shape === "circle" ? "Round" : "Rectangle"}
+                                  </span>
+                                </span>
+                                <span className="text-xs font-medium text-smoke">{statusLabel(look?.status ?? "open")}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
-
-          <div className="card p-4 text-sm text-smoke">
-            <p className="font-medium text-ink">Tip</p>
-            <p className="mt-1">
-              Drag tables on the blue canvas. The terminal shows live occupied / ready / paid
-              colors on the same layout.
-            </p>
-          </div>
+          <p className="px-1 text-xs text-smoke">Drag a table to move it. Arrow keys nudge the selected table.</p>
         </aside>
       </div>
     </div>

@@ -20,3 +20,15 @@ verify_jwt = false
 
 [functions.clover-sync]
 verify_jwt = false
+
+# Guests aren't signed in. The unguessable order id is the key.
+[functions.guest-checkout]
+verify_jwt = false
+
+# Terminals aren't signed in. It only completes refunds the database approved.
+[functions.refund-payment]
+verify_jwt = false
+
+# Stripe calls this for events on restaurants' own accounts. Signed.
+[functions.stripe-connect-webhook]
+verify_jwt = false

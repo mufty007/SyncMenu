@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardList, RefreshCw } from "lucide-react";
+import { ChevronDown, ClipboardList, RefreshCw } from "lucide-react";
+import PaymentsPanel from "../../components/PaymentsPanel";
 import { useAuth } from "../../context/AuthContext";
 import { formatPrice } from "../../lib/format";
 import { orderStatusLabel, subscribeOrders } from "../../lib/orders";
+import { optionNames } from "../../lib/options";
 import { supabase } from "../../lib/supabase";
+import type { PosOrder } from "../../terminal/api";
 
 interface HistoryRow {
   id: string;
@@ -33,6 +36,7 @@ export default function OrdersHistoryPage() {
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!restaurant) return;
@@ -154,7 +158,7 @@ export default function OrdersHistoryPage() {
       )}
 
       {rows && rows.length > 0 && (
-        <div className="card mt-6 overflow-hidden p-0">
+        <div className="card mt-6 overflow-x-auto p-0">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-mist bg-cloud/50 text-xs uppercase tracking-wide text-smoke">
               <tr>
@@ -168,9 +172,19 @@ export default function OrdersHistoryPage() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-b border-mist last:border-0 hover:bg-cloud/40">
+                <Fragment key={r.id}>
+                <tr className="border-b border-mist last:border-0 hover:bg-cloud/40">
                   <td className="px-4 py-3">
-                    <p className="font-medium">#{r.order_number}</p>
+                    <button
+                      type="button"
+                      className="-mx-2 flex min-h-10 items-center gap-1 rounded-lg px-2 font-medium"
+                      aria-expanded={open === r.id}
+                      aria-label={`Details of order ${r.order_number}`}
+                      onClick={() => setOpen(open === r.id ? null : r.id)}
+                    >
+                      #{r.order_number}
+                      <ChevronDown size={14} className={open === r.id ? "rotate-180" : ""} />
+                    </button>
                     <p className="text-xs uppercase text-smoke">
                       {r.source} · {r.item_count} item{r.item_count === 1 ? "" : "s"}
                     </p>
@@ -187,11 +201,76 @@ export default function OrdersHistoryPage() {
                     {new Date(r.created_at).toLocaleString()}
                   </td>
                 </tr>
+                {open === r.id && (
+                  <tr className="border-b border-mist bg-cloud/40">
+                    <td colSpan={6} className="px-4 py-4">
+                      <OrderDetails id={r.id} currency={restaurant.currency} onChanged={load} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+function OrderDetails({ id, currency, onChanged }: { id: string; currency: string; onChanged: () => Promise<void> }) {
+  const [order, setOrder] = useState<PosOrder | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const { data, error: err } = await supabase.rpc("get_order_payments", { p_order_id: id });
+    if (err) setError(err.message);
+    else setOrder(data as PosOrder);
+  }, [id]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (error) return <p role="alert" className="text-sm font-medium text-alert">{error}</p>;
+  if (!order) return <p className="text-sm text-smoke">Loading…</p>;
+  return (
+    <div className="grid gap-6 md:grid-cols-2">
+      <ul className="space-y-1.5 text-sm">
+        {order.items.map((i) => (
+          <li key={i.id} className="flex justify-between gap-3">
+            <span>
+              <span className="font-semibold">{i.qty}×</span> {i.name}
+              {i.options.length > 0 && <span className="text-smoke"> ({optionNames(i.options)})</span>}
+            </span>
+            <span className="tabular-nums">{formatPrice(Number(i.line_total), currency)}</span>
+          </li>
+        ))}
+        {order.items.length === 0 && <li className="text-smoke">Every item was removed.</li>}
+      </ul>
+      <div>
+        {Number(order.refund_due) > 0 && (
+          <p className="mb-2 rounded-lg bg-amber/10 px-3 py-2 text-sm font-medium">
+            {formatPrice(Number(order.refund_due), currency)} was paid but isn't owed. Refund it below.
+          </p>
+        )}
+        {order.payments.length === 0 && <p className="text-sm text-smoke">Nothing paid yet.</p>}
+        <PaymentsPanel
+          payments={order.payments}
+          currency={currency}
+          canRefund
+          onRefund={async (paymentId, clientId, amount) => {
+            const { data, error: err } = await supabase.rpc("refund_order_payment", {
+              p_payment_id: paymentId,
+              p_client_id: clientId,
+              p_amount: amount,
+            });
+            if (err) throw new Error(err.message);
+            return data as { refund_id: string; status: string };
+          }}
+          onChanged={async () => {
+            await Promise.all([load(), onChanged()]);
+          }}
+        />
+      </div>
     </div>
   );
 }

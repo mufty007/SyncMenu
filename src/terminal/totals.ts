@@ -1,4 +1,4 @@
-import { cents, type PosOrder } from "./api";
+import { cents, isClosed, type PosOrder } from "./api";
 import { draftSubtotal, type Draft } from "./drafts";
 
 /** What the ticket will come to once sent. The server has the final say. */
@@ -8,5 +8,7 @@ export function ticketTotals(order: PosOrder | null, draft: Draft, taxBps: numbe
   const tip = cents(order?.tip ?? 0);
   const paid = cents(order?.paid ?? 0);
   const total = subtotal + tax + tip;
-  return { subtotal, tax, tip, paid, total, due: Math.max(total - paid, 0) };
+  // After a refund a finished order still owes nothing.
+  const due = order && isClosed(order) ? 0 : Math.max(total - paid, 0);
+  return { subtotal, tax, tip, paid, total, due };
 }

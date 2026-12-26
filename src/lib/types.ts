@@ -495,7 +495,10 @@ export type OrderStatus =
 export type PaymentStatus = "unpaid" | "pending" | "partial" | "paid" | "refunded" | "failed";
 export type KitchenItemStatus = "queued" | "firing" | "ready" | "served" | "voided";
 export type PaymentMethod = "cash" | "external" | "clover";
-export type ServiceStyle = "counter" | "table";
+/** "card" is a guest paying online; staff never record it by hand. */
+export type LedgerMethod = PaymentMethod | "card";
+export type GuestPaymentMethod = "card" | "cash";
+export type ServiceStyle = "counter" | "table" | "both";
 export type PrinterType = "bridge" | "network_escpos";
 export type PrinterRole = "receipt" | "kitchen";
 export type FloorTableStatus = "open" | "occupied" | "dirty";
@@ -513,6 +516,7 @@ export interface RestaurantOrderingSettings {
   currency_override: string | null;
   service_style?: ServiceStyle;
   payment_methods?: PaymentMethod[];
+  guest_payment_methods?: GuestPaymentMethod[];
   updated_at: string;
 }
 
@@ -602,7 +606,7 @@ export interface OrderPayment {
   id: string;
   order_id: string;
   restaurant_id: string;
-  method: PaymentMethod;
+  method: LedgerMethod;
   amount: number;
   status: string;
   clover_payment_id: string | null;

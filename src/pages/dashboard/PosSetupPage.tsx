@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChefHat, ExternalLink, Plus, Tablet } from "lucide-react";
+import StripeConnect from "../../components/pos/StripeConnect";
 import Toggle from "../../components/Toggle";
 import { useAuth } from "../../context/AuthContext";
 import { timeAgo } from "../../lib/format";
 import { supabase } from "../../lib/supabase";
-import type { PaymentMethod, PosDevice, PosStaff, ServiceStyle } from "../../lib/types";
+import type { GuestPaymentMethod, PaymentMethod, PosDevice, PosStaff, ServiceStyle } from "../../lib/types";
 
 const METHODS: { id: PaymentMethod; label: string; hint: string }[] = [
   { id: "cash", label: "Cash", hint: "The terminal works out the change." },
@@ -24,6 +25,7 @@ export default function PosSetupPage() {
   const [staff, setStaff] = useState<PosStaff[]>([]);
   const [style, setStyle] = useState<ServiceStyle>("counter");
   const [methods, setMethods] = useState<PaymentMethod[]>(["cash", "external"]);
+  const [guestMethods, setGuestMethods] = useState<GuestPaymentMethod[]>(["card", "cash"]);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [editing, setEditing] = useState<PosStaff | "new" | null>(null);
@@ -41,7 +43,7 @@ export default function PosSetupPage() {
       supabase.from("pos_staff").select("id, name, role, active").eq("restaurant_id", restaurant.id).order("name"),
       supabase
         .from("restaurant_ordering_settings")
-        .select("service_style, payment_methods")
+        .select("service_style, payment_methods, guest_payment_methods")
         .eq("restaurant_id", restaurant.id)
         .maybeSingle(),
     ]);
@@ -56,6 +58,7 @@ export default function PosSetupPage() {
     if (o.data) {
       setStyle(o.data.service_style as ServiceStyle);
       setMethods(o.data.payment_methods as PaymentMethod[]);
+      setGuestMethods(o.data.guest_payment_methods as GuestPaymentMethod[]);
     }
   }, [restaurant]);
 
@@ -63,11 +66,16 @@ export default function PosSetupPage() {
     void load();
   }, [load]);
 
-  async function saveSettings(patch: { service_style?: ServiceStyle; payment_methods?: PaymentMethod[] }) {
+  async function saveSettings(patch: {
+    service_style?: ServiceStyle;
+    payment_methods?: PaymentMethod[];
+    guest_payment_methods?: GuestPaymentMethod[];
+  }) {
     if (!restaurant) return;
     setError(null);
     if (patch.service_style) setStyle(patch.service_style);
     if (patch.payment_methods) setMethods(patch.payment_methods);
+    if (patch.guest_payment_methods) setGuestMethods(patch.guest_payment_methods);
     const { error: err } = await supabase
       .from("restaurant_ordering_settings")
       .upsert({ restaurant_id: restaurant.id, ...patch }, { onConflict: "restaurant_id" });
@@ -228,11 +236,12 @@ export default function PosSetupPage() {
 
       <section className="card mt-6 p-5">
         <h2 className="font-semibold">How you serve</h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How you serve">
+        <div className="mt-3 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="How you serve">
           {(
             [
               ["counter", "Counter service", "Customers order and pay first. The terminal opens on the menu."],
               ["table", "Table service", "Orders stay open until guests pay. The terminal opens on your tables."],
+              ["both", "Counter and tables", "Walk-up orders pay first. Table orders stay open until guests pay."],
             ] as const
           ).map(([id, label, hint]) => (
             <button
@@ -248,7 +257,7 @@ export default function PosSetupPage() {
             </button>
           ))}
         </div>
-        {style === "table" && (
+        {(style === "table" || style === "both") && (
           <Link to="/app/floor" className="btn-ghost mt-2">
             Lay out your tables
           </Link>
@@ -271,6 +280,12 @@ export default function PosSetupPage() {
           ))}
         </div>
       </section>
+
+      <StripeConnect
+        restaurantId={restaurant.id}
+        methods={guestMethods}
+        onMethods={(m) => void saveSettings({ guest_payment_methods: m })}
+      />
     </div>
   );
 }

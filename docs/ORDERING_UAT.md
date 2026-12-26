@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0023_pos_terminal.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0025_service_style_both.sql` first, then deploy
 the app. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
@@ -55,6 +55,19 @@ Problems
 - [ ] Only a manager can remove a sent item or cancel an order
 - [ ] Remove the device in `/app/pos`: it returns to the pairing screen
 
+## Guest card payments (Stripe test mode)
+
+- [ ] `/app/pos` → **Connect Stripe**, finish Stripe's setup, come back to "Stripe connected (test mode)"
+- [ ] Order from a QR code → **Pay now** → card `4242 4242 4242 4242`: the guest sees Paid, the kitchen gets it only then
+- [ ] Declined card `4000 0000 0000 0002`: Stripe shows the error and the kitchen gets nothing
+- [ ] Go back from Stripe: **Pay** and **Pay at the counter instead** both work
+- [ ] Leave a payment page open for over 30 minutes: the order is canceled
+- [ ] The payment is in the restaurant's Stripe account, with no SyncMenu fee
+- [ ] Refund part of it on the terminal (manager) and the rest in `/app/orders`; both show in Stripe
+- [ ] Refund a payment inside Stripe: it appears on the order
+- [ ] Turn off **Pay at the counter**: guests can only pay by card
+- [ ] Apple Pay and Google Pay appear on a real phone
+
 ## Item options
 
 - [ ] Menu editor → item → **Add sizes or extras** → create Size (one, required) and Extras (several)
@@ -76,7 +89,6 @@ Problems
 
 - [ ] Clover add-on entitled + integration `active`
 - [ ] Terminal → Clover records a payment already taken on the Clover device
-- [ ] Guests are not offered card payment (returns with verified online checkout)
 - [ ] A part payment shows as `partial`; overpaying is refused
 - [ ] Without Clover, cash/external still completes the flow
 

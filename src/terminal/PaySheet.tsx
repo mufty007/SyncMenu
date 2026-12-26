@@ -1,17 +1,12 @@
 import { useState } from "react";
 import { Banknote, CheckCircle2, CreditCard } from "lucide-react";
 import { formatPrice } from "../lib/format";
+import { PAYMENT_LABEL } from "../lib/payments";
 import type { PaymentMethod } from "../lib/types";
 import { cents, errorText, newId, useOnline, type PosOrder, type TerminalBootstrap } from "./api";
 import type { Draft } from "./drafts";
 import { ticketTotals } from "./totals";
 import { Keypad, Sheet } from "./ui";
-
-export const METHOD_LABEL: Record<PaymentMethod, string> = {
-  cash: "Cash",
-  external: "Card machine",
-  clover: "Clover",
-};
 
 /** Exact, then the notes a customer is likely to hand over. */
 function cashShortcuts(amount: number) {
@@ -130,7 +125,11 @@ export default function PaySheet({
           {!finished && <p className="mt-4 text-lg font-medium">{money(result.due)} left to pay</p>}
         </div>
         <button type="button" autoFocus className="btn-primary min-h-14 w-full text-base" onClick={finished ? onDone : next}>
-          {finished ? (boot.service_style === "counter" ? "New order" : "Done") : "Take the next payment"}
+          {finished
+            ? boot.service_style === "counter" || (boot.service_style === "both" && !(draft.table_id || order?.table_id))
+              ? "New order"
+              : "Done"
+            : "Take the next payment"}
         </button>
         {!finished && (
           <button type="button" className="btn-secondary mt-2 min-h-14 w-full" onClick={onClose}>
@@ -182,7 +181,7 @@ export default function PaySheet({
 
   if (method) {
     return (
-      <Sheet title={METHOD_LABEL[method]} onClose={busy ? undefined : () => setMethod(null)}>
+      <Sheet title={PAYMENT_LABEL[method]} onClose={busy ? undefined : () => setMethod(null)}>
         {problem}
         <p className="text-center text-smoke">
           Charge this on your {method === "clover" ? "Clover device" : "card machine"}
@@ -255,7 +254,7 @@ export default function PaySheet({
             }}
           >
             {m === "cash" ? <Banknote size={22} /> : <CreditCard size={22} />}
-            {METHOD_LABEL[m]}
+            {PAYMENT_LABEL[m]}
           </button>
         ))}
       </div>

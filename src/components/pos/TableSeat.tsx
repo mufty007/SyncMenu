@@ -46,7 +46,6 @@ function chairPositions(seats: number, shape: "rect" | "circle") {
       return { x: 50 + Math.cos(a) * 42, y: 50 + Math.sin(a) * 42, rot: (a * 180) / Math.PI };
     });
   }
-  // Distribute around rectangle sides
   const top = Math.ceil(n / 4);
   const right = Math.floor((n - top) / 3) || (n > 2 ? 1 : 0);
   const bottom = Math.ceil((n - top - right) / 2) || (n > 1 ? 1 : 0);
@@ -99,11 +98,10 @@ export default function TableSeat({
   status = "open",
   elapsed,
   selected,
-  editing,
   onClick,
-  onDelete,
   style,
   className = "",
+  size = "sm",
 }: {
   table: Pick<FloorTable, "label" | "seat_count" | "shape">;
   status?: TableVisualStatus;
@@ -114,10 +112,13 @@ export default function TableSeat({
   onDelete?: () => void;
   style?: React.CSSProperties;
   className?: string;
+  size?: "sm" | "md";
 }) {
   const colors = STATUS_STYLE[status];
   const chairs = chairPositions(Number(table.seat_count) || 2, table.shape);
   const isCircle = table.shape === "circle";
+  const box = size === "md" ? "h-[92px] w-[92px]" : "h-[72px] w-[72px]";
+  const chair = size === "md" ? "h-3 w-5" : "h-2.5 w-4";
 
   return (
     <button
@@ -127,11 +128,11 @@ export default function TableSeat({
       style={style}
       title={`Table ${table.label}`}
     >
-      <div className="relative h-[72px] w-[72px]">
+      <div className={`relative ${box}`}>
         {chairs.map((c, i) => (
           <span
             key={i}
-            className="absolute h-2.5 w-4 rounded-sm"
+            className={`absolute rounded-[5px] ${chair}`}
             style={{
               left: `${c.x}%`,
               top: `${c.y}%`,
@@ -150,27 +151,8 @@ export default function TableSeat({
             color: colors.text,
           }}
         >
-          <span className="text-[11px] font-bold leading-none">{table.label}</span>
+          <span className={`font-bold leading-none ${size === "md" ? "text-xs" : "text-[11px]"}`}>{table.label}</span>
         </div>
-        {editing && onDelete && (
-          <span
-            role="button"
-            tabIndex={0}
-            className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-alert text-[10px] font-bold text-white"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.stopPropagation();
-                onDelete();
-              }
-            }}
-          >
-            ×
-          </span>
-        )}
       </div>
       {elapsed && status !== "open" && (
         <span className="mt-0.5 text-[10px] font-semibold tabular-nums text-brand">{elapsed}</span>

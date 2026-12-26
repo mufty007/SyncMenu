@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { formatPrice } from "../lib/format";
 import { addCartLine, hasOptions, optionNames } from "../lib/options";
-import type { CartLine, MenuItem, OrderItemOption } from "../lib/types";
+import type { GuestSubmit } from "../lib/guestCheckout";
+import type { GuestPayOptions } from "../lib/payments";
+import type { CartLine, GuestPaymentMethod, MenuItem, OrderItemOption } from "../lib/types";
 import ItemOptionsSheet from "./ItemOptionsSheet";
 
 export function useGuestCart() {
@@ -118,6 +120,7 @@ export function GuestCartSheet({
   accent,
   requireGuestName,
   tipPrompts,
+  pay,
   submitting,
   onSubmit,
 }: {
@@ -132,18 +135,16 @@ export function GuestCartSheet({
   accent: string;
   requireGuestName: boolean;
   tipPrompts: number[];
+  pay: GuestPayOptions;
   submitting: boolean;
-  onSubmit: (opts: {
-    guestLabel: string;
-    notes: string;
-    tip: number;
-  }) => Promise<void>;
+  onSubmit: (opts: GuestSubmit) => Promise<void>;
 }) {
   const [guestLabel, setGuestLabel] = useState("");
   const [notes, setNotes] = useState("");
   const [tipPct, setTipPct] = useState<number | null>(null);
   const [customTip, setCustomTip] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [choice, setChoice] = useState<GuestPaymentMethod>("cash");
 
   const tax = useMemo(
     () => Math.round(subtotal * taxRateBps) / 10000,
@@ -156,14 +157,15 @@ export function GuestCartSheet({
 
   if (!open) return null;
 
-  async function submit() {
+  async function submit(payment: GuestPaymentMethod) {
     setError(null);
+    setChoice(payment);
     if (requireGuestName && !guestLabel.trim()) {
       setError("Please enter your name.");
       return;
     }
     try {
-      await onSubmit({ guestLabel, notes, tip });
+      await onSubmit({ guestLabel, notes, tip, payment });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not submit order");
     }
@@ -294,17 +296,39 @@ export function GuestCartSheet({
         {error && <p className="mt-3 text-sm text-alert">{error}</p>}
 
         <div className="mt-4 flex flex-col gap-2">
-          <button
-            className="btn-primary w-full"
-            style={{ background: accent, borderColor: accent }}
-            disabled={submitting || cart.length === 0}
-            onClick={() => void submit()}
-          >
-            {submitting ? "Sending…" : "Place order"}
-          </button>
-          <p className="text-center text-[11px] text-smoke">
-            Pay at the counter when your order is ready.
-          </p>
+          {pay.card && total > 0 && (
+            <button
+              className="btn-primary min-h-12 w-full"
+              style={{ background: accent, borderColor: accent }}
+              disabled={submitting || cart.length === 0}
+              onClick={() => void submit("card")}
+            >
+              {submitting && choice === "card" ? "Opening payment…" : `Pay now ${formatPrice(total, currency)}`}
+            </button>
+          )}
+          {pay.card && pay.counter && total > 0 ? (
+            <button
+              className="btn-secondary min-h-12 w-full"
+              disabled={submitting || cart.length === 0}
+              onClick={() => void submit("cash")}
+            >
+              {submitting && choice === "cash" ? "Sending…" : "Pay at the counter"}
+            </button>
+          ) : (
+            (!pay.card || total <= 0) && (
+              <>
+                <button
+                  className="btn-primary min-h-12 w-full"
+                  style={{ background: accent, borderColor: accent }}
+                  disabled={submitting || cart.length === 0}
+                  onClick={() => void submit("cash")}
+                >
+                  {submitting ? "Sending…" : "Place order"}
+                </button>
+                {total > 0 && <p className="text-center text-xs text-smoke">You pay at the counter.</p>}
+              </>
+            )
+          )}
         </div>
       </div>
     </div>

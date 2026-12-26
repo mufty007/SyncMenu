@@ -9,7 +9,8 @@ import {
   GuestOptionsSheet,
   useGuestCart,
 } from "../components/GuestOrderCart";
-import { toOrderItems } from "../lib/options";
+import { useGuestCheckout } from "../lib/guestCheckout";
+import type { GuestPayOptions } from "../lib/payments";
 import { supabase } from "../lib/supabase";
 import type { MenuItem, MenuSection, TemplateConfig } from "../lib/types";
 
@@ -21,6 +22,7 @@ interface OrderingContext {
   tip_prompts?: number[];
   require_guest_name?: boolean;
   accept_qr_orders?: boolean;
+  pay?: GuestPayOptions;
   restaurant?: {
     id: string;
     name: string;
@@ -43,9 +45,12 @@ export default function GuestOrderPage() {
   const restaurantIdParam = search.get("r");
   const [ctx, setCtx] = useState<OrderingContext | null>(null);
   const [menuIndex, setMenuIndex] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState<{ id: string; number: number; status: string } | null>(null);
   const cartApi = useGuestCart();
+  const { submit, submitting, done, setDone } = useGuestCheckout(cartApi, {
+    restaurantId: ctx?.restaurant?.id,
+    tableId: ctx?.table?.id,
+    tableToken: token,
+  });
 
   useEffect(() => {
     void (async () => {
@@ -121,7 +126,7 @@ export default function GuestOrderPage() {
             Table {ctx.table.label}
           </p>
         )}
-        <p className="mt-1 text-sm text-smoke">Order here — it goes straight to the kitchen.</p>
+        <p className="mt-1 text-sm text-smoke">Choose what you'd like and send your order from here.</p>
       </header>
 
       {menus.length > 1 && (
@@ -176,34 +181,9 @@ export default function GuestOrderPage() {
         accent={accent}
         requireGuestName={Boolean(ctx.require_guest_name)}
         tipPrompts={(ctx.tip_prompts as number[]) ?? [15, 18, 20]}
+        pay={ctx.pay ?? { card: false, counter: true }}
         submitting={submitting}
-        onSubmit={async ({ guestLabel, notes, tip }) => {
-          setSubmitting(true);
-          try {
-            const { data, error } = await supabase.rpc("submit_guest_order", {
-              p_restaurant_id: restaurant.id,
-              p_items: toOrderItems(cartApi.cart),
-              p_table_id: ctx.table?.id ?? null,
-              p_table_token: token ?? null,
-              p_guest_label: guestLabel || null,
-              p_notes: notes || "",
-              p_tip: tip,
-            });
-            if (error) throw error;
-            const payload = data as {
-              status: string;
-              order: { id: string; order_number: number; status: string };
-            };
-            cartApi.clear();
-            setDone({
-              number: payload.order.order_number,
-              id: payload.order.id,
-              status: payload.order.status,
-            });
-          } finally {
-            setSubmitting(false);
-          }
-        }}
+        onSubmit={submit}
       />
     </div>
   );

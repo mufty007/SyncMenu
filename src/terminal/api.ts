@@ -11,6 +11,7 @@ import type {
   PaymentStatus,
   ServiceStyle,
 } from "../lib/types";
+import type { Payment } from "../lib/payments";
 
 export type DeviceKind = "terminal" | "kitchen";
 
@@ -75,7 +76,9 @@ export interface PosOrder {
   due: number;
   created_at: string;
   items: PosOrderItem[];
-  payments: { id: string; method: PaymentMethod; amount: number; status: string; created_at: string }[];
+  /** Money taken that is no longer owed, for example on a canceled order. */
+  refund_due: number;
+  payments: Payment[];
 }
 
 export interface Session {

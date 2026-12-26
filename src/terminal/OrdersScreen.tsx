@@ -31,6 +31,7 @@ export default function OrdersScreen({
   const waiting = orders.filter((o) => o.status === "awaiting_acceptance").reverse();
   const open = orders.filter((o) => !isClosed(o) && o.status !== "awaiting_acceptance");
   const closed = orders.filter(isClosed);
+  const owed = orders.filter((o) => Number(o.refund_due) > 0);
   const money = (n: number) => formatPrice(Number(n), currency);
 
   return (
@@ -68,6 +69,18 @@ export default function OrdersScreen({
                 </article>
               ))}
             </div>
+          </Group>
+        )}
+
+        {owed.length > 0 && (
+          <Group title="Refund needed" count={owed.length}>
+            <List>
+              {owed.map((o) => (
+                <li key={o.id} className="flex">
+                  <OrderButton o={o} money={money} onOpen={onOpen} />
+                </li>
+              ))}
+            </List>
           </Group>
         )}
 
@@ -127,7 +140,16 @@ export default function OrdersScreen({
 }
 
 function OrderButton({ o, money, onOpen }: { o: PosOrder; money: (n: number) => string; onOpen: (o: PosOrder) => void }) {
-  const pay = o.status === "canceled" ? "" : Number(o.due) === 0 ? "Paid" : `${money(o.due)} due`;
+  const refund = Number(o.refund_due) > 0;
+  const pay = refund
+    ? `Refund ${money(o.refund_due)}`
+    : o.payment_status === "refunded"
+      ? "Refunded"
+      : o.status === "canceled"
+        ? ""
+        : Number(o.due) === 0
+          ? "Paid"
+          : `${money(o.due)} due`;
   return (
     <button type="button" className="flex min-h-16 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2 text-left active:bg-cloud" onClick={() => onOpen(o)}>
       <span className="min-w-0">
@@ -138,7 +160,7 @@ function OrderButton({ o, money, onOpen }: { o: PosOrder; money: (n: number) => 
       </span>
       <span className="shrink-0 text-right tabular-nums">
         <span className="block font-semibold">{money(o.total)}</span>
-        <span className={`block text-sm ${Number(o.due) > 0 && o.status !== "canceled" ? "font-medium text-ember" : "text-smoke"}`}>{pay}</span>
+        <span className={`block text-sm ${refund || (Number(o.due) > 0 && o.status !== "canceled") ? "font-medium text-ember" : "text-smoke"}`}>{pay}</span>
       </span>
     </button>
   );

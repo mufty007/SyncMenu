@@ -39,6 +39,12 @@ select t.throws('select * from pos_devices', 'permission denied', 'anon cannot r
 select t.throws('select pos_order_json(gen_random_uuid())', 'permission denied', 'helpers are private');
 select t.throws('select pos_bootstrap(''nope'')', 'pos:unpaired', 'unknown device refused');
 select t.ok(jsonb_array_length(pos_bootstrap(t.g('d'))->'staff') = 2 and pos_bootstrap(t.g('d'))::text !~ 'hash|qr_token', 'bootstrap lists staff without secrets');
+reset role; update restaurant_ordering_settings set service_style = 'both' where restaurant_id = :shop; set role anon;
+select t.ok(pos_bootstrap(t.g('d'))->>'service_style' = 'both', 'terminal can run counter and table service together');
+reset role;
+select t.throws($$update restaurant_ordering_settings set service_style = 'pickup'$$, 'service_style', 'unknown service style is refused');
+update restaurant_ordering_settings set service_style = 'counter' where restaurant_id = :shop;
+set role anon;
 
 -- PINs
 select t.throws('select pos_orders(t.g(''d''), ''nope'')', 'pos:locked', 'orders need a session');

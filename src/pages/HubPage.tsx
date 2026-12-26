@@ -18,7 +18,8 @@ import {
   GuestOptionsSheet,
   useGuestCart,
 } from "../components/GuestOrderCart";
-import { toOrderItems } from "../lib/options";
+import { useGuestCheckout } from "../lib/guestCheckout";
+import type { GuestPayOptions } from "../lib/payments";
 import { supabase } from "../lib/supabase";
 import {
   LINK_DEFS,
@@ -51,6 +52,7 @@ interface OrderingMeta {
   status: string;
   mode?: string;
   accept_qr_orders?: boolean;
+  pay?: GuestPayOptions;
   tax_rate_bps?: number;
   tip_prompts?: number[];
   require_guest_name?: boolean;
@@ -87,9 +89,8 @@ export default function HubPage() {
   const [ordering, setOrdering] = useState<OrderingMeta | null>(null);
   const [menuIndex, setMenuIndex] = useState(0);
   const [guestTable, setGuestTable] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState<{ id: string; number: number; status: string } | null>(null);
   const cartApi = useGuestCart();
+  const { submit, submitting, done, setDone } = useGuestCheckout(cartApi, { restaurantId });
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -304,36 +305,14 @@ export default function HubPage() {
             accent={accent}
             requireGuestName={Boolean(ordering?.require_guest_name)}
             tipPrompts={(ordering?.tip_prompts as number[]) ?? [15, 18, 20]}
+            pay={ordering?.pay ?? { card: false, counter: true }}
             submitting={submitting}
-            onSubmit={async ({ guestLabel, notes, tip }) => {
-              setSubmitting(true);
-              try {
-                const label = [guestLabel, guestTable && `Table ${guestTable}`]
-                  .filter(Boolean)
-                  .join(" · ");
-                const { data: result, error } = await supabase.rpc("submit_guest_order", {
-                  p_restaurant_id: restaurant.id,
-                  p_items: toOrderItems(cartApi.cart),
-                  p_table_id: null,
-                  p_table_token: null,
-                  p_guest_label: label || null,
-                  p_notes: notes || "",
-                  p_tip: tip,
-                });
-                if (error) throw error;
-                const payload = result as {
-                  order: { id: string; order_number: number; status: string };
-                };
-                cartApi.clear();
-                setDone({
-                  number: payload.order.order_number,
-                  id: payload.order.id,
-                  status: payload.order.status,
-                });
-              } finally {
-                setSubmitting(false);
-              }
-            }}
+            onSubmit={(o) =>
+              submit({
+                ...o,
+                guestLabel: [o.guestLabel, guestTable && `Table ${guestTable}`].filter(Boolean).join(" · "),
+              })
+            }
           />
         </>
       )}

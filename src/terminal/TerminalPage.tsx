@@ -65,11 +65,12 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
   const online = useOnline();
   const wide = useMediaQuery("(min-width: 768px)");
   const currency = boot.restaurant.currency;
-  const counter = boot.service_style === "counter";
+  const counterOnly = boot.service_style === "counter";
+  const tableFirst = boot.service_style === "table";
 
   const { drafts, save, drop } = useDrafts();
   const [draft, setDraft] = useState<Draft>(() => drafts[drafts.length - 1] ?? newDraft());
-  const [tab, setTab] = useState<Tab>(counter || drafts.length > 0 ? "order" : "tables");
+  const [tab, setTab] = useState<Tab>(tableFirst && drafts.length === 0 ? "tables" : "order");
   const [orders, setOrders] = useState<PosOrder[]>([]);
   const [choosing, setChoosing] = useState<MenuItem | null>(null);
   const [paying, setPaying] = useState(false);
@@ -154,8 +155,10 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
     if (!wide) setTicketOpen(true);
   };
   const goHome = () => {
+    const returnToTables =
+      tableFirst || (boot.service_style === "both" && Boolean(draft.table_id || order?.table_id));
     show(newDraft());
-    if (!counter) setTab("tables");
+    if (returnToTables) setTab("tables");
   };
 
   function pick(item: MenuItem) {
@@ -227,6 +230,21 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
     pay: () => setPaying(true),
     void: (o, line, reason) => void act("pos_void", { p_order_id: o.id, p_line_id: line?.id ?? null, p_reason: reason }, line ? `${line.name} removed` : `Order #${o.order_number} canceled`),
     startNew: goHome,
+    refund: async (paymentId, clientId, amount) => {
+      const r = await call<{ refund_id: string; status: string; order: PosOrder }>("pos_refund", {
+        p_device: token,
+        p_session: session.token,
+        p_payment_id: paymentId,
+        p_client_id: clientId,
+        p_amount: amount,
+      }).catch((e) => {
+        if (e instanceof PosError && (e.kind === "locked" || e.kind === "unpaired")) fail(e);
+        throw e;
+      });
+      put(r.order);
+      return r;
+    },
+    reload: load,
   };
 
   // ---------------------------------------------------------------- locking
@@ -271,10 +289,10 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
   const tabs = useMemo(
     () => [
       { id: "order" as const, label: "Order", icon: LayoutGrid },
-      ...(boot.tables.length > 0 || !counter ? [{ id: "tables" as const, label: "Tables", icon: MapIcon }] : []),
+      ...(boot.tables.length > 0 || !counterOnly ? [{ id: "tables" as const, label: "Tables", icon: MapIcon }] : []),
       { id: "orders" as const, label: "Orders", icon: ClipboardList },
     ],
-    [boot.tables.length, counter]
+    [boot.tables.length, counterOnly]
   );
   const onNewOrder = tab === "order" && draft.lines.length === 0 && !draft.order_id && !draft.table_id;
 

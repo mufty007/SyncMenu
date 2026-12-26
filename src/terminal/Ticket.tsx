@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Lock, Minus, Plus, Users, X } from "lucide-react";
+import PaymentsPanel from "../components/PaymentsPanel";
 import { formatPrice } from "../lib/format";
 import { orderStatusLabel } from "../lib/orders";
 import { optionNames } from "../lib/options";
@@ -17,6 +18,8 @@ export interface TicketActions {
   accept: (order: PosOrder, accept: boolean) => void;
   void: (order: PosOrder, line: PosOrderItem | null, reason: string) => void;
   startNew: () => void;
+  refund: (paymentId: string, clientId: string, amount: number) => Promise<{ refund_id: string; status: string }>;
+  reload: () => Promise<unknown>;
 }
 
 export default function Ticket({
@@ -47,8 +50,11 @@ export default function Ticket({
   const t = ticketTotals(order, draft, taxBps);
   const unsent = draft.lines.length > 0;
   const off = busy || !online;
+  const closed = Boolean(order && isClosed(order));
   const waiting = order?.status === "awaiting_acceptance";
   const active = order && ["submitted", "in_kitchen", "ready"].includes(order.status);
+  // Walk-up tickets pay first. Table tickets stay open until guests pay.
+  const payFirst = style === "counter" || (style === "both" && !(draft.table_id || order?.table_id));
 
   const setLine = (id: string, patch: Partial<DraftLine>) =>
     actions.change({
@@ -92,14 +98,14 @@ export default function Ticket({
     buttons = [<p key="wait" className="py-3 text-center text-sm text-smoke">The guest is paying by card.</p>];
   } else if (unsent) {
     if (t.due === 0) buttons = [sendButton(true, "Send to kitchen")];
-    else if (style === "counter") buttons = [payButton(true), sendButton(false, "Send now, pay later")];
+    else if (payFirst) buttons = [payButton(true), sendButton(false, "Send now, pay later")];
     else buttons = [sendButton(true, "Send to kitchen"), payButton(false)];
   } else if (order) {
     buttons = t.due > 0 ? [payButton(true), active ? serveButton(false) : null] : [active ? serveButton(true) : null];
   } else {
     buttons = [
       <button key="empty" type="button" disabled className={`btn-primary ${big}`}>
-        {style === "counter" ? "Pay" : "Send to kitchen"}
+        {payFirst ? "Pay" : "Send to kitchen"}
       </button>,
     ];
   }
@@ -206,6 +212,24 @@ export default function Ticket({
             ))}
           </ul>
         )}
+        {order && order.payments.length > 0 && (
+          <div className="px-4 py-3">
+            {Number(order.refund_due) > 0 && (
+              <p className="mb-2 rounded-lg bg-amber/10 px-3 py-2 text-sm font-medium">
+                {money(Math.round(Number(order.refund_due) * 100))} was paid but isn't owed.{" "}
+                {isManager ? "Refund it below." : "Ask a manager to refund it."}
+              </p>
+            )}
+            <PaymentsPanel
+              payments={order.payments}
+              currency={currency}
+              canRefund={isManager}
+              disabled={off}
+              onRefund={actions.refund}
+              onChanged={actions.reload}
+            />
+          </div>
+        )}
         {!unsent && !order && <p className="px-4 py-10 text-center text-smoke">Tap an item to add it.</p>}
       </div>
 
@@ -214,11 +238,11 @@ export default function Ticket({
           <Row label="Subtotal" value={money(t.subtotal)} />
           {t.tax > 0 && <Row label="Tax" value={money(t.tax)} />}
           {t.tip > 0 && <Row label="Tip" value={money(t.tip)} />}
-          {t.paid > 0 && <Row label="Total" value={money(t.total)} />}
+          {t.paid > 0 && !closed && <Row label="Total" value={money(t.total)} />}
           {t.paid > 0 && <Row label="Paid" value={`−${money(t.paid)}`} />}
           <div className="flex items-baseline justify-between pt-1 text-xl font-semibold">
-            <dt>{t.paid > 0 ? "Left to pay" : "Total"}</dt>
-            <dd className="tabular-nums">{money(t.paid > 0 ? t.due : t.total)}</dd>
+            <dt>{t.paid > 0 && !closed ? "Left to pay" : "Total"}</dt>
+            <dd className="tabular-nums">{money(t.paid > 0 && !closed ? t.due : t.total)}</dd>
           </div>
         </dl>
         <div className="mt-3 space-y-2">{buttons}</div>
