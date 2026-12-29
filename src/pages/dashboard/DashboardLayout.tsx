@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import {
   Armchair,
+  ChartColumn,
   ChefHat,
   ClipboardList,
   CreditCard,
@@ -50,6 +51,7 @@ const navGroups = (canDesign: boolean, ORDERS: ShellNavItem, KITCHEN: ShellNavIt
     items: [
       ORDERS,
       KITCHEN,
+      { to: "/app/reports", label: "Reports", icon: ChartColumn },
       { to: "/app/pos", label: "Point of sale", icon: Tablet },
       { to: "/app/floor", label: "Tables", icon: Armchair },
     ],

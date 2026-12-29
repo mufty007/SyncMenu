@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Mail, Users } from "lucide-react";
+import { downloadCsv } from "../../../lib/csv";
 import { supabase } from "../../../lib/supabase";
 import { EmptyState, StatCard } from "../ui";
 import { EMAIL_AUDIENCES, type EmailRecipient, type EmailStats } from "./types";
@@ -37,16 +38,7 @@ export default function RecipientsTab() {
   async function exportEmails() {
     const { data } = await supabase.rpc("admin_export_emails");
     const list = (data as { email: string; restaurant_name: string }[]) ?? [];
-    const csv = ["email,restaurant", ...list.map((r) => `"${r.email}","${r.restaurant_name}"`)].join(
-      "\n"
-    );
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "syncmenu-emails.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv("syncmenu-emails.csv", [["email", "restaurant"], ...list.map((r) => [r.email, r.restaurant_name])]);
   }
 
   return (

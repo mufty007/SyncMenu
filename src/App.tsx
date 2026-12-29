@@ -48,6 +48,7 @@ const OrderingSettingsPage = lazy(() => import("./pages/dashboard/OrderingSettin
 const PrintStationPage = lazy(() => import("./pages/dashboard/PrintStationPage"));
 const GuestOrderPage = lazy(() => import("./pages/GuestOrderPage"));
 const GuestOrderStatusPage = lazy(() => import("./pages/GuestOrderStatusPage"));
+const ReportsPage = lazy(() => import("./pages/dashboard/ReportsPage"));
 const OrdersHistoryPage = lazy(() => import("./pages/dashboard/OrdersHistoryPage"));
 const PlatformLayout = lazy(() => import("./pages/platform/PlatformLayout"));
 const PlatformOverviewPage = lazy(() => import("./pages/platform/PlatformOverviewPage"));
@@ -263,6 +264,7 @@ export default function App() {
         <Route path="pos" element={<PosSetupPage />} />
         <Route path="kitchen" element={<KitchenPage />} />
         <Route path="orders" element={<OrdersHistoryPage />} />
+        <Route path="reports" element={<ReportsPage />} />
         <Route path="floor" element={<FloorPlanPage />} />
         <Route path="ordering" element={<OrderingSettingsPage />} />
         <Route path="print-station" element={<PrintStationPage />} />

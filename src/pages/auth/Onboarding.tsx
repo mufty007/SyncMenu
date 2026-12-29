@@ -5,6 +5,7 @@ import AuthShell from "../../components/AuthShell";
 import ScaledFrame from "../../components/ScaledFrame";
 import MenuBoard, { TEMPLATES } from "../../templates/MenuBoard";
 import { supabase } from "../../lib/supabase";
+import { browserTimezone } from "../../lib/timezone";
 import { buildBillingPath, parseBillingParams, saveBillingIntent } from "../../lib/billingParams";
 import { useAuth } from "../../context/AuthContext";
 import { usePlatformSettings } from "../../lib/usePlatformSettings";
@@ -143,6 +144,7 @@ export default function Onboarding() {
         name: name.trim(),
         currency,
         brand_color: brandColor,
+        timezone: browserTimezone(),
       })
       .select()
       .single();

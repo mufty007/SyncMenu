@@ -5,6 +5,7 @@ import SettingsTabs from "../../components/SettingsTabs";
 import { Notice, PageHeader } from "../../components/ui";
 import { errorMessage } from "../../lib/feedback";
 import { assertStorageRoom } from "../../lib/uploadMedia";
+import { browserTimezone, timezoneLabel, timezones } from "../../lib/timezone";
 import { useAuth } from "../../context/AuthContext";
 
 const CURRENCIES = ["USD", "GBP", "EUR", "CAD", "AUD"];
@@ -14,6 +15,7 @@ export default function SettingsPage() {
   const [name, setName] = useState(restaurant?.name ?? "");
   const [currency, setCurrency] = useState(restaurant?.currency ?? "USD");
   const [brandColor, setBrandColor] = useState(restaurant?.brand_color ?? "#FF6B2C");
+  const [timezone, setTimezone] = useState(restaurant?.timezone ?? browserTimezone());
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export default function SettingsPage() {
     setError(null);
     const { error: err } = await supabase
       .from("restaurants")
-      .update({ name: name.trim(), currency, brand_color: brandColor })
+      .update({ name: name.trim(), currency, brand_color: brandColor, timezone })
       .eq("id", restaurant!.id);
     setBusy(false);
     if (err) {
@@ -212,6 +214,26 @@ export default function SettingsPage() {
               onChange={(e) => setBrandColor(e.target.value)}
             />
           </div>
+        </div>
+
+        <div>
+          <label className="label" htmlFor="rzone">
+            Time zone
+          </label>
+          <select
+            id="rzone"
+            className="input"
+            value={timezone}
+            disabled={!canDesign}
+            onChange={(e) => setTimezone(e.target.value)}
+          >
+            {timezones(timezone).map((z) => (
+              <option key={z} value={z}>
+                {timezoneLabel(z)}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-xs text-smoke">Decides when each day starts and ends in Reports.</p>
         </div>
 
         {error && <Notice tone="red">{error}</Notice>}

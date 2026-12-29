@@ -22,9 +22,9 @@ Primary: Independent restaurant owners with one or two locations — chicken sho
 - Professional-looking results via templates, without requiring design skills.
 
 **Non-Goals (current milestone):**
-- Analytics (e.g., slide view-time tracking) — explicitly deferred.
-- Stripe Connect / Terminal for guest pay (Clover + cash/external for now).
-- Structured modifiers/combos (qty + special instructions only).
+- Screen analytics (e.g., slide view-time tracking) — explicitly deferred. Sales reports are included (section 10).
+- Stripe Terminal card readers. Guests pay online through Stripe Connect; staff record card-machine payments.
+- Combos and meal deals (sizes and extras are supported).
 - Multi-chain / franchise management features.
 - Native mobile or TV apps (browser-based player only).
 - Full inventory, delivery dispatch, employee PIN timeclock.
@@ -68,19 +68,17 @@ Primary: Independent restaurant owners with one or two locations — chicken sho
 
 ## 5. Pricing & Packaging
 
-Single feature-complete subscription at launch; future modules may be sold as paid add-ons.
+Three plans with the same features and different limits. These are the defaults; platform admins can change prices and limits.
 
-| | Base Tier |
-|---|---|
-| Price | $50/month |
-| Annual option | ~15–20% discount (≈ $42/month billed annually) |
-| Free trial | 7–14 days (Stripe-managed) |
-| Screens included | Up to 2 |
-| Templates | Up to 5 |
-| Saved menus | Up to 10 |
-| Image storage | 100 MB per restaurant |
+| | Starter | Growth | Pro |
+|---|---|---|---|
+| Monthly | $15 | $30 | $99 |
+| Billed yearly, per month | $12 | $25 | $82 |
+| Screens | 1 | 5 | 10 |
+| Saved menus | 5 | 10 | Unlimited |
+| File storage | 50 MB | 100 MB | 500 MB |
 
-A middle tier with a higher screen allowance is anticipated as the upgrade path for restaurants needing more than 2 screens (pricing TBD). Additional modules (future) unlock via add-on payments.
+New restaurants get a free trial (14 days by default) with 100 MB of storage. Clover sync is a paid add-on.
 
 ## 6. Technical Architecture
 
@@ -128,10 +126,14 @@ A middle tier with a higher screen allowance is anticipated as the upgrade path 
 
 - Shared `orders` model for QR guests and staff POS.
 - Optional floor-plan / per-table QR, or single restaurant hub QR.
+- Counter terminal (`/terminal`) with staff PINs, and a kitchen screen (`/kds`), both on paired tablets.
+- Sizes and extras on menu items, with sold-out choices.
 - Kitchen board with realtime updates; cash / external / Clover tenders.
+- Guest card payments straight to the restaurant's own Stripe account (Stripe Connect), with full and partial refunds.
+- Sales reports with CSV export, and an end-of-day cash count.
 - Thermal printers via local print bridge (`tools/print-bridge`) and network ESC/POS.
 - Clover remains menu sync + payment adapter; SyncMenu is order-of-record.
 
 ## 11. Future Considerations
 
-Stripe Connect/Terminal, structured modifiers, analytics, dayparting, multi-location chain management, native TV apps, inventory, delivery dispatch.
+Digital receipts, opening hours and dayparting, discounts, Stripe Terminal, multi-location chain management, native TV apps, inventory, delivery dispatch.

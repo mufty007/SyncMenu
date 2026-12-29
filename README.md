@@ -20,7 +20,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0029_guest_order_details.sql`.
+   `supabase/migrations/0001_init.sql` through `0032_menu_calories.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -48,7 +48,8 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
 | `/app/kitchen` | Kitchen ticket board |
 | `/app/floor` | Floor / table designer |
 | `/app/ordering` | Ordering settings + printers + print bridge tokens |
-| `/app/print-station` | Browser print station for queued tickets |
+| `/app/reports` | Sales reports, CSV export and the end-of-day cash count |
+| `/app/print-station` | Browser print station: one ticket at a time, and failed tickets to print again |
 | `/pair/:code` | Owner-side pairing confirmation (opened from the QR code) |
 | `/play` | Kiosk player — open this on the TV (append `?reset` to un-pair) |
 | `/m/:menuId` | Public customer menu — linked from the per-menu QR code in the editor |
@@ -94,7 +95,7 @@ content is cached in localStorage so a network drop never blanks the screen.
   Fullscreen API; it also requests a **wake lock** so screens don't sleep.
 - The app ships a **PWA manifest** (`display: fullscreen`, start URL `/play`) —
   on tablets/Android "Add to Home Screen" launches the player with no browser
-  UI. (Production TODO: add PNG manifest icons alongside the SVG.)
+  UI.
 - **Recommended shop setup**: a ~$25 Fire TV / Google TV stick running
   **Fully Kiosk Browser** with the player URL as its Start URL, "Launch on
   boot" and "Keep screen on" enabled — true fullscreen, survives power cuts.
@@ -184,11 +185,32 @@ npx supabase secrets set SMTP2GO_API_KEY=... SMTP2GO_SENDER=hello@syncmenu.app S
 Platform console routes: `/platform` (overview), `/platform/tenants`,
 `/platform/billing`, `/platform/emails`, `/platform/admins`, `/platform/audit`.
 
-## Not wired up yet
+## Limits
 
-- **Storage quota enforcement** (100 MB/account) — uploads work; the server-side
-  quota check is still to do.
-- Screen limit (2) and menu limit (10) **are** enforced.
+Screen, menu and storage limits per plan are enforced in the database. Storage
+counts every file a restaurant has uploaded, and can go over by one file.
+
+## Printing
+
+Failed tickets are tried again after 10s, 30s, 90s and 270s, then marked failed.
+Tickets older than 2 hours never print by themselves. Copy the current
+`tools/print-bridge/bridge.js` to each bridge computer after an update, and set
+the paper width of 58 mm printers under Ordering and printers.
+
+## Reports
+
+Days start and end in the restaurant's time zone (`restaurants.timezone`).
+
+- **Sales, tax and tips** count on the day the order was placed. Canceled,
+  unaccepted and unsent orders, and removed items, are left out.
+- **Payments and refunds** count on the day they happened.
+- **Expected cash** is opening cash + cash payments − cash refunds.
+
+## Internal database functions
+
+Supabase lets guests run every new function by default. A function only the
+server should run needs `revoke all ... from public, anon, authenticated`;
+granting it to `service_role` is not enough. `access.test.sql` checks this.
 
 ## Database tests
 

@@ -269,6 +269,7 @@ export interface Restaurant {
   logo_url: string | null;
   brand_color: string;
   currency: string;
+  timezone?: string | null;
   trial_ends_at: string;
   created_at: string;
   links?: RestaurantLinks;

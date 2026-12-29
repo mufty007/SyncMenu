@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0029_guest_order_details.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0032_menu_calories.sql` first, then deploy
 the app. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
@@ -91,6 +91,17 @@ Problems
 - [ ] Place an order → job appears in `print_jobs`
 - [ ] `/app/print-station` or `tools/print-bridge` claims and completes job
 - [ ] Test print from Ordering settings
+- [ ] Turn the printer off, place an order, turn it back on: the ticket prints within a few minutes
+- [ ] A ticket that keeps failing is listed on the print station, and **Print again** works
+- [ ] A paid order's receipt lists prices, subtotal, tax, tip and total, and fits the paper (58 and 80 mm)
+
+## Reports
+
+- [ ] First visit to `/app/reports` asks for the time zone; it can be changed in Settings
+- [ ] Today's sales, tax and tips match the orders you placed, and a canceled order isn't counted
+- [ ] A split payment shows under both types; a refund shows under Refunded
+- [ ] **Download CSV** opens in Excel or Google Sheets with the same totals
+- [ ] Cash count: expected cash is right, a wrong count shows short or over, and **Print** prints the summary
 
 ## Clover payments
 
