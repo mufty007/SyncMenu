@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Check, ExternalLink, Plug } from "lucide-react";
 import BillingIntervalToggle from "../../components/BillingIntervalToggle";
+import { askConfirm } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import {
   isValidPlanId,
@@ -138,9 +139,7 @@ export default function BillingPage() {
   async function manageClover(action: "add" | "remove") {
     if (
       action === "remove" &&
-      !window.confirm(
-        "Remove Clover delivery sync? Existing Clover connections will stop syncing."
-      )
+      !(await askConfirm({ title: "Remove Clover delivery sync?", body: "Connected Clover menus stop updating.", action: "Remove add-on", danger: true }))
     ) {
       return;
     }

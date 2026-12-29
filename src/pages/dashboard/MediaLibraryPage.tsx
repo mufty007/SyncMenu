@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Film, ImagePlus, Link2, Loader2, Trash2 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
-import { trialDaysLeft } from "../../lib/format";
+import { askConfirm, errorMessage, saved } from "../../lib/feedback";
 import type { MediaAsset } from "../../lib/types";
 import {
   deleteMediaUrls,
-  getStorageUsedBytes,
-  storageLimitMb,
+  getStorageUsage,
   uploadMenuMedia,
 } from "../../lib/uploadMedia";
+import BlurInput from "../../components/BlurInput";
 import Toggle from "../../components/Toggle";
 import { EmptyState, Notice, PageHeader, Skeletons } from "../../components/ui";
 
@@ -28,28 +28,26 @@ export default function MediaLibraryPage() {
     void load();
   }, [restaurant]);
 
+  async function loadUsage() {
+    const usage = await getStorageUsage(restaurant!.id);
+    if (!usage) return;
+    setUsedMb(Math.ceil(usage.used_bytes / 1024 / 1024));
+    setLimitMb(usage.limit_mb);
+  }
+
   async function load() {
     if (!restaurant) return;
     setLoading(true);
-    const [{ data }, subRes] = await Promise.all([
+    const [{ data, error: err }] = await Promise.all([
       supabase
         .from("media_assets")
         .select("*")
         .eq("restaurant_id", restaurant.id)
         .order("created_at", { ascending: false }),
-      supabase
-        .from("subscriptions")
-        .select("status, plan_id")
-        .eq("restaurant_id", restaurant.id)
-        .maybeSingle(),
+      loadUsage(),
     ]);
+    if (err) setError(errorMessage(err));
     setAssets((data as MediaAsset[]) ?? []);
-    const used = await getStorageUsedBytes(restaurant.id);
-    setUsedMb(Math.round(used / 1024 / 1024));
-    const subscribed =
-      subRes.data?.status === "active" || subRes.data?.status === "trialing";
-    const onTrial = trialDaysLeft(restaurant.trial_ends_at) > 0 && !subscribed;
-    setLimitMb(storageLimitMb(subRes.data?.plan_id, onTrial));
     setLoading(false);
   }
 
@@ -58,60 +56,39 @@ export default function MediaLibraryPage() {
     setUploading(true);
     setError(null);
     try {
-      const subRes = await supabase
-        .from("subscriptions")
-        .select("status, plan_id")
-        .eq("restaurant_id", restaurant.id)
-        .maybeSingle();
-      const subscribed =
-        subRes.data?.status === "active" || subRes.data?.status === "trialing";
-      const onTrial = trialDaysLeft(restaurant.trial_ends_at) > 0 && !subscribed;
-      const uploaded = await uploadMenuMedia(
-        restaurant.id,
-        file,
-        subRes.data?.plan_id,
-        onTrial
-      );
+      const uploaded = await uploadMenuMedia(restaurant.id, file);
       const baseName = file.name.replace(/\.[^.]+$/, "") || "Untitled";
       const { data, error: err } = await supabase
         .from("media_assets")
-        .insert({
-          restaurant_id: restaurant.id,
-          name: baseName,
-          kind: uploaded.kind,
-          url: uploaded.url,
-          mime_type: uploaded.mime_type,
-          file_size_bytes: uploaded.file_size_bytes,
-          duration_seconds: uploaded.duration_seconds,
-          thumbnail_url: uploaded.thumbnail_url,
-        })
+        .insert({ restaurant_id: restaurant.id, name: baseName, ...uploaded })
         .select()
         .single();
-      if (err) throw new Error(err.message);
+      if (err) {
+        // Without its row the file can't be seen or deleted, so don't keep it.
+        await deleteMediaUrls(uploaded.url, uploaded.thumbnail_url);
+        throw err;
+      }
       setAssets((a) => [data as MediaAsset, ...a]);
-      const used = await getStorageUsedBytes(restaurant.id);
-      setUsedMb(Math.round(used / 1024 / 1024));
+      await loadUsage();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed");
+      setError(errorMessage(e, "Upload failed"));
     } finally {
       setUploading(false);
     }
   }
 
-  async function patchAsset(id: string, patch: Partial<MediaAsset>) {
-    setAssets((a) => a.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-    await supabase.from("media_assets").update(patch).eq("id", id);
+  async function patchAsset(asset: MediaAsset, patch: Partial<MediaAsset>) {
+    const show = (p: Partial<MediaAsset>) => setAssets((a) => a.map((x) => (x.id === asset.id ? { ...x, ...p } : x)));
+    show(patch);
+    await saved(supabase.from("media_assets").update(patch).eq("id", asset.id), () => show(asset));
   }
 
   async function removeAsset(asset: MediaAsset) {
-    if (!confirm(`Delete "${asset.name}"? Playlists using it will lose that slide.`)) return;
-    await deleteMediaUrls(asset.url, asset.thumbnail_url);
-    await supabase.from("media_assets").delete().eq("id", asset.id);
+    if (!(await askConfirm({ title: `Delete "${asset.name}"?`, body: "Playlists using it will lose that slide.", action: "Delete", danger: true }))) return;
+    if (!(await saved(supabase.from("media_assets").delete().eq("id", asset.id)))) return;
     setAssets((a) => a.filter((x) => x.id !== asset.id));
-    if (restaurant) {
-      const used = await getStorageUsedBytes(restaurant.id);
-      setUsedMb(Math.round(used / 1024 / 1024));
-    }
+    await deleteMediaUrls(asset.url, asset.thumbnail_url);
+    await loadUsage();
   }
 
   return (
@@ -201,12 +178,12 @@ export default function MediaLibraryPage() {
               </div>
               <div className="space-y-3 p-4">
                 <div className="flex items-center gap-1">
-                  <input
+                  <BlurInput
                     className="-ml-2 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 font-semibold outline-none hover:border-mist focus:border-brand"
                     aria-label="Name"
+                    required
                     value={asset.name}
-                    onChange={(e) => patchAsset(asset.id, { name: e.target.value })}
-                    onBlur={(e) => void patchAsset(asset.id, { name: e.target.value.trim() || "Untitled" })}
+                    onSave={(name) => void patchAsset(asset, { name: name.trim() })}
                   />
                   <span className="shrink-0 text-xs text-smoke">
                     {Math.max(1, Math.round(asset.file_size_bytes / 1024))} KB
@@ -222,18 +199,18 @@ export default function MediaLibraryPage() {
                 </div>
                 <div className="relative">
                   <Link2 size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-smoke" />
-                  <input
+                  <BlurInput
                     className="input pl-9"
                     aria-label="Link"
                     placeholder="Link, like your order page"
                     value={asset.link_url ?? ""}
-                    onChange={(e) => patchAsset(asset.id, { link_url: e.target.value || null })}
+                    onSave={(url) => void patchAsset(asset, { link_url: url.trim() || null })}
                   />
                 </div>
                 <Toggle
                   label="Show the link as a QR code"
                   checked={asset.show_qr}
-                  onChange={(show_qr) => void patchAsset(asset.id, { show_qr })}
+                  onChange={(show_qr) => void patchAsset(asset, { show_qr })}
                 />
               </div>
             </li>

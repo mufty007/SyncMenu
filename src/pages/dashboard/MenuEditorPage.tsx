@@ -41,6 +41,7 @@ import ItemOptionsModal from "../../components/menu/ItemOptionsModal";
 import Toggle from "../../components/Toggle";
 import { loadRestaurantOptions } from "../../lib/options";
 import { deleteMenuImageUrl, uploadMenuImage } from "../../lib/uploadImage";
+import { askConfirm, errorMessage, saved as trySave, toast } from "../../lib/feedback";
 import { uploadMenuMedia } from "../../lib/uploadMedia";
 
 type DraftItem = MenuItem & { _pending?: boolean };
@@ -184,7 +185,7 @@ export default function MenuEditorPage() {
       void deleteMenuImageUrl(config.backgroundImage);
       patchConfig({ backgroundImage: publicUrl });
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Upload failed");
+      toast(errorMessage(err, "Upload failed"), true);
     }
   }
 
@@ -193,7 +194,7 @@ export default function MenuEditorPage() {
       const uploaded = await uploadMenuMedia(restaurant!.id, file);
       patchConfig({ backgroundVideo: uploaded.url });
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Upload failed");
+      toast(errorMessage(err, "Upload failed"), true);
     }
   }
 
@@ -304,16 +305,15 @@ export default function MenuEditorPage() {
       setDirty(false);
       setSaveMessage("Published — your screens and QR menu will update shortly.");
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Could not save menu");
+      toast(errorMessage(err, "Could not save menu"), true);
     } finally {
       setSaving(false);
     }
   }
 
   async function deleteMenu() {
-    if (!confirm(`Delete "${menu!.name}"? Screens showing it will go blank.`)) return;
-    await supabase.from("menus").delete().eq("id", menu!.id);
-    navigate("/app/menus");
+    if (!(await askConfirm({ title: `Delete "${menu!.name}"?`, body: "Screens showing it will go blank.", action: "Delete menu", danger: true }))) return;
+    if (await trySave(supabase.from("menus").delete().eq("id", menu!.id))) navigate("/app/menus");
   }
 
   /* ---------------- sections ---------------- */
@@ -339,8 +339,8 @@ export default function MenuEditorPage() {
     markDirty();
   }
 
-  function deleteSection(section: SectionWithItems) {
-    if (section.items.length > 0 && !confirm(`Delete "${section.name}" and its ${section.items.length} item(s)?`)) {
+  async function deleteSection(section: SectionWithItems) {
+    if (section.items.length > 0 && !(await askConfirm({ title: `Delete "${section.name}"?`, body: `Its ${section.items.length === 1 ? "item goes" : `${section.items.length} items go`} too, once you publish.`, action: "Delete section", danger: true }))) {
       return;
     }
     if (!section._pending) {
@@ -446,7 +446,7 @@ export default function MenuEditorPage() {
       const publicUrl = await uploadMenuImage(path, file);
       updateItem(sectionId, itemId, { image_url: publicUrl });
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Upload failed");
+      toast(errorMessage(err, "Upload failed"), true);
     }
   }
 

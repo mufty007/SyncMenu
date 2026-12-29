@@ -1,6 +1,5 @@
 import { supabase } from "./supabase";
 import { optimizeImageForUpload, storagePathFromPublicUrl } from "./imageOptimize";
-import { PLAN_LIMITS, PLAN_LIMITS_BY_PLAN } from "./types";
 
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 30;
@@ -81,29 +80,22 @@ export async function generateVideoThumbnail(file: File): Promise<Blob | null> {
   });
 }
 
-export async function getStorageUsedBytes(restaurantId: string): Promise<number> {
-  const { data } = await supabase
-    .from("media_assets")
-    .select("file_size_bytes")
-    .eq("restaurant_id", restaurantId);
-  return (data ?? []).reduce((sum, row) => sum + Number(row.file_size_bytes ?? 0), 0);
+export interface StorageUsage {
+  used_bytes: number;
+  limit_mb: number;
 }
 
-export function storageLimitMb(planId: string | null | undefined, onTrial: boolean): number {
-  if (onTrial) return PLAN_LIMITS_BY_PLAN.trial.storageMb;
-  return PLAN_LIMITS_BY_PLAN[planId ?? ""]?.storageMb ?? PLAN_LIMITS.storageMb;
+/** Everything a restaurant has uploaded, or null if it can't be read. */
+export async function getStorageUsage(restaurantId: string): Promise<StorageUsage | null> {
+  const { data, error } = await supabase.rpc("get_storage_usage", { p_restaurant_id: restaurantId });
+  return error ? null : (data as StorageUsage);
 }
 
-export async function assertStorageQuota(
-  restaurantId: string,
-  additionalBytes: number,
-  planId: string | null | undefined,
-  onTrial: boolean
-): Promise<void> {
-  const used = await getStorageUsedBytes(restaurantId);
-  const limit = storageLimitMb(planId, onTrial) * 1024 * 1024;
-  if (used + additionalBytes > limit) {
-    throw new Error("Storage limit reached. Delete old media or upgrade your plan.");
+/** Says so before uploading. The database refuses uploads to a full account anyway. */
+export async function assertStorageRoom(restaurantId: string, bytes: number): Promise<void> {
+  const usage = await getStorageUsage(restaurantId);
+  if (usage && usage.used_bytes + bytes > usage.limit_mb * 1024 * 1024) {
+    throw new Error(`That file doesn't fit in your ${usage.limit_mb} MB of storage. Delete old media or upgrade your plan.`);
   }
 }
 
@@ -127,15 +119,13 @@ export interface UploadMediaResult {
 /** Upload image, GIF, or video to storage. Returns metadata for media_assets row. */
 export async function uploadMenuMedia(
   restaurantId: string,
-  file: File,
-  planId?: string | null,
-  onTrial = false
+  file: File
 ): Promise<UploadMediaResult> {
   const ts = Date.now();
   const ext = extFor(file);
 
   if (file.type.startsWith("video/")) {
-    await assertStorageQuota(restaurantId, file.size, planId, onTrial);
+    await assertStorageRoom(restaurantId, file.size);
     const duration = await validateVideoFile(file);
     const path = `${restaurantId}/media/${ts}.${ext}`;
     const url = await uploadBlob(path, file, file.type);
@@ -155,7 +145,7 @@ export async function uploadMenuMedia(
   }
 
   if (file.type === "image/gif") {
-    await assertStorageQuota(restaurantId, file.size, planId, onTrial);
+    await assertStorageRoom(restaurantId, file.size);
     const path = `${restaurantId}/media/${ts}.gif`;
     const url = await uploadBlob(path, file, "image/gif");
     return {
@@ -169,7 +159,7 @@ export async function uploadMenuMedia(
   }
 
   const optimized = await optimizeImageForUpload(file);
-  await assertStorageQuota(restaurantId, optimized.size, planId, onTrial);
+  await assertStorageRoom(restaurantId, optimized.size);
   const path = `${restaurantId}/media/${ts}.jpg`;
   const url = await uploadMenuImage(path, optimized);
   return {

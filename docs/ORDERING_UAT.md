@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0026_kitchen_sync.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0029_guest_order_details.sql` first, then deploy
 the app. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement

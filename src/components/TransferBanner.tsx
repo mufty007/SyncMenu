@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { errorMessage, toast } from "../lib/feedback";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import type { AccountTransfer } from "../lib/types";
@@ -37,7 +38,7 @@ export default function TransferBanner() {
     });
     setBusy(false);
     if (error) {
-      alert(error.message);
+      toast(errorMessage(error), true);
       return;
     }
     setTransfer(null);
@@ -51,7 +52,7 @@ export default function TransferBanner() {
     });
     setBusy(false);
     if (error) {
-      alert(error.message);
+      toast(errorMessage(error), true);
       return;
     }
     setTransfer(null);

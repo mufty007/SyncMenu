@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   Facebook,
@@ -21,6 +21,7 @@ import {
 import { useGuestCheckout } from "../lib/guestCheckout";
 import type { GuestPayOptions } from "../lib/payments";
 import { subscribe } from "../lib/live";
+import { usePageTitle } from "../lib/pageTitle";
 import { supabase } from "../lib/supabase";
 import {
   LINK_DEFS,
@@ -90,7 +91,9 @@ export default function HubPage() {
   const [ordering, setOrdering] = useState<OrderingMeta | null>(null);
   const [menuIndex, setMenuIndex] = useState(0);
   const [guestTable, setGuestTable] = useState("");
-  const cartApi = useGuestCart();
+  const menuItems = useMemo(() => ordering?.menus?.flatMap((m) => m.sections).flatMap((s) => s.items), [ordering?.menus]);
+  const cartApi = useGuestCart(restaurantId ?? "", menuItems);
+  usePageTitle(data?.restaurant?.name);
   const { submit, submitting, done, setDone } = useGuestCheckout(cartApi, { restaurantId });
 
   useEffect(() => {
@@ -315,6 +318,7 @@ export default function HubPage() {
             tipPrompts={(ordering?.tip_prompts as number[]) ?? [15, 18, 20]}
             pay={ordering?.pay ?? { card: false, counter: true }}
             submitting={submitting}
+            removed={cartApi.removed}
             onSubmit={(o) =>
               submit({
                 ...o,

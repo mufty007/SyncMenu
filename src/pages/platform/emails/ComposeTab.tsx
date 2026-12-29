@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Eye, Send } from "lucide-react";
 import EmailEditor from "../../../components/EmailEditor";
+import { askConfirm } from "../../../lib/feedback";
 import { supabase } from "../../../lib/supabase";
 import { EMAIL_AUDIENCES } from "./types";
 
@@ -56,7 +57,7 @@ export default function ComposeTab({ draftId, onDraftSaved, onSent }: ComposeTab
   }
 
   async function sendCampaign() {
-    if (!confirm(`Send to ~${recipientCount ?? 0} recipients?`)) return;
+    if (!(await askConfirm({ title: `Send to about ${recipientCount ?? 0} people?`, body: "This can't be undone.", action: "Send now" }))) return;
     setBusy(true);
     setMessage(null);
 

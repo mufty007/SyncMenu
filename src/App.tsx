@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { useAuth } from "./context/AuthContext";
 import { isSupabaseConfigured } from "./lib/supabase";
+import { RouteTitle } from "./lib/pageTitle";
 import SetupNotice from "./pages/SetupNotice";
 
 // Route-level code splitting keeps the kiosk player bundle lean for
@@ -60,6 +61,7 @@ const PlatformIntegrationsPage = lazy(() => import("./pages/platform/Integration
 const PlatformSettingsPage = lazy(() => import("./pages/platform/PlatformSettingsPage"));
 const AdminsPage = lazy(() => import("./pages/platform/AdminsPage"));
 const AuditPage = lazy(() => import("./pages/platform/AuditPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const UnsubscribePage = lazy(() => import("./pages/UnsubscribePage"));
 
 function Spinner() {
@@ -158,6 +160,7 @@ export default function App() {
   return (
     <Suspense fallback={<Spinner />}>
       <ScrollToHash />
+      <RouteTitle />
       <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/for-designers" element={<ForDesigners />} />
@@ -312,7 +315,7 @@ export default function App() {
       <Route path="/order" element={<GuestOrderPage />} />
       <Route path="/order-status/:orderId" element={<GuestOrderStatusPage />} />
       <Route path="/order-status" element={<GuestOrderStatusPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   );

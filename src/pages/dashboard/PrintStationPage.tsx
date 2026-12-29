@@ -1,186 +1,219 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Printer } from "lucide-react";
+import PrintOnly from "../../components/PrintOnly";
+import PrintTicket, { type TicketPayload } from "../../components/orders/PrintTicket";
+import SettingsTabs from "../../components/SettingsTabs";
+import { EmptyState, Notice, PageHeader, Section } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
+import { errorMessage, saved, toast } from "../../lib/feedback";
+import { timeAgo } from "../../lib/format";
 import { subscribePrintJobs } from "../../lib/orders";
 import { supabase } from "../../lib/supabase";
 import type { PrintBridgeDevice, PrintJob } from "../../lib/types";
 
+const TOKEN_KEY = "syncmenu.printToken";
+const KIND = { kitchen: "Kitchen ticket", receipt: "Receipt", test: "Test print" };
+
 /**
- * Browser print station — claims queued jobs for a bridge device token and
- * renders a printable ticket (use OS print dialog / browser print to thermal).
- * For raw ESC/POS over USB/network, run tools/print-bridge with the same token.
+ * Browser print station: shows one ticket at a time to print through the
+ * computer's own print dialog. For raw ESC/POS, run tools/print-bridge instead.
  */
 export default function PrintStationPage() {
   const { restaurant } = useAuth();
+  const restaurantId = restaurant?.id;
   const [bridges, setBridges] = useState<PrintBridgeDevice[]>([]);
-  const [token, setToken] = useState(() => localStorage.getItem("syncmenu.printToken") ?? "");
-  const [jobs, setJobs] = useState<PrintJob[]>([]);
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) ?? "");
+  const [listening, setListening] = useState(false);
   const [active, setActive] = useState<PrintJob | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [polling, setPolling] = useState(false);
+  const [failed, setFailed] = useState<PrintJob[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!restaurant) return;
+    if (!restaurantId) return;
     void supabase
       .from("print_bridge_devices")
       .select("*")
-      .eq("restaurant_id", restaurant.id)
+      .eq("restaurant_id", restaurantId)
+      .order("created_at")
       .then(({ data }) => setBridges((data as PrintBridgeDevice[]) ?? []));
-  }, [restaurant]);
+  }, [restaurantId]);
 
+  const loadFailed = useCallback(async () => {
+    if (!restaurantId) return;
+    const { data, error: err } = await supabase
+      .from("print_jobs")
+      .select("*")
+      .eq("restaurant_id", restaurantId)
+      .eq("status", "failed")
+      .gte("created_at", new Date(Date.now() - 86_400_000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (!err) setFailed(data as PrintJob[]);
+  }, [restaurantId]);
+
+  // One claim at a time: a ticket claimed twice over would be hidden here.
+  const claiming = useRef(false);
   const claim = useCallback(async () => {
-    if (!token.trim()) return;
-    const { data, error } = await supabase.rpc("claim_print_jobs", {
-      p_device_token: token.trim(),
-      p_limit: 5,
-    });
-    if (error) {
-      setMessage(error.message);
-      return;
+    if (claiming.current) return;
+    claiming.current = true;
+    try {
+      const { data, error: err } = await supabase.rpc("claim_print_jobs", { p_device_token: token, p_limit: 1 });
+      if (err) {
+        setError(errorMessage(err));
+        return;
+      }
+      setError(null);
+      const job = (data as { jobs: PrintJob[] }).jobs[0];
+      if (job) setActive(job);
+    } finally {
+      claiming.current = false;
     }
-    const payload = data as { jobs: PrintJob[] };
-    const next = payload.jobs ?? [];
-    if (next.length) {
-      setJobs((prev) => [...prev, ...next]);
-      if (!active) setActive(next[0]);
-    }
-  }, [token, active]);
+  }, [token]);
 
+  const idle = listening && !active;
   useEffect(() => {
-    if (!polling || !token) return;
+    if (!idle) return;
     void claim();
     const t = setInterval(() => void claim(), 4000);
     return () => clearInterval(t);
-  }, [polling, token, claim]);
+  }, [idle, claim]);
 
   useEffect(() => {
-    if (!restaurant || !polling) return;
-    return subscribePrintJobs(restaurant.id, () => void claim());
-  }, [restaurant, polling, claim]);
+    if (!restaurantId) return;
+    void loadFailed();
+    const t = setInterval(() => void loadFailed(), 30_000);
+    const stop = subscribePrintJobs(restaurantId, () => void loadFailed());
+    return () => {
+      clearInterval(t);
+      stop();
+    };
+  }, [restaurantId, loadFailed]);
 
-  async function complete(ok: boolean) {
+  // Tell the server someone is still looking at this ticket.
+  const activeId = active?.id;
+  useEffect(() => {
+    if (!activeId) return;
+    const t = setInterval(async () => {
+      const { data, error: err } = await supabase.rpc("hold_print_job", { p_device_token: token, p_job_id: activeId });
+      if (err || data) return;
+      setActive((job) => (job?.id === activeId ? null : job));
+      toast("Another printer took that ticket.");
+    }, 30_000);
+    return () => clearInterval(t);
+  }, [activeId, token]);
+
+  async function finish(printed: boolean) {
     if (!active) return;
-    await supabase.rpc("complete_print_job", {
-      p_device_token: token.trim(),
-      p_job_id: active.id,
-      p_ok: ok,
-      p_error: ok ? null : "canceled from print station",
-    });
-    setJobs((list) => list.filter((j) => j.id !== active.id));
-    setActive(null);
+    setBusy(true);
+    const ok = await saved(
+      supabase.rpc("complete_print_job", {
+        p_device_token: token,
+        p_job_id: active.id,
+        p_ok: printed,
+        p_error: printed ? null : "Skipped at the print station",
+        p_skip: !printed,
+      })
+    );
+    setBusy(false);
+    if (ok) setActive(null);
   }
 
-  function start() {
-    localStorage.setItem("syncmenu.printToken", token.trim());
-    setPolling(true);
-    setMessage("Listening for print jobs…");
+  async function printAgain(job: PrintJob) {
+    setBusy(true);
+    if (await saved(supabase.rpc("reprint_job", { p_job_id: job.id }))) toast("Sent to the printer again.");
+    await loadFailed();
+    setBusy(false);
   }
 
-  const payload = (active?.payload ?? {}) as Record<string, unknown>;
-  const items = (payload.items as {
-    name: string;
-    qty: number;
-    instructions?: string;
-    options?: { name: string }[];
-  }[]) ?? [];
-
+  const known = bridges.some((b) => b.device_token === token);
   return (
-    <div className="max-w-2xl">
-      <h1 className="page-title">Print station</h1>
-      <p className="mt-1 text-sm text-smoke">
-        Keep this tab open on the counter tablet. For raw ESC/POS (USB or LAN), use the Node
-        bridge in <code className="rounded bg-cloud px-1">tools/print-bridge</code>.
-      </p>
+    <div>
+      <PageHeader
+        title="Print station"
+        subtitle="Keep this page open to print tickets from this computer. Tickets appear one at a time, oldest first."
+        back={{ to: "/app/ordering", label: "Ordering and printers" }}
+      />
+      <SettingsTabs />
+      <div className="max-w-2xl space-y-6">
+        {error && <Notice tone="red">{error}</Notice>}
+        <Section title="Printing as" hint="Use a different device from any print bridge that is already running.">
+          <div className="flex flex-wrap gap-2">
+            <select
+              className="input min-w-0 flex-1"
+              aria-label="Print device"
+              value={known ? token : ""}
+              disabled={listening}
+              onChange={(e) => setToken(e.target.value)}
+            >
+              <option value="">Choose a device</option>
+              {bridges.map((b) => (
+                <option key={b.id} value={b.device_token}>{b.name}</option>
+              ))}
+            </select>
+            {listening ? (
+              <button className="btn-secondary" disabled={Boolean(active)} onClick={() => setListening(false)}>Stop</button>
+            ) : (
+              <button
+                className="btn-primary"
+                disabled={!known}
+                onClick={() => {
+                  localStorage.setItem(TOKEN_KEY, token);
+                  setListening(true);
+                }}
+              >
+                Start
+              </button>
+            )}
+          </div>
+        </Section>
 
-      <div className="card mt-6 space-y-3 p-5">
-        <label className="block text-sm font-medium">
-          Bridge device token
-          <select
-            className="input mt-1"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
+        {active ? (
+          <Section
+            title={KIND[active.job_type]}
+            actions={<button className="btn-primary" onClick={() => window.print()}><Printer size={16} /> Print</button>}
           >
-            <option value="">Select or paste…</option>
-            {bridges.map((b) => (
-              <option key={b.id} value={b.device_token}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <input
-          className="input font-mono text-xs"
-          placeholder="Paste token"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-        />
-        <div className="flex gap-2">
-          <button className="btn-primary" disabled={!token || polling} onClick={start}>
-            Start listening
-          </button>
-          {polling && (
-            <button className="btn-ghost" onClick={() => setPolling(false)}>
-              Stop
-            </button>
-          )}
-        </div>
-        {message && <p className="text-sm text-smoke">{message}</p>}
+            <div className="rounded-2xl border border-mist">
+              <PrintTicket payload={{ ...(active.payload as TicketPayload), job_type: active.job_type }} />
+            </div>
+            <PrintOnly>
+              <PrintTicket payload={{ ...(active.payload as TicketPayload), job_type: active.job_type }} />
+            </PrintOnly>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button className="btn-secondary" disabled={busy} onClick={() => void finish(true)}>It printed, next ticket</button>
+              <button className="btn-ghost" disabled={busy} onClick={() => void finish(false)}>Skip this ticket</button>
+            </div>
+          </Section>
+        ) : (
+          listening && (
+            <div className="card">
+              <EmptyState icon={Printer} title="Waiting for tickets" hint="New tickets show up here by themselves." />
+            </div>
+          )
+        )}
+
+        {failed.length > 0 && (
+          <Section title="Didn't print" hint="Tickets from the last day that no printer could finish.">
+            <ul className="divide-y divide-mist border-t border-mist">
+              {failed.map((job) => {
+                const p = job.payload as TicketPayload;
+                const name = `${KIND[job.job_type]}${p.order_number ? ` for order #${p.order_number}` : ""}`;
+                return (
+                  <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{name}</p>
+                      <p className="text-xs text-smoke">{timeAgo(job.created_at)} · {job.last_error}</p>
+                    </div>
+                    <button className="btn-secondary" disabled={busy} aria-label={`Print again: ${name}`} onClick={() => void printAgain(job)}>
+                      Print again
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>
+        )}
       </div>
-
-      {active && (
-        <div className="card mt-6 p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold capitalize">{String(payload.job_type ?? active.job_type)} ticket</h2>
-            <button className="btn-primary" onClick={() => window.print()}>
-              Print
-            </button>
-          </div>
-          <div className="print-ticket mt-4 rounded-xl border border-mist bg-white p-4 font-mono text-sm">
-            <p className="text-center font-bold">{String(payload.restaurant_name ?? "")}</p>
-            <p className="text-center">
-              Order #{String(payload.order_number ?? "")} · {String(payload.source ?? "")}
-            </p>
-            {payload.table_label != null && (
-              <p className="text-center text-lg font-bold">Table {String(payload.table_label)}</p>
-            )}
-            {payload.guest_label != null && (
-              <p className="text-center">{String(payload.guest_label)}</p>
-            )}
-            <hr className="my-3" />
-            {items.map((item, i) => (
-              <div key={i} className="mb-2">
-                <p>
-                  {item.qty}× {item.name}
-                </p>
-                {(item.options ?? []).map((o, j) => (
-                  <p key={j} className="pl-3">
-                    + {o.name}
-                  </p>
-                ))}
-                {item.instructions && <p className="pl-3 text-xs">* {item.instructions}</p>}
-              </div>
-            ))}
-            {payload.message != null && <p>{String(payload.message)}</p>}
-            {payload.total != null && (
-              <>
-                <hr className="my-3" />
-                <p className="text-right font-bold">Total: {String(payload.total)}</p>
-              </>
-            )}
-          </div>
-          <div className="mt-4 flex gap-2">
-            <button className="btn-secondary" onClick={() => void complete(true)}>
-              Mark printed
-            </button>
-            <button className="btn-ghost text-alert" onClick={() => void complete(false)}>
-              Fail / skip
-            </button>
-          </div>
-        </div>
-      )}
-
-      {jobs.length > 1 && (
-        <p className="mt-4 text-sm text-smoke">{jobs.length - (active ? 1 : 0)} more in queue</p>
-      )}
     </div>
   );
 }

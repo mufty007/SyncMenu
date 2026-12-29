@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Download, Plug, RefreshCw, Unplug } from "lucide-react";
+import { askConfirm } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import SettingsTabs from "../../components/SettingsTabs";
 import { EmptyState, Notice, PageHeader } from "../../components/ui";
@@ -91,7 +92,7 @@ export default function IntegrationsPage() {
   }
 
   async function disconnect() {
-    if (!confirm("Disconnect Clover? Delivery menus will no longer update from SyncMenu.")) return;
+    if (!(await askConfirm({ title: "Disconnect Clover?", body: "Delivery menus will no longer update from SyncMenu.", action: "Disconnect", danger: true }))) return;
     setBusy(true);
     setError(null);
     const { error: err } = await supabase.functions.invoke("clover-disconnect", {

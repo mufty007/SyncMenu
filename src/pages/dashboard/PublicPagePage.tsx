@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Copy, ExternalLink, Printer, UtensilsCrossed } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { saved as trySave } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import { Notice, PageHeader } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
@@ -67,8 +68,9 @@ export default function PublicPagePage() {
   }
 
   async function toggleHubMenu(menu: Menu, show: boolean) {
-    setMenus((m) => m.map((x) => (x.id === menu.id ? { ...x, show_on_hub: show } : x)));
-    await supabase.from("menus").update({ show_on_hub: show }).eq("id", menu.id);
+    const put = (on: boolean) => setMenus((m) => m.map((x) => (x.id === menu.id ? { ...x, show_on_hub: on } : x)));
+    put(show);
+    await trySave(supabase.from("menus").update({ show_on_hub: show }).eq("id", menu.id), () => put(!show));
   }
 
   return (

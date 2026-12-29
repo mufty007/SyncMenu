@@ -4,6 +4,8 @@ import { Copy, Plus, Printer, Trash2 } from "lucide-react";
 import SettingsTabs from "../../components/SettingsTabs";
 import Toggle from "../../components/Toggle";
 import { Notice, PageHeader, Skeletons } from "../../components/ui";
+import BlurInput from "../../components/BlurInput";
+import { askConfirm, saved, toast } from "../../lib/feedback";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../lib/supabase";
 import type {
@@ -58,22 +60,31 @@ export default function OrderingSettingsPage() {
     void load();
   }, [load]);
 
+  /** Sends only what changed, so this page can't undo a change made elsewhere. */
   async function saveSettings(patch: Partial<RestaurantOrderingSettings>) {
     if (!restaurant || !settings) return;
+    const before = settings;
+    setSettings({ ...settings, ...patch });
     setSaving(true);
-    const next = { ...settings, ...patch, restaurant_id: restaurant.id };
-    const { data, error } = await supabase
-      .from("restaurant_ordering_settings")
-      .upsert(next)
-      .select("*")
-      .single();
+    await saved(
+      supabase
+        .from("restaurant_ordering_settings")
+        .upsert({ restaurant_id: restaurant.id, ...patch }, { onConflict: "restaurant_id" }),
+      () =>
+        setSettings((now) =>
+          now && { ...now, ...Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as keyof typeof before]])) }
+        )
+    );
     setSaving(false);
-    if (error) {
-      setMessage(error.message);
+  }
+
+  function saveTax(text: string) {
+    const percent = Number(text.trim().replace(",", ".").replace("%", ""));
+    if (!Number.isFinite(percent) || percent < 0 || percent > 50) {
+      toast("Enter a tax rate between 0 and 50.", true);
       return;
     }
-    setSettings(data as RestaurantOrderingSettings);
-    setMessage("Saved.");
+    void saveSettings({ tax_rate_bps: Math.round(percent * 100) });
   }
 
   async function addPrinter(type: "bridge" | "network_escpos") {
@@ -99,15 +110,17 @@ export default function OrderingSettingsPage() {
     setPrinters((list) => [...list, data as PrinterRow]);
   }
 
-  async function updatePrinter(id: string, patch: Partial<PrinterRow>) {
-    setPrinters((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
-    await supabase.from("printers").update(patch).eq("id", id);
+  async function updatePrinter(printer: PrinterRow, patch: Partial<PrinterRow>) {
+    const show = (p: Partial<PrinterRow>) => setPrinters((list) => list.map((x) => (x.id === printer.id ? { ...x, ...p } : x)));
+    show(patch);
+    await saved(supabase.from("printers").update(patch).eq("id", printer.id), () => show(printer));
   }
 
-  async function removePrinter(id: string) {
-    if (!confirm("Remove this printer?")) return;
-    setPrinters((list) => list.filter((p) => p.id !== id));
-    await supabase.from("printers").delete().eq("id", id);
+  async function removePrinter(printer: PrinterRow) {
+    if (!(await askConfirm({ title: `Remove "${printer.name}"?`, body: "Tickets waiting for it won't print.", action: "Remove printer", danger: true }))) return;
+    if (await saved(supabase.from("printers").delete().eq("id", printer.id))) {
+      setPrinters((list) => list.filter((p) => p.id !== printer.id));
+    }
   }
 
   async function testPrint(id: string) {
@@ -142,7 +155,7 @@ export default function OrderingSettingsPage() {
     );
   }
 
-  const taxPercent = (settings.tax_rate_bps / 100).toFixed(2);
+  const taxPercent = String(settings.tax_rate_bps / 100);
 
   return (
     <div>
@@ -185,18 +198,11 @@ export default function OrderingSettingsPage() {
         </label>
         <label className="block text-sm font-medium">
           Tax rate (%)
-          <input
+          <BlurInput
             className="input mt-1.5 block max-w-40 tabular-nums"
-            type="number"
-            min={0}
-            max={50}
-            step={0.01}
+            inputMode="decimal"
             value={taxPercent}
-            onChange={(e) =>
-              void saveSettings({
-                tax_rate_bps: Math.round(Number(e.target.value || 0) * 100),
-              })
-            }
+            onSave={saveTax}
           />
         </label>
         <Toggle
@@ -243,17 +249,18 @@ export default function OrderingSettingsPage() {
           return (
             <div key={p.id} className="rounded-xl border border-mist p-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <input
+                <BlurInput
                   aria-label="Printer name"
                   className="input max-w-xs font-medium"
+                  required
                   value={p.name}
-                  onChange={(e) => void updatePrinter(p.id, { name: e.target.value })}
+                  onSave={(name) => void updatePrinter(p, { name: name.trim() })}
                 />
                 <div className="flex gap-1">
                   <button className="btn-ghost" onClick={() => void testPrint(p.id)}>
                     <Printer size={14} /> Test
                   </button>
-                  <button aria-label={`Remove ${p.name}`} className="icon-btn icon-btn-danger" onClick={() => void removePrinter(p.id)}>
+                  <button aria-label={`Remove ${p.name}`} className="icon-btn icon-btn-danger" onClick={() => void removePrinter(p)}>
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -261,9 +268,10 @@ export default function OrderingSettingsPage() {
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 <select
                   className="input"
+                  aria-label={`What ${p.name} prints`}
                   value={p.role}
                   onChange={(e) =>
-                    void updatePrinter(p.id, {
+                    void updatePrinter(p, {
                       role: e.target.value as "kitchen" | "receipt",
                     })
                   }
@@ -275,37 +283,39 @@ export default function OrderingSettingsPage() {
                   <input
                     type="checkbox"
                     checked={p.enabled}
-                    onChange={(e) => void updatePrinter(p.id, { enabled: e.target.checked })}
+                    onChange={(e) => void updatePrinter(p, { enabled: e.target.checked })}
                   />
                   Enabled
                 </label>
-                <p className="text-xs text-smoke self-center capitalize">{p.type.replace("_", " ")}</p>
+                <select
+                  className="input"
+                  aria-label={`Paper width of ${p.name}`}
+                  value={p.paper_width <= 32 ? 32 : 48}
+                  onChange={(e) => void updatePrinter(p, { paper_width: Number(e.target.value) })}
+                >
+                  <option value={48}>80 mm paper</option>
+                  <option value={32}>58 mm paper</option>
+                </select>
               </div>
               {p.type === "network_escpos" && (
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <input
+                  <BlurInput
                     className="input"
-                    placeholder="Host IP"
+                    aria-label={`IP address of ${p.name}`}
+                    placeholder="IP address"
                     value={String(conn.host ?? "")}
-                    onChange={(e) =>
-                      void updatePrinter(p.id, {
-                        connection: { ...conn, host: e.target.value, port: conn.port ?? 9100 },
-                      })
+                    onSave={(host) =>
+                      void updatePrinter(p, { connection: { ...conn, host: host.trim(), port: conn.port ?? 9100 } })
                     }
                   />
-                  <input
+                  <BlurInput
                     className="input"
-                    type="number"
+                    aria-label={`Port of ${p.name}`}
+                    inputMode="numeric"
                     placeholder="Port"
-                    value={Number(conn.port ?? 9100)}
-                    onChange={(e) =>
-                      void updatePrinter(p.id, {
-                        connection: {
-                          ...conn,
-                          host: conn.host ?? "",
-                          port: Number(e.target.value) || 9100,
-                        },
-                      })
+                    value={String(conn.port ?? 9100)}
+                    onSave={(port) =>
+                      void updatePrinter(p, { connection: { ...conn, host: conn.host ?? "", port: Number(port) || 9100 } })
                     }
                   />
                 </div>

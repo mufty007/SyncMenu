@@ -3,6 +3,8 @@ import { ImagePlus } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import SettingsTabs from "../../components/SettingsTabs";
 import { Notice, PageHeader } from "../../components/ui";
+import { errorMessage } from "../../lib/feedback";
+import { assertStorageRoom } from "../../lib/uploadMedia";
 import { useAuth } from "../../context/AuthContext";
 
 const CURRENCIES = ["USD", "GBP", "EUR", "CAD", "AUD"];
@@ -48,6 +50,14 @@ export default function SettingsPage() {
     const ext = file.name.split(".").pop() ?? "png";
     const path = `${restaurant!.id}/logo-${Date.now()}.${ext}`;
     setBusy(true);
+    setError(null);
+    try {
+      await assertStorageRoom(restaurant!.id, file.size);
+    } catch (e) {
+      setBusy(false);
+      setError(errorMessage(e));
+      return;
+    }
     const { error: err } = await supabase.storage.from("menu-images").upload(path, file, {
       upsert: true,
     });
@@ -57,10 +67,11 @@ export default function SettingsPage() {
       return;
     }
     const { data } = supabase.storage.from("menu-images").getPublicUrl(path);
-    await supabase
+    const { error: saveErr } = await supabase
       .from("restaurants")
       .update({ logo_url: data.publicUrl })
       .eq("id", restaurant!.id);
+    if (saveErr) setError(errorMessage(saveErr));
     await refreshRestaurant();
     setBusy(false);
   }

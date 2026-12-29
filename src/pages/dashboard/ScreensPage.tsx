@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { usePlanLimits } from "../../lib/usePlanLimits";
 import type { Playlist, Screen } from "../../lib/types";
+import { askConfirm, saved } from "../../lib/feedback";
 import { isScreenOnline, timeAgo } from "../../lib/format";
 
 export default function ScreensPage() {
@@ -53,18 +54,18 @@ export default function ScreensPage() {
           ? { assigned_menu_id: value.slice(5), assigned_playlist_id: null }
           : { assigned_menu_id: null, assigned_playlist_id: value.slice(9) };
     setScreens((s) => s!.map((x) => (x.id === screen.id ? { ...x, ...patch } : x)));
-    await supabase.from("screens").update(patch).eq("id", screen.id);
+    await saved(supabase.from("screens").update(patch).eq("id", screen.id), () => void load());
   }
 
   async function rename(screen: Screen, name: string) {
     setScreens((s) => s!.map((x) => (x.id === screen.id ? { ...x, name } : x)));
-    await supabase.from("screens").update({ name }).eq("id", screen.id);
+    await saved(supabase.from("screens").update({ name }).eq("id", screen.id), () => void load());
   }
 
   async function removeScreen(screen: Screen) {
-    if (!confirm(`Remove "${screen.name}"? The TV will stop displaying and its token is revoked.`)) return;
+    if (!(await askConfirm({ title: `Remove "${screen.name}"?`, body: "The TV stops showing your menu. You can pair it again later.", action: "Remove screen", danger: true }))) return;
     setScreens((s) => s!.filter((x) => x.id !== screen.id));
-    await supabase.from("screens").delete().eq("id", screen.id);
+    await saved(supabase.from("screens").delete().eq("id", screen.id), () => void load());
   }
 
   function submitCode(e: FormEvent) {

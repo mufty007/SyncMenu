@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { formatPrice } from "../lib/format";
 import { addCartLine, hasOptions, optionNames } from "../lib/options";
@@ -7,8 +7,64 @@ import type { GuestPayOptions } from "../lib/payments";
 import type { CartLine, GuestPaymentMethod, MenuItem, OrderItemOption } from "../lib/types";
 import ItemOptionsSheet from "./ItemOptionsSheet";
 
-export function useGuestCart() {
-  const [cart, setCart] = useState<CartLine[]>([]);
+const cartKey = (place: string) => `syncmenu.cart.${place}`;
+
+function readCart(place: string): CartLine[] {
+  try {
+    const lines = JSON.parse(sessionStorage.getItem(cartKey(place)) ?? "[]");
+    return Array.isArray(lines) ? lines : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Takes out what is no longer sold and updates prices that changed. */
+function refreshCart(cart: CartLine[], items: MenuItem[]): CartLine[] {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  return cart.flatMap((line) => {
+    const item = byId.get(line.menu_item_id);
+    if (!item || item.available === false) return [];
+    let price = Number(item.price);
+    for (const o of line.options) {
+      const choice = item.option_groups?.find((g) => g.id === o.group_id)?.choices.find((c) => c.id === o.choice_id);
+      if (!choice) return [];
+      price += Number(choice.price_delta);
+    }
+    return [{ ...line, name: item.name, unit_price: price }];
+  });
+}
+
+/**
+ * `place` is the table or restaurant this cart is for. The cart survives a
+ * reload, then is checked against `items` once the menu has loaded.
+ */
+export function useGuestCart(place: string, items: MenuItem[] | undefined) {
+  const [cart, setCart] = useState<CartLine[]>(() => readCart(place));
+  const [removed, setRemoved] = useState(false);
+  useEffect(() => {
+    try {
+      if (cart.length) sessionStorage.setItem(cartKey(place), JSON.stringify(cart));
+      else sessionStorage.removeItem(cartKey(place));
+    } catch {
+      // Private browsing: the cart just won't survive a reload.
+    }
+  }, [cart, place]);
+  useEffect(() => {
+    if (!items || cart.length === 0) return;
+    const next = refreshCart(cart, items);
+    if (JSON.stringify(next) === JSON.stringify(cart)) return;
+    if (next.length < cart.length) setRemoved(true);
+    setCart(next);
+  }, [items, cart]);
+
+  /** The order is placed, so a reload must not offer to send it again. */
+  function forget() {
+    try {
+      sessionStorage.removeItem(cartKey(place));
+    } catch {
+      // Nothing was stored.
+    }
+  }
   const [open, setOpen] = useState(false);
 
   /** The item whose options are being chosen. */
@@ -39,6 +95,7 @@ export function useGuestCart() {
 
   function clear() {
     setCart([]);
+    setRemoved(false);
     setOpen(false);
   }
 
@@ -55,6 +112,8 @@ export function useGuestCart() {
     addChosen,
     updateQty,
     clear,
+    forget,
+    removed,
     count,
     subtotal,
     setCart,
@@ -129,6 +188,7 @@ export function GuestCartSheet({
   tipPrompts,
   pay,
   submitting,
+  removed,
   onSubmit,
 }: {
   open: boolean;
@@ -144,6 +204,7 @@ export function GuestCartSheet({
   tipPrompts: number[];
   pay: GuestPayOptions;
   submitting: boolean;
+  removed: boolean;
   onSubmit: (opts: GuestSubmit) => Promise<void>;
 }) {
   const [guestLabel, setGuestLabel] = useState("");
@@ -194,6 +255,11 @@ export function GuestCartSheet({
           </button>
         </div>
 
+        {removed && (
+          <p role="status" className="mb-2 rounded-2xl bg-amber/15 px-4 py-2.5 text-sm font-medium">
+            Something you picked just sold out, so we took it off your order.
+          </p>
+        )}
         <ul className="divide-y divide-mist">
           {cart.map((line, index) => (
             <li key={`${line.menu_item_id}-${index}`} className="py-4">

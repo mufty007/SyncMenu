@@ -8,6 +8,7 @@ import {
   ShieldBan,
   ShieldCheck,
 } from "lucide-react";
+import { askConfirm, saved } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import { stripeCustomerUrl } from "../../lib/stripeLinks";
 import { StatusBadge } from "./ui";
@@ -106,16 +107,18 @@ export default function TenantDetailPage() {
 
   async function suspend(suspendAccount: boolean) {
     if (!tenant) return;
-    if (suspendAccount && !confirm(`Suspend "${tenant.name}"? Their screens will stop displaying.`)) {
+    if (suspendAccount && !(await askConfirm({ title: `Suspend "${tenant.name}"?`, body: "Their screens will stop displaying.", action: "Suspend", danger: true }))) {
       return;
     }
     setBusy(true);
-    await supabase.rpc("admin_suspend_tenant", {
-      p_id: tenant.id,
-      p_suspend: suspendAccount,
-      p_reason: reason || null,
-    });
-    setReason("");
+    const done = await saved(
+      supabase.rpc("admin_suspend_tenant", {
+        p_id: tenant.id,
+        p_suspend: suspendAccount,
+        p_reason: reason || null,
+      })
+    );
+    if (done) setReason("");
     setBusy(false);
     void load();
   }
@@ -123,7 +126,7 @@ export default function TenantDetailPage() {
   async function extendTrial() {
     if (!tenant) return;
     setBusy(true);
-    await supabase.rpc("admin_extend_trial", { p_id: tenant.id, p_days: days });
+    await saved(supabase.rpc("admin_extend_trial", { p_id: tenant.id, p_days: days }));
     setBusy(false);
     void load();
   }
@@ -168,11 +171,9 @@ export default function TenantDetailPage() {
   }
 
   async function clearSubscription() {
-    if (!tenant || !confirm("Clear subscription record? Stripe billing is unchanged.")) return;
+    if (!tenant || !(await askConfirm({ title: "Clear the subscription record?", body: "Stripe billing is unchanged.", action: "Clear record", danger: true }))) return;
     setBusy(true);
-    await supabase.rpc("admin_clear_tenant_subscription", {
-      p_restaurant_id: tenant.id,
-    });
+    await saved(supabase.rpc("admin_clear_tenant_subscription", { p_restaurant_id: tenant.id }));
     setBusy(false);
     void load();
   }

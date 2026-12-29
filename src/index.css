@@ -228,6 +228,12 @@ body {
   box-shadow: 0 18px 40px rgba(31, 41, 51, 0.1);
 }
 
+@media screen {
+  .print-only {
+    display: none;
+  }
+}
+
 /* Print kit (QR posters, tents, stickers) */
 @media print {
   @page {
@@ -242,6 +248,9 @@ body {
   }
   .print-sheet {
     box-shadow: none !important;
+  }
+  body:has(> .print-only) > #root {
+    display: none;
   }
   }
 

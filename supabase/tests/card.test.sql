@@ -136,3 +136,4 @@ reset role;
 update payment_accounts set disconnected_at = now();
 select t.throws('select t.guest(''card'')', 'not available', 'disconnecting stops card orders');
 select t.ok(get_guest_order_status(t.g('o2')::uuid) @> '{"order": {"refunded": 2.00}}', 'guests see their refund');
+select t.ok(get_guest_order_status(t.g('o5')::uuid)->'order' @> '{"subtotal": 4.00, "tax": 0.40, "tip": 0, "items": [{"name": "Fries", "qty": 1, "line_total": 4.00, "options": []}]}', 'guests see what they ordered');

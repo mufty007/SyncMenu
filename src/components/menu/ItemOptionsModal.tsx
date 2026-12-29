@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-react";
 import Toggle from "../Toggle";
 import { formatPrice } from "../../lib/format";
 import { optionRule } from "../../lib/options";
+import { askConfirm } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import type { OptionGroup } from "../../lib/types";
 
@@ -244,7 +245,7 @@ function GroupForm({
   async function remove() {
     if (!group) return;
     const where = usedBy ? ` It will be removed from ${usedBy} item${usedBy === 1 ? "" : "s"}.` : "";
-    if (!confirm(`Delete "${group.name}"?${where}`)) return;
+    if (!(await askConfirm({ title: `Delete "${group.name}"?`, body: where.trim(), action: "Delete", danger: true }))) return;
     setBusy(true);
     const { error: err } = await supabase.from("option_groups").delete().eq("id", group.id);
     if (err) {

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowDown, ArrowLeft, ArrowUp, Film, Plus, Trash2 } from "lucide-react";
+import { askConfirm, saved } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
+import BlurInput from "../../components/BlurInput";
 import type { MediaAsset, Menu, Playlist, PlaylistSlide, Transition } from "../../lib/types";
 
 type SlideRow = PlaylistSlide & { media?: MediaAsset | null };
@@ -73,20 +75,20 @@ export default function PlaylistEditorPage() {
   }
 
   async function rename(name: string) {
-    setPlaylist((p) => (p ? { ...p, name } : p));
-    await supabase.from("playlists").update({ name }).eq("id", playlist!.id);
+    const before = playlist!;
+    setPlaylist({ ...before, name });
+    await saved(supabase.from("playlists").update({ name }).eq("id", before.id), () => setPlaylist(before));
   }
 
   async function deletePlaylist() {
-    if (!confirm(`Delete "${playlist!.name}"? Screens showing it will go blank.`)) return;
-    await supabase.from("playlists").delete().eq("id", playlist!.id);
-    navigate("/app/playlists");
+    if (!(await askConfirm({ title: `Delete "${playlist!.name}"?`, body: "Screens showing it will go blank.", action: "Delete playlist", danger: true }))) return;
+    if (await saved(supabase.from("playlists").delete().eq("id", playlist!.id))) navigate("/app/playlists");
   }
 
   async function addMenuSlide() {
     if (!addMenuId) return;
     const sort = slides.length ? Math.max(...slides.map((s) => s.sort_order)) + 1 : 0;
-    const { data } = await supabase
+    const added = await supabase
       .from("playlist_slides")
       .insert({
         playlist_id: playlist!.id,
@@ -96,14 +98,15 @@ export default function PlaylistEditorPage() {
       })
       .select("*, media:media_assets(*)")
       .single();
-    if (data) setSlides((s) => [...s, data as SlideRow]);
+    if (!(await saved(Promise.resolve(added)))) return;
+    setSlides((s) => [...s, added.data as SlideRow]);
     setAddMenuId("");
   }
 
   async function addMediaSlide() {
     if (!addMediaId) return;
     const sort = slides.length ? Math.max(...slides.map((s) => s.sort_order)) + 1 : 0;
-    const { data } = await supabase
+    const added = await supabase
       .from("playlist_slides")
       .insert({
         playlist_id: playlist!.id,
@@ -113,18 +116,21 @@ export default function PlaylistEditorPage() {
       })
       .select("*, media:media_assets(*)")
       .single();
-    if (data) setSlides((s) => [...s, data as SlideRow]);
+    if (!(await saved(Promise.resolve(added)))) return;
+    setSlides((s) => [...s, added.data as SlideRow]);
     setAddMediaId("");
   }
 
   async function patchSlide(id: string, patch: Partial<PlaylistSlide>) {
+    const before = slides;
     setSlides((s) => s.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-    await supabase.from("playlist_slides").update(patch).eq("id", id);
+    await saved(supabase.from("playlist_slides").update(patch).eq("id", id), () => setSlides(before));
   }
 
   async function removeSlide(id: string) {
+    const before = slides;
     setSlides((s) => s.filter((x) => x.id !== id));
-    await supabase.from("playlist_slides").delete().eq("id", id);
+    await saved(supabase.from("playlist_slides").delete().eq("id", id), () => setSlides(before));
   }
 
   async function moveSlide(index: number, dir: -1 | 1) {
@@ -134,10 +140,13 @@ export default function PlaylistEditorPage() {
     [next[index], next[target]] = [next[target], next[index]];
     const reordered = next.map((s, i) => ({ ...s, sort_order: i }));
     setSlides(reordered);
-    await Promise.all(
-      reordered.map((s) =>
-        supabase.from("playlist_slides").update({ sort_order: s.sort_order }).eq("id", s.id)
-      )
+    await saved(
+      Promise.all(
+        reordered.map((s) =>
+          supabase.from("playlist_slides").update({ sort_order: s.sort_order }).eq("id", s.id)
+        )
+      ).then((all) => ({ error: all.find((r) => r.error)?.error ?? null })),
+      () => setSlides(slides)
     );
   }
 
@@ -147,12 +156,12 @@ export default function PlaylistEditorPage() {
         <Link to="/app/playlists" className="icon-btn" aria-label="Back to playlists">
           <ArrowLeft size={16} />
         </Link>
-        <input
+        <BlurInput
           aria-label="Playlist name"
           className="page-title min-w-0 flex-1 rounded-xl border border-transparent bg-transparent px-2 py-1 outline-none hover:border-mist focus:border-brand focus:bg-white"
           value={playlist.name}
-          onChange={(e) => setPlaylist({ ...playlist, name: e.target.value })}
-          onBlur={(e) => void rename(e.target.value.trim() || "Untitled playlist")}
+          required
+          onSave={(name) => void rename(name.trim())}
         />
         <button
           className="btn-ghost text-alert hover:bg-alert/10 hover:text-alert"
@@ -241,15 +250,13 @@ export default function PlaylistEditorPage() {
             )}
             <label className="flex items-center gap-2 text-sm text-smoke">
               Shows for
-              <input
-                type="number"
-                min={3}
-                max={600}
+              <BlurInput
+                inputMode="numeric"
                 className="input w-20 py-1.5"
-                value={slide.duration_seconds}
-                onChange={(e) =>
+                value={String(slide.duration_seconds)}
+                onSave={(v) =>
                   void patchSlide(slide.id, {
-                    duration_seconds: Math.min(600, Math.max(3, Number(e.target.value) || 15)),
+                    duration_seconds: Math.round(Math.min(600, Math.max(3, Number(v) || 15))),
                   })
                 }
               />

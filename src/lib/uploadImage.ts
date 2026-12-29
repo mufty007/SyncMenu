@@ -1,12 +1,14 @@
 import { supabase } from "./supabase";
+import { assertStorageRoom } from "./uploadMedia";
 import { optimizeImageForUpload, storagePathFromPublicUrl } from "./imageOptimize";
 
-/** Optimize, upload to menu-images, return public URL. */
+/** Optimize, upload to menu-images, return public URL. Paths start with the restaurant id. */
 export async function uploadMenuImage(
   path: string,
   file: File
 ): Promise<string> {
   const optimized = await optimizeImageForUpload(file);
+  await assertStorageRoom(path.split("/")[0], optimized.size);
   const { error } = await supabase.storage.from("menu-images").upload(path, optimized, {
     upsert: true,
     contentType: optimized.type,

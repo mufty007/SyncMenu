@@ -10,6 +10,7 @@ import TableSeat, {
 } from "../../components/pos/TableSeat";
 import { useAuth } from "../../context/AuthContext";
 import { subscribe } from "../../lib/live";
+import { saved } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import type { FloorPlan, FloorTable, Order, RestaurantOrderingSettings } from "../../lib/types";
 
@@ -248,7 +249,7 @@ export default function FloorPlanPage() {
     const table = tablesRef.current.find((t) => t.id === dragging.id);
     setDragging(null);
     if (table) {
-      await supabase.from("floor_tables").update({ x: table.x, y: table.y }).eq("id", table.id);
+      await saved(supabase.from("floor_tables").update({ x: table.x, y: table.y }).eq("id", table.id));
     }
   }
 

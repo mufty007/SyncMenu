@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import Logo from "../components/Logo";
 import CustomerMenuList from "../components/CustomerMenuList";
@@ -11,6 +11,7 @@ import {
 } from "../components/GuestOrderCart";
 import { useGuestCheckout } from "../lib/guestCheckout";
 import type { GuestPayOptions } from "../lib/payments";
+import { usePageTitle } from "../lib/pageTitle";
 import { subscribe } from "../lib/live";
 import { supabase } from "../lib/supabase";
 import type { MenuItem, MenuSection, TemplateConfig } from "../lib/types";
@@ -46,7 +47,9 @@ export default function GuestOrderPage() {
   const restaurantIdParam = search.get("r");
   const [ctx, setCtx] = useState<OrderingContext | null>(null);
   const [menuIndex, setMenuIndex] = useState(0);
-  const cartApi = useGuestCart();
+  const menuItems = useMemo(() => ctx?.menus?.flatMap((m) => m.sections).flatMap((s) => s.items), [ctx?.menus]);
+  const cartApi = useGuestCart(token ?? restaurantIdParam ?? "", menuItems);
+  usePageTitle(ctx?.restaurant && `Order at ${ctx.restaurant.name}`);
   const { submit, submitting, done, setDone } = useGuestCheckout(cartApi, {
     restaurantId: ctx?.restaurant?.id,
     tableId: ctx?.table?.id,
@@ -185,6 +188,7 @@ export default function GuestOrderPage() {
         tipPrompts={(ctx.tip_prompts as number[]) ?? [15, 18, 20]}
         pay={ctx.pay ?? { card: false, counter: true }}
         submitting={submitting}
+        removed={cartApi.removed}
         onSubmit={submit}
       />
     </div>

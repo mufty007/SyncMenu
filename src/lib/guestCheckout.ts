@@ -57,6 +57,7 @@ export function useGuestCheckout(
       if (order.status === "awaiting_payment") {
         // Going back from the payment page lands on the order, not the cart.
         window.history.replaceState(window.history.state, "", `/order-status/${order.id}`);
+        cartApi.forget();
         let failed = false;
         try {
           await openCardPayment(order.id);

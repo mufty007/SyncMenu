@@ -37,6 +37,7 @@ import { boardDimensions } from "../../templates/shared";
 import { StudioElementView, scaffoldFromTemplate, scaffoldStudio } from "../../templates/StudioBoard";
 import Toggle from "../../components/Toggle";
 import { deleteMenuImageUrl, uploadMenuImage } from "../../lib/uploadImage";
+import { askConfirm, errorMessage, saved, toast } from "../../lib/feedback";
 import { uploadMenuMedia } from "../../lib/uploadMedia";
 
 type SectionWithItems = MenuSection & { items: MenuItem[] };
@@ -236,7 +237,7 @@ export default function StudioPage() {
       if (forBackground) void deleteMenuImageUrl(config?.backgroundImage);
       return publicUrl;
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Upload failed");
+      toast(errorMessage(err, "Upload failed"), true);
       return null;
     }
   }
@@ -344,14 +345,16 @@ export default function StudioPage() {
                 <button
                   key={t.id}
                   className="w-full rounded-lg border border-white/10 px-3 py-2 text-left text-sm text-white/80 transition-colors hover:border-brand hover:text-white"
-                  onClick={() => {
-                    if (!confirm(`Replace canvas with the ${t.label} starter layout?`)) return;
+                  onClick={async () => {
+                    if (!(await askConfirm({ title: `Use the ${t.label} layout?`, body: "It replaces everything on this canvas.", action: "Replace canvas", danger: true }))) return;
                     const next = scaffoldFromTemplate(t.id, menu!.orientation, sections, config!.accent);
                     setDoc(next);
-                    void supabase
-                      .from("menus")
-                      .update({ template_config: { ...config, studio: next } })
-                      .eq("id", menu!.id);
+                    await saved(
+                      supabase
+                        .from("menus")
+                        .update({ template_config: { ...config, studio: next } })
+                        .eq("id", menu!.id)
+                    );
                   }}
                 >
                   {t.label}
@@ -498,7 +501,7 @@ export default function StudioPage() {
                     opacity: 100,
                   });
                 } catch (err) {
-                  alert(err instanceof Error ? err.message : "Upload failed");
+                  toast(errorMessage(err, "Upload failed"), true);
                 }
               }}
             />
@@ -526,7 +529,7 @@ export default function StudioPage() {
                     opacity: 100,
                   });
                 } catch (err) {
-                  alert(err instanceof Error ? err.message : "Upload failed");
+                  toast(errorMessage(err, "Upload failed"), true);
                 }
               }}
             />

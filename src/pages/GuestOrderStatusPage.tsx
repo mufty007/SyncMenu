@@ -6,6 +6,7 @@ import { formatPrice } from "../lib/format";
 import { callFunction } from "../lib/functions";
 import { openCardPayment } from "../lib/guestCheckout";
 import { subscribe } from "../lib/live";
+import { usePageTitle } from "../lib/pageTitle";
 import { orderStatusLabel } from "../lib/orders";
 import type { GuestPayOptions } from "../lib/payments";
 import { supabase } from "../lib/supabase";
@@ -17,7 +18,12 @@ interface StatusPayload {
     order_number: number;
     order_status: string;
     payment_status: string;
+    subtotal?: number;
+    tax?: number;
+    tip?: number;
     total: number;
+    /** Missing until the database is updated. */
+    items?: { id: string; name: string; qty: number; line_total: number; instructions: string; options: string[] }[];
     refunded: number;
     guest_label: string | null;
     table_label: string | null;
@@ -63,6 +69,7 @@ export default function GuestOrderStatusPage() {
     else setData((d as StatusPayload) ?? { status: "not_found" });
   }, [orderId]);
 
+  usePageTitle(data?.order && `Order #${data.order.order_number}`);
   const status = data?.order?.order_status;
   const unpaid = status === "awaiting_payment";
 
@@ -194,7 +201,36 @@ export default function GuestOrderStatusPage() {
         )}
       </section>
 
-      <section className="card mt-4 flex items-baseline justify-between gap-4 p-6">
+      <section className="card mt-4 p-6">
+        {(order.items ?? []).length > 0 && (
+          <div className="mb-4 border-b border-mist pb-4 text-sm">
+            <ul className="space-y-2.5">
+              {order.items!.map((i) => (
+                <li key={i.id} className="flex justify-between gap-4">
+                  <div className="min-w-0">
+                    <p>{i.qty}× {i.name}</p>
+                    {i.options.length > 0 && <p className="text-smoke">{i.options.join(", ")}</p>}
+                    {i.instructions && <p className="text-smoke">{i.instructions}</p>}
+                  </div>
+                  <span className="shrink-0 tabular-nums">{money(i.line_total)}</span>
+                </li>
+              ))}
+            </ul>
+            {(Number(order.tax) > 0 || Number(order.tip) > 0) && (
+              <dl className="mt-3 space-y-1 text-smoke">
+                {[["Subtotal", order.subtotal], ["Tax", order.tax], ["Tip", order.tip]].map(([label, value]) =>
+                  Number(value) > 0 && (
+                    <div key={label} className="flex justify-between gap-4">
+                      <dt>{label}</dt>
+                      <dd className="tabular-nums">{money(Number(value))}</dd>
+                    </div>
+                  )
+                )}
+              </dl>
+            )}
+          </div>
+        )}
+        <div className="flex items-baseline justify-between gap-4">
         <p>
           Total <span className="font-semibold tabular-nums">{money(order.total)}</span>
         </p>
@@ -206,6 +242,7 @@ export default function GuestOrderStatusPage() {
             <span className="block">{money(order.refunded)} refunded</span>
           )}
         </p>
+        </div>
       </section>
       {error && unpaid && (
         <p role="alert" className="mt-4 rounded-2xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert">

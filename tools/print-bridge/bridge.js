@@ -55,40 +55,78 @@ async function rpc(fn, args) {
   return data;
 }
 
-function escposEncode(payload) {
+/** Guests type names and notes, so never pass their control codes to the printer. */
+const clean = (v) => String(v ?? "").replace(/[\x00-\x1f\x7f]+/g, " ").trim();
+const amount = (n) => Number(n || 0).toFixed(2);
+
+function wrap(text, width) {
+  const lines = [];
+  let line = "";
+  for (let word of clean(text).split(/\s+/)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = "";
+    }
+    while (word.length > width) {
+      lines.push(word.slice(0, width));
+      word = word.slice(width);
+    }
+    line = line ? `${line} ${word}` : word;
+  }
+  return [...lines, line];
+}
+
+/** Text on the left, a price in line on the right. */
+function row(left, right, width) {
+  const lines = wrap(left, width - right.length - 1);
+  lines[0] = lines[0].padEnd(width - right.length) + right;
+  return lines;
+}
+
+function escposEncode(payload, paperWidth) {
+  const width = Math.min(Math.max(Number(paperWidth) || 48, 24), 64);
+  const receipt = payload.job_type === "receipt";
   const ESC = "\x1b";
   const GS = "\x1d";
-  const lines = [];
-  lines.push(ESC + "@"); // init
-  lines.push(ESC + "a" + "\x01"); // center
-  lines.push(ESC + "!" + "\x18"); // double
-  lines.push(String(payload.restaurant_name || "SyncMenu") + "\n");
-  lines.push(ESC + "!" + "\x00");
-  lines.push(`Order #${payload.order_number ?? ""} (${payload.source ?? ""})\n`);
-  if (payload.table_label) lines.push(`TABLE ${payload.table_label}\n`);
-  if (payload.guest_label) lines.push(`${payload.guest_label}\n`);
-  if (payload.job_type === "test") {
-    lines.push(`${payload.message || "Test print"}\n`);
+  const out = [];
+  const print = (lines) => out.push(...lines.map((l) => `${l}\n`));
+  const rule = () => print(["-".repeat(width)]);
+  out.push(ESC + "@"); // init
+  out.push(ESC + "a" + "\x01"); // center
+  out.push(ESC + "!" + "\x18"); // bold, double height
+  print(wrap(payload.restaurant_name || "SyncMenu", width));
+  if (payload.table_label) print(wrap(`TABLE ${clean(payload.table_label)}`, width));
+  out.push(ESC + "!" + "\x00");
+  if (payload.order_number != null) {
+    print([`Order #${payload.order_number}${payload.round > 1 ? `  Round ${payload.round}` : ""}`]);
   }
-  lines.push("--------------------------------\n");
-  lines.push(ESC + "a" + "\x00"); // left
+  if (payload.guest_label) print(wrap(payload.guest_label, width));
+  if (payload.created_at) print([new Date(payload.created_at).toLocaleString("en-GB").replace(",", "")]);
+  if (payload.job_type === "test") print(wrap(payload.message || "Test print", width));
+  out.push(ESC + "a" + "\x00"); // left
+  rule();
   for (const item of payload.items || []) {
-    lines.push(`${item.qty}x ${item.name}\n`);
-    for (const o of item.options || []) lines.push(`  + ${o.name}\n`);
-    if (item.instructions) lines.push(`  * ${item.instructions}\n`);
+    const name = `${item.qty}x ${clean(item.name)}`;
+    print(receipt ? row(name, amount(item.line_total), width) : wrap(name, width));
+    for (const o of item.options || []) print(wrap(o.name, width - 4).map((l) => `  + ${l}`));
+    if (!receipt && item.instructions) print(wrap(item.instructions, width - 4).map((l) => `  * ${l}`));
   }
-  if (payload.notes) {
-    lines.push("--------------------------------\n");
-    lines.push(`Note: ${payload.notes}\n`);
+  if (!receipt && payload.notes) {
+    rule();
+    print(wrap(`Note: ${clean(payload.notes)}`, width));
   }
-  if (payload.total != null && payload.job_type === "receipt") {
-    lines.push("--------------------------------\n");
-    lines.push(ESC + "a" + "\x02"); // right
-    lines.push(`TOTAL ${payload.total}\n`);
+  if (receipt) {
+    rule();
+    print(row("Subtotal", amount(payload.subtotal), width));
+    if (Number(payload.tax) > 0) print(row("Tax", amount(payload.tax), width));
+    if (Number(payload.tip) > 0) print(row("Tip", amount(payload.tip), width));
+    out.push(ESC + "!" + "\x18");
+    print(row(`TOTAL ${clean(payload.currency)}`.trim(), amount(payload.total), width));
+    out.push(ESC + "!" + "\x00");
   }
-  lines.push("\n\n");
-  lines.push(GS + "V" + "\x00"); // partial cut
-  return Buffer.from(lines.join(""), "utf8");
+  out.push("\n\n\n");
+  out.push(GS + "V" + "\x00"); // cut
+  return Buffer.from(out.join(""), "utf8");
 }
 
 function sendTcp(host, port, buf) {
@@ -114,7 +152,7 @@ function sendTcp(host, port, buf) {
 async function printJob(job) {
   const printer = job.printer || {};
   const conn = printer.connection || {};
-  const bytes = escposEncode(job.payload || {});
+  const bytes = escposEncode({ ...job.payload, job_type: job.job_type }, printer.paper_width);
 
   if (printer.type === "network_escpos") {
     const host = String(conn.host || "");

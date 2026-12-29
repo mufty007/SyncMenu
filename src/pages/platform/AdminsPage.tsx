@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Shield, UserMinus, UserPlus } from "lucide-react";
+import { askConfirm } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { PageHeader } from "./ui";
@@ -42,7 +43,7 @@ export default function AdminsPage() {
   }
 
   async function removeAdmin(adminEmail: string) {
-    if (!confirm(`Remove ${adminEmail} as platform admin?`)) return;
+    if (!(await askConfirm({ title: `Remove ${adminEmail} as platform admin?`, action: "Remove admin", danger: true }))) return;
     const { error: err } = await supabase.rpc("admin_manage_admin", {
       p_action: "remove",
       p_email: adminEmail,

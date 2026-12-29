@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { askConfirm } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import { formatBytes, timeAgo, trialDaysLeft } from "../../lib/format";
 import { PageHeader, StatCard, StatusBadge } from "./ui";
@@ -118,9 +119,7 @@ export default function StudioDetailPage() {
     if (!studio) return;
     if (
       suspend &&
-      !confirm(
-        `Suspend every restaurant under "${studio.name}"? Their screens will go dark.`
-      )
+      !(await askConfirm({ title: `Suspend every restaurant under "${studio.name}"?`, body: "Their screens will go dark.", action: "Suspend all", danger: true }))
     ) {
       return;
     }
