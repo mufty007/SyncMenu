@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, Flame, Minus, Plus, ShoppingBag, Trash2, Users, UtensilsCrossed, X } from "lucide-react";
+import ReceiptPanel from "../components/orders/ReceiptPanel";
 import PaymentsPanel from "../components/PaymentsPanel";
 import Perforation from "../components/Perforation";
 import { StagePill } from "../components/StagePill";
@@ -21,12 +22,16 @@ export interface TicketActions {
   startNew: () => void;
   refund: (paymentId: string, clientId: string, amount: number) => Promise<{ refund_id: string; status: string }>;
   reload: () => Promise<unknown>;
+  printReceipt: (orderId: string) => Promise<number>;
+  emailReceipt: (orderId: string, email: string) => Promise<void>;
 }
 
 export default function Ticket({
   draft,
   order,
   currency,
+  restaurantName,
+  receiptPrinters,
   taxBps,
   style,
   isManager,
@@ -38,6 +43,8 @@ export default function Ticket({
   draft: Draft;
   order: PosOrder | null;
   currency: string;
+  restaurantName: string;
+  receiptPrinters: number;
   taxBps: number;
   style: ServiceStyle;
   isManager: boolean;
@@ -235,6 +242,18 @@ export default function Ticket({
               disabled={off}
               onRefund={actions.refund}
               onChanged={actions.reload}
+            />
+          </div>
+        )}
+        {order && order.payments.some((p) => p.status === "succeeded") && Number(order.due) === 0 && (
+          <div className="px-5 pb-3">
+            <ReceiptPanel
+              order={order}
+              restaurantName={restaurantName}
+              currency={currency}
+              printers={receiptPrinters}
+              onPrint={actions.printReceipt}
+              onEmail={actions.emailReceipt}
             />
           </div>
         )}

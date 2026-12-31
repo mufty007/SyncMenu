@@ -29,6 +29,10 @@ verify_jwt = false
 [functions.refund-payment]
 verify_jwt = false
 
+# Terminals aren't signed in. The device and staff session are checked in the database.
+[functions.email-receipt]
+verify_jwt = false
+
 # Stripe calls this for events on restaurants' own accounts. Signed.
 [functions.stripe-connect-webhook]
 verify_jwt = false

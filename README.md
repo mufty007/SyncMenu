@@ -20,7 +20,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0033_floor_ordering_pay.sql`.
+   `supabase/migrations/0001_init.sql` through `0034_receipts.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -117,7 +117,7 @@ to the restaurant (direct charges), and SyncMenu adds no fee.
 
    ```bash
    npx supabase secrets set STRIPE_CONNECT_WEBHOOK_SECRET=whsec_...
-   npx supabase functions deploy stripe-connect stripe-connect-webhook guest-checkout refund-payment
+   npx supabase functions deploy stripe-connect stripe-connect-webhook guest-checkout refund-payment email-receipt
    ```
 
 4. In `/app/pos`, choose **Connect Stripe**. Going live needs live keys, a live

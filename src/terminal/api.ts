@@ -41,6 +41,7 @@ export interface TerminalBootstrap extends Bootstrap {
   staff: StaffTile[];
   tables: Omit<FloorTable, "qr_token">[];
   canvas: { width: number; height: number } | null;
+  receipt_printers?: number;
   menus: PosMenu[];
 }
 

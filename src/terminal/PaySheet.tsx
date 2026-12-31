@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Banknote, CheckCircle2, CreditCard } from "lucide-react";
+import ReceiptPanel from "../components/orders/ReceiptPanel";
 import Perforation from "../components/Perforation";
 import { formatPrice } from "../lib/format";
 import { PAYMENT_LABEL } from "../lib/payments";
@@ -28,6 +29,8 @@ export default function PaySheet({
   busy,
   onSend,
   onPay,
+  onPrintReceipt,
+  onEmailReceipt,
   onClose,
   onDone,
 }: {
@@ -37,6 +40,8 @@ export default function PaySheet({
   busy: boolean;
   onSend: () => Promise<PosOrder>;
   onPay: (orderId: string, args: Record<string, unknown>) => Promise<PosOrder>;
+  onPrintReceipt: (orderId: string) => Promise<number>;
+  onEmailReceipt: (orderId: string, email: string) => Promise<void>;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -53,7 +58,7 @@ export default function PaySheet({
   const [tendered, setTendered] = useState("");
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ amount: number; change: number; due: number; number: number } | null>(null);
+  const [result, setResult] = useState<{ amount: number; change: number; due: number; number: number; order: PosOrder } | null>(null);
 
   const base = custom !== null ? Math.min(Number(custom || 0), t.due) : Math.round(t.due / people);
   // Tips are worked out before tax, on this payment's share of the bill.
@@ -95,6 +100,7 @@ export default function PaySheet({
         change: cashGiven === null ? 0 : cashGiven - payAmount,
         due: cents(after.due),
         number: after.order_number,
+        order: after,
       });
     } catch (e) {
       setError(errorText(e));
@@ -115,7 +121,7 @@ export default function PaySheet({
   if (result) {
     const finished = result.due === 0;
     return (
-      <Sheet title={finished ? `Order #${result.number} is paid` : "Payment taken"}>
+      <Sheet title={finished ? `Order #${result.number} is paid` : "Payment taken"} wide={finished}>
         <div className="py-4 text-center">
           <CheckCircle2 size={52} className="mx-auto text-live" />
           {result.change > 0 ? (
@@ -131,7 +137,17 @@ export default function PaySheet({
           )}
           {!finished && <p className="mt-4 text-lg font-medium">{money(result.due)} left to pay</p>}
         </div>
-        <button type="button" autoFocus className="btn-primary min-h-14 w-full text-base" onClick={finished ? onDone : next}>
+        {finished && (
+          <ReceiptPanel
+            order={result.order}
+            restaurantName={boot.restaurant.name}
+            currency={boot.restaurant.currency}
+            printers={boot.receipt_printers ?? 0}
+            onPrint={onPrintReceipt}
+            onEmail={onEmailReceipt}
+          />
+        )}
+        <button type="button" autoFocus className="btn-primary mt-4 min-h-14 w-full text-base" onClick={finished ? onDone : next}>
           {finished
             ? boot.service_style === "counter" || (boot.service_style === "both" && !(draft.table_id || order?.table_id))
               ? "New order"

@@ -1,7 +1,7 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0033_floor_ordering_pay.sql` first, then deploy
-the app. The Clover payment functions are not deployed and are not needed.
+Run migrations `0018_ordering_pos.sql` through `0034_receipts.sql` first, then deploy
+the app and the `email-receipt` function. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
 
@@ -37,6 +37,7 @@ Counter service
 
 - [ ] Sign in with a PIN; five wrong PINs lock that person out for 5 minutes
 - [ ] Sell an item with options and a note for cash: exact amount is accepted, change is right, kitchen gets it after payment
+- [ ] After payment, the receipt shows under the change. Print it if a receipt printer is connected, otherwise Print uses the tablet. Email it to a customer address
 - [ ] Reload with items on the ticket: nothing is lost
 - [ ] **Send now, pay later**, then find it under Orders and take payment
 

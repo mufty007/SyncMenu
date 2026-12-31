@@ -17,6 +17,7 @@ import LockScreen from "./LockScreen";
 import MenuGrid from "./MenuGrid";
 import OrdersScreen from "./OrdersScreen";
 import { pendingJob, useOutbox, type Job } from "./outbox";
+import { callFunction } from "../lib/functions";
 import PaySheet from "./PaySheet";
 import TablesScreen from "./TablesScreen";
 import Ticket, { type TicketActions } from "./Ticket";
@@ -251,6 +252,9 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
       return r;
     },
     reload: load,
+    printReceipt: (id) => call<number>("pos_print_receipt", { p_device: token, p_session: session.token, p_order_id: id }),
+    emailReceipt: (id, email) =>
+      callFunction("email-receipt", { device: token, session: session.token, order_id: id, email }).then(() => undefined),
   };
 
   // ---------------------------------------------------------------- locking
@@ -293,6 +297,8 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
       draft={draft}
       order={order}
       currency={currency}
+      restaurantName={boot.restaurant.name}
+      receiptPrinters={boot.receipt_printers ?? 0}
       taxBps={boot.tax_rate_bps}
       style={boot.service_style}
       isManager={session.staff.role === "manager"}
@@ -460,6 +466,12 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
             if (e instanceof PosError && (e.kind === "locked" || e.kind === "unpaired")) fail(e);
             throw e;
           })}
+          onPrintReceipt={(id) =>
+            call<number>("pos_print_receipt", { p_device: token, p_session: session.token, p_order_id: id })
+          }
+          onEmailReceipt={(id, email) =>
+            callFunction("email-receipt", { device: token, session: session.token, order_id: id, email }).then(() => undefined)
+          }
           onClose={() => setPaying(false)}
           onDone={goHome}
         />
