@@ -20,7 +20,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0032_menu_calories.sql`.
+   `supabase/migrations/0001_init.sql` through `0033_floor_ordering_pay.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -53,7 +53,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
 | `/pair/:code` | Owner-side pairing confirmation (opened from the QR code) |
 | `/play` | Kiosk player — open this on the TV (append `?reset` to un-pair) |
 | `/m/:menuId` | Public customer menu — linked from the per-menu QR code in the editor |
-| `/r/:restaurantId` | Public restaurant hub — menus, QR ordering (hub mode), delivery links |
+| `/r/:restaurantId` | Public restaurant hub — menus, QR ordering, delivery links |
 | `/t/:token` | Per-table guest ordering |
 | `/order` | Guest order without table (`?r=<restaurantId>`) |
 | `/app/print-qr/:format` | Printable QR kit: `poster`, `tent`, `stickers`, or `table-tents` |

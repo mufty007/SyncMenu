@@ -10,7 +10,6 @@ import TableSeat, {
 } from "../../components/pos/TableSeat";
 import { useAuth } from "../../context/AuthContext";
 import { subscribe } from "../../lib/live";
-import { saved } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import type { FloorPlan, FloorTable, Order, RestaurantOrderingSettings } from "../../lib/types";
 
@@ -36,8 +35,8 @@ export default function FloorPlanPage() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [armedDelete, setArmedDelete] = useState(false);
-  const saveTimer = useRef<number | null>(null);
-  const pendingSave = useRef<{ id: string; patch: Partial<FloorTable> } | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
   const tablesRef = useRef(tables);
   tablesRef.current = tables;
 
@@ -92,7 +91,14 @@ export default function FloorPlanPage() {
         setLoading(false);
         return;
       }
-      active = created as FloorPlan;
+      // Two first visits can insert at once. Always keep the oldest plan.
+      const { data: again } = await supabase
+        .from("floor_plans")
+        .select("*")
+        .eq("restaurant_id", restaurant.id)
+        .order("created_at")
+        .limit(1);
+      active = (again as FloorPlan[] | null)?.[0] ?? (created as FloorPlan);
     }
     setPlan(active);
 
@@ -104,6 +110,7 @@ export default function FloorPlanPage() {
       .order("label");
     if (tableError) setError(tableError.message);
     setTables((tableRows as FloorTable[]) ?? []);
+    setDirty(false);
     await loadOrders();
     setLoading(false);
   }, [restaurant, loadOrders]);
@@ -123,8 +130,6 @@ export default function FloorPlanPage() {
       offTables();
     };
   }, [restaurant, loadOrders]);
-
-  useEffect(() => () => flushSave(), []);
 
   async function setMode(mode: "hub_only" | "tables") {
     if (!restaurant) return;
@@ -178,27 +183,46 @@ export default function FloorPlanPage() {
     setArmedDelete(false);
   }
 
-  function flushSave() {
-    const pending = pendingSave.current;
-    pendingSave.current = null;
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = null;
-    if (pending) void supabase.from("floor_tables").update(pending.patch).eq("id", pending.id);
-  }
-
-  function persist(id: string, patch: Partial<FloorTable>) {
-    const merged =
-      pendingSave.current?.id === id ? { ...pendingSave.current.patch, ...patch } : patch;
-    if (pendingSave.current && pendingSave.current.id !== id) flushSave();
-    pendingSave.current = { id, patch: merged };
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(flushSave, 280);
-  }
-
   function saveTable(table: FloorTable, patch: Partial<FloorTable>) {
     const next = { ...table, ...patch };
     setTables((list) => list.map((t) => (t.id === table.id ? next : t)));
-    persist(table.id, patch);
+    setDirty(true);
+    setMessage(null);
+  }
+
+  async function publishFloor() {
+    if (!plan) return;
+    const blank = tablesRef.current.find((t) => !t.label.trim());
+    if (blank) {
+      setError("Every table needs a name before you save.");
+      setSelectedId(blank.id);
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    const results = await Promise.all(
+      tablesRef.current.map((table) =>
+        supabase
+          .from("floor_tables")
+          .update({
+            label: table.label.trim(),
+            zone: table.zone ?? "",
+            seat_count: table.seat_count,
+            shape: table.shape,
+            x: table.x,
+            y: table.y,
+          })
+          .eq("id", table.id)
+      )
+    );
+    setSaving(false);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      setError(failed.error.message);
+      return;
+    }
+    setDirty(false);
+    setMessage("Saved. The terminal is using this layout now.");
   }
 
   async function removeTable(table: FloorTable) {
@@ -242,15 +266,12 @@ export default function FloorPlanPage() {
       Math.max(0, Math.min(plan.canvas.height - TABLE, (e.clientY - rect.top) * scaleY - dragging.oy))
     );
     setTables((list) => list.map((t) => (t.id === dragging.id ? { ...t, x, y } : t)));
+    setDirty(true);
   }
 
-  async function onPointerUp() {
+  function onPointerUp() {
     if (!dragging) return;
-    const table = tablesRef.current.find((t) => t.id === dragging.id);
     setDragging(null);
-    if (table) {
-      await saved(supabase.from("floor_tables").update({ x: table.x, y: table.y }).eq("id", table.id));
-    }
   }
 
   const selected = tables.find((t) => t.id === selectedId) ?? null;
@@ -309,10 +330,13 @@ export default function FloorPlanPage() {
         <div>
           <h1 className="page-title">Tables</h1>
           <p className="mt-1 max-w-xl text-sm text-smoke">
-            Place tables the way the room is laid out. The terminal uses this map live.
+            Place tables the way the room is laid out, rename them, then save. The terminal picks up the saved map right away.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn-primary" disabled={!dirty || saving || loading} onClick={() => void publishFloor()}>
+            {saving ? "Saving…" : "Save"}
+          </button>
           <div className="inline-flex rounded-xl border border-mist bg-white p-1" role="radiogroup" aria-label="Guest QR mode">
             <button
               type="button"
@@ -388,8 +412,8 @@ export default function FloorPlanPage() {
                 backgroundSize: "20px 20px",
               }}
               onPointerMove={onPointerMove}
-              onPointerUp={() => void onPointerUp()}
-              onPointerLeave={() => void onPointerUp()}
+              onPointerUp={onPointerUp}
+              onPointerLeave={onPointerUp}
               onPointerDown={(e) => {
                 if (e.target === e.currentTarget) {
                   setSelectedId(null);
@@ -465,7 +489,7 @@ export default function FloorPlanPage() {
               </div>
 
               <label className="label mt-4">
-                Label
+                Name
                 <input
                   className="input"
                   value={selected.label}
@@ -550,7 +574,7 @@ export default function FloorPlanPage() {
           ) : (
             <div className="card flex min-h-0 flex-1 flex-col p-4">
               <h2 className="font-semibold">Tables</h2>
-              <p className="mt-1 text-sm text-smoke">Select a table to edit its name, seats, or QR.</p>
+              <p className="mt-1 text-sm text-smoke">Select a table to rename it or change seats. Save when the room is ready.</p>
               {tables.length === 0 ? (
                 <p className="mt-6 text-sm text-smoke">Nothing on the floor yet.</p>
               ) : (
@@ -586,7 +610,7 @@ export default function FloorPlanPage() {
               )}
             </div>
           )}
-          <p className="px-1 text-xs text-smoke">Drag a table to move it. Arrow keys nudge the selected table.</p>
+          <p className="px-1 text-xs text-smoke">Drag a table to move it. Arrow keys nudge the selected table. Save to put the layout on the terminal.</p>
         </aside>
       </div>
     </div>

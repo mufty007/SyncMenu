@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0032_menu_calories.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0033_floor_ordering_pay.sql` first, then deploy
 the app. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
@@ -17,9 +17,11 @@ the app. The Clover payment functions are not deployed and are not needed.
 
 ## Tables mode
 
-- [ ] Create tables on `/app/floor`, switch to Tables mode
+- [ ] Create tables on `/app/floor`, rename one, **Save** — the terminal map matches, including the new name
+- [ ] Switch to Tables mode
 - [ ] Print `/app/print-qr/table-tents`
 - [ ] Open `/t/<qr_token>` → place order bound to that table
+- [ ] Open `/r/<restaurantId>` → Add items → Place order (pick a table if you want)
 - [ ] Kitchen card shows table label
 
 ## Staff POS
@@ -34,7 +36,7 @@ Setup
 Counter service
 
 - [ ] Sign in with a PIN; five wrong PINs lock that person out for 5 minutes
-- [ ] Sell an item with options and a note for cash: change is right, kitchen gets it after payment
+- [ ] Sell an item with options and a note for cash: exact amount is accepted, change is right, kitchen gets it after payment
 - [ ] Reload with items on the ticket: nothing is lost
 - [ ] **Send now, pay later**, then find it under Orders and take payment
 
@@ -125,3 +127,4 @@ Problems
 
 - [ ] Switch floor plan back to Single restaurant QR without deleting tables
 - [ ] Ordering disabled → guest sees disabled state, staff can still use menus/signage
+- [ ] Ordering enabled → `/r/<restaurantId>` lets guests add items and place an order even when Table QRs is selected

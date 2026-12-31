@@ -19,6 +19,8 @@ function cashShortcuts(amount: number) {
   return out.slice(0, 5);
 }
 
+const dollars = (centsAmount: number) => Number((centsAmount / 100).toFixed(2));
+
 export default function PaySheet({
   draft,
   order,
@@ -75,18 +77,22 @@ export default function PaySheet({
           return;
         }
       }
+      // Full payment uses the ledger due, so cash for the exact ticket total is accepted.
+      const dueNow = cents(target.due);
+      const payTip = tip;
+      const payAmount = custom === null && people === 1 ? dueNow + payTip : amount;
       const after = await onPay(target.id, {
         p_order_id: target.id,
         p_client_id: newId(),
         p_method: m,
-        p_amount: amount / 100,
-        p_tip: tip / 100,
-        p_cash_tendered: cashGiven === null ? null : cashGiven / 100,
+        p_amount: dollars(payAmount),
+        p_tip: dollars(payTip),
+        p_cash_tendered: cashGiven === null ? null : dollars(cashGiven),
         p_note: reference.trim(),
       });
       setResult({
-        amount,
-        change: cashGiven === null ? 0 : cashGiven - amount,
+        amount: payAmount,
+        change: cashGiven === null ? 0 : cashGiven - payAmount,
         due: cents(after.due),
         number: after.order_number,
       });

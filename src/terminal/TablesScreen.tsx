@@ -75,13 +75,13 @@ export default function TablesScreen({
             return (
               <div
                 key={t.id}
-                className="absolute flex origin-center -translate-x-1/2 -translate-y-1/2 flex-col items-center lg:scale-125"
+                className="absolute flex flex-col items-center"
                 style={{
-                  left: `${((Number(t.x) + Number(t.w) / 2) / width) * 100}%`,
-                  top: `${((Number(t.y) + Number(t.h) / 2) / height) * 100}%`,
+                  left: `${(Number(t.x) / width) * 100}%`,
+                  top: `${(Number(t.y) / height) * 100}%`,
                 }}
               >
-                <TableSeat table={t} status={status} note={oldest ? (mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}h ${mins % 60}m`) : null} onClick={() => open(t)} />
+                <TableSeat table={t} size="md" status={status} note={oldest ? (mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}h ${mins % 60}m`) : null} onClick={() => open(t)} />
                 <span className="pointer-events-none absolute left-1/2 top-full -mt-1 -translate-x-1/2 whitespace-nowrap text-xs font-semibold tabular-nums">
                   {status === "waiting" ? (
                     <span className="rounded-full bg-amber px-2 py-0.5">Accept order</span>

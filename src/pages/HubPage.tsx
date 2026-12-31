@@ -59,6 +59,7 @@ interface OrderingMeta {
   tip_prompts?: number[];
   require_guest_name?: boolean;
   menus?: HubData["menus"];
+  tables?: { id: string; label: string; seat_count: number }[];
 }
 
 const ORDER_COLORS: Record<string, string> = {
@@ -91,10 +92,13 @@ export default function HubPage() {
   const [ordering, setOrdering] = useState<OrderingMeta | null>(null);
   const [menuIndex, setMenuIndex] = useState(0);
   const [guestTable, setGuestTable] = useState("");
+  const [tableId, setTableId] = useState("");
   const menuItems = useMemo(() => ordering?.menus?.flatMap((m) => m.sections).flatMap((s) => s.items), [ordering?.menus]);
   const cartApi = useGuestCart(restaurantId ?? "", menuItems);
   usePageTitle(data?.restaurant?.name);
-  const { submit, submitting, done, setDone } = useGuestCheckout(cartApi, { restaurantId });
+  const floorTables = ordering?.tables ?? [];
+  const picked = floorTables.find((t) => t.id === tableId);
+  const { submit, submitting, done, setDone } = useGuestCheckout(cartApi, { restaurantId, tableId: tableId || null });
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -133,10 +137,7 @@ export default function HubPage() {
   const { restaurant } = data;
   const accent = restaurant.brand_color || "#FF6B2C";
   const links = restaurant.links ?? {};
-  const orderable =
-    ordering?.status === "ok" &&
-    ordering.accept_qr_orders &&
-    ordering.mode === "hub_only";
+  const orderable = ordering?.status === "ok" && Boolean(ordering.accept_qr_orders);
   // The ordering menu also carries item options and what is sold out.
   const menus = (orderable && ordering?.menus) || data.menus || [];
 
@@ -172,9 +173,9 @@ export default function HubPage() {
           <p className="mt-3 text-sm text-ink/80">Tap + to add something, then send your order from here.</p>
         )}
 
-        {ordering?.status === "ok" && ordering.mode === "tables" && (
+        {ordering?.status === "disabled" && (
           <p className="mt-3 text-sm text-ink/80">
-            Scan the QR on your table to place an order here.
+            Online ordering isn't on right now. You can still browse the menu.
           </p>
         )}
 
@@ -245,7 +246,27 @@ export default function HubPage() {
         )}
       </header>
 
-      {orderable && (
+      {orderable && floorTables.length > 0 && (
+        <div className="px-5 pb-3">
+          <label className="block text-sm font-medium">
+            Your table
+            <select
+              className="input mt-1.5 min-h-11"
+              aria-label="Your table"
+              value={tableId}
+              onChange={(e) => setTableId(e.target.value)}
+            >
+              <option value="">No table / takeaway</option>
+              {floorTables.map((table) => (
+                <option key={table.id} value={table.id}>
+                  {table.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      {orderable && floorTables.length === 0 && (
         <div className="px-5 pb-3">
           <input
             className="input min-h-11"
@@ -322,7 +343,9 @@ export default function HubPage() {
             onSubmit={(o) =>
               submit({
                 ...o,
-                guestLabel: [o.guestLabel, guestTable && `Table ${guestTable}`].filter(Boolean).join(" · "),
+                guestLabel: [o.guestLabel, picked ? `Table ${picked.label}` : guestTable && `Table ${guestTable}`]
+                  .filter(Boolean)
+                  .join(" · "),
               })
             }
           />
