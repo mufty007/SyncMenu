@@ -120,12 +120,15 @@ async function syncSubscription(
   }
 
   const activeAddonIds = new Set(addonItems.map((entry) => entry.addonId));
-  if (!activeAddonIds.has("clover")) {
-    await admin
-      .from("subscription_addons")
-      .delete()
-      .eq("restaurant_id", restaurantId)
-      .eq("addon_id", "clover");
+  for (const addonId of ["clover", "tv"]) {
+    if (!activeAddonIds.has(addonId)) {
+      await admin
+        .from("subscription_addons")
+        .delete()
+        .eq("restaurant_id", restaurantId)
+        .eq("addon_id", addonId)
+        .neq("source", "admin_grant");
+    }
   }
 
   const owner = await ownerEmailForRestaurant(restaurantId);

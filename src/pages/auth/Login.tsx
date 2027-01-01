@@ -41,7 +41,7 @@ export default function Login() {
         >
           <h1 className="page-title">Welcome back</h1>
           <p className="mt-1 text-sm text-smoke">
-            Log in to manage your menus and screens.
+            Log in to manage your menu, orders, and loyalty.
           </p>
           <div className="mt-6 space-y-4">
             <div>
@@ -88,7 +88,7 @@ export default function Login() {
           <p className="mt-4 text-center text-sm text-smoke">
             New to SyncMenu?{" "}
             <Link to="/signup" className="font-medium text-rust hover:text-ember">
-              Start your free trial
+              Start free
             </Link>
             {" · "}
             <Link to="/signup?type=designer" className="font-medium text-rust hover:text-ember">

@@ -2,9 +2,9 @@
 
 ## 1. Overview
 
-**Product name:** SyncMenu — a cloud-based digital menu board platform for small, independent restaurants.
+**Product name:** SyncMenu — the operating layer for food carts, trucks, and small restaurants.
 
-**Summary:** A SaaS platform that lets small restaurants (chicken shops, sandwich shops, halal spots, and similar independent food businesses) create, manage, and display digital menu boards on any screen with a browser — smart TVs, Google TV devices, tablets, or any connected display. Owners manage everything from a web dashboard, and changes sync to their screens instantly. SyncMenu is also the **order system of record**: guest QR ordering, staff POS, kitchen tickets, optional Clover payments, cash/mark-paid without a processor, and off-the-shelf thermal printing.
+**Summary:** A SaaS platform that lets carts and small restaurants publish a public menu guests can view and order from, take card payments through Stripe Connect, run loyalty, and keep sold-out items in sync. Restaurants also get the till, kitchen screen, staff PINs, floor, and reports. TV menu boards are a paid add-on. Owners manage everything from a web dashboard. SyncMenu is the **order system of record**.
 
 **Problem statement:** Small restaurants currently display menus on TVs using static images or slides designed manually and transferred via USB drives. Any price change, item addition, or design refresh requires redesigning the file, re-exporting it, and physically re-uploading it. This is slow, error-prone, and discourages owners from keeping menus current.
 
@@ -12,22 +12,21 @@
 
 ## 2. Target Audience
 
-Primary: Independent restaurant owners with one or two locations — chicken shops, sandwich shops, halal restaurants, cafés, and similar small food businesses. Non-technical, price-sensitive, value simplicity over deep configurability. Explicitly NOT targeting large chains or franchises at launch.
+Primary: Food carts, trucks, and mobile restaurants. Secondary: independent restaurant owners with one or two locations. Non-technical, price-sensitive, value simplicity over deep configurability. Explicitly NOT targeting large chains or franchises at launch.
 
 ## 3. Goals & Non-Goals
 
 **Goals:**
-- Let a non-technical owner go from signup to a live menu on a TV in under 15 minutes.
-- Real-time updates: any change in the dashboard reflects on connected screens instantly.
-- Professional-looking results via templates, without requiring design skills.
+- Let a cart owner publish a public menu and take guest orders on the $0 plan.
+- Real-time updates: any change in the dashboard reflects on the public page, till, kitchen, and boards.
+- Professional-looking public pages and TV boards via templates.
 
 **Non-Goals (current milestone):**
 - Screen analytics (e.g., slide view-time tracking) — explicitly deferred. Sales reports are included (section 10).
-- Stripe Terminal card readers. Guests pay online through Stripe Connect; staff record card-machine payments.
 - Combos and meal deals (sizes and extras are supported).
 - Multi-chain / franchise management features.
-- Native mobile or TV apps (browser-based player only).
-- Full inventory, delivery dispatch, employee PIN timeclock.
+- Native TV apps (browser-based player only).
+- Delivery dispatch, employee PIN timeclock, inventory recipes, booking deposits.
 
 ## 4. Core Features
 
@@ -35,7 +34,7 @@ Primary: Independent restaurant owners with one or two locations — chicken sho
 
 **Account & Restaurant Setup**
 - Email/password signup (Supabase Auth), restaurant profile (name, logo, brand colors).
-- Stripe-powered subscription with a 7–14 day free trial.
+- Free plan at $0 with guest ordering, plus Stripe-powered restaurant subscriptions. New restaurants still get a trial.
 
 **Menu Management**
 - Create menus composed of sections (e.g., Appetizers, Mains, Drinks) and items.
@@ -68,17 +67,17 @@ Primary: Independent restaurant owners with one or two locations — chicken sho
 
 ## 5. Pricing & Packaging
 
-Three plans with the same features and different limits. These are the defaults; platform admins can change prices and limits.
+The Free plan is $0 and includes guest ordering. Restaurant plans add higher menu and storage limits. TV boards are a paid add-on. These are the defaults; platform admins can change prices and limits.
 
-| | Starter | Growth | Pro |
-|---|---|---|---|
-| Monthly | $15 | $30 | $99 |
-| Billed yearly, per month | $12 | $25 | $82 |
-| Screens | 1 | 5 | 10 |
-| Saved menus | 5 | 10 | Unlimited |
-| File storage | 50 MB | 100 MB | 500 MB |
+| | Free | Starter | Growth | Pro |
+|---|---|---|---|---|
+| Monthly | $0 | $15 | $30 | $99 |
+| Billed yearly, per month | $0 | $12 | $25 | $82 |
+| Screens | 0 | TV add-on | TV add-on | TV add-on |
+| Saved menus | 5 | 5 | 10 | Unlimited |
+| File storage | 50 MB | 50 MB | 100 MB | 500 MB |
 
-New restaurants get a free trial (14 days by default) with 100 MB of storage. Clover sync is a paid add-on.
+New restaurants get a free trial (14 days by default). After the trial, an unpaid restaurant stays on Free and can still take orders. SyncMenu takes 5¢ on each USD card order and 2¢ more when the guest tips. The restaurant pays that fee. Clover sync is a paid add-on. TV boards are $12 a month, or $10 a month billed yearly. Restaurants that were already paying keep the screens they had.
 
 ## 6. Technical Architecture
 
@@ -101,7 +100,7 @@ New restaurants get a free trial (14 days by default) with 100 MB of storage. Cl
 
 ## 7. User Flows
 
-- **Onboarding:** Sign up → restaurant info → start trial (Stripe) → pick template → add menu items → add screen → scan QR on TV → live.
+- **Onboarding:** Sign up → restaurant info → start on Free or a restaurant plan → pick template → add menu items → share the public link. TV screens are optional and need the TV add-on after the trial.
 - **Daily use (price change):** Log in → open menu → edit price → save → all assigned screens update within seconds.
 - **Multi-screen setup:** Add second screen → pair via QR → assign different menu/playlist → each screen displays independently.
 - **Playlist setup:** Create playlist → add 2+ menu designs as slides → set per-slide duration and transition → assign to screen.
@@ -129,7 +128,12 @@ New restaurants get a free trial (14 days by default) with 100 MB of storage. Cl
 - Counter terminal (`/terminal`) with staff PINs, and a kitchen screen (`/kds`), both on paired tablets.
 - Sizes and extras on menu items, with sold-out choices.
 - Kitchen board with realtime updates; cash / external / Clover tenders.
-- Guest card payments straight to the restaurant's own Stripe account (Stripe Connect), with full and partial refunds.
+- Guest card payments straight to the restaurant's own Stripe account (Stripe Connect), with full and partial refunds. SyncMenu takes an application fee on USD card charges.
+- Inventory counts that mark an item sold out at zero.
+- Cart booking requests for a place and time.
+- Public hub templates and a popular-items strip.
+- Loyalty NFC join, and Apple / Google Wallet when issuer credentials are set.
+- Native tap-to-pay app for phone and tablet.
 - Sales reports with CSV export, and an end-of-day cash count.
 - Thermal printers via local print bridge (`tools/print-bridge`) and network ESC/POS.
 - Clover remains menu sync + payment adapter; SyncMenu is order-of-record.
@@ -137,4 +141,4 @@ New restaurants get a free trial (14 days by default) with 100 MB of storage. Cl
 
 ## 11. Future Considerations
 
-Opening hours and dayparting, general promo-code discounts, Stripe Terminal, multi-location chain management, native TV apps, inventory, delivery dispatch.
+Opening hours and dayparting, general promo-code discounts, multi-location chain management, native TV apps, inventory recipes, booking deposits, delivery dispatch.

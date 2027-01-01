@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     const interval = body.interval as string;
     const origin = body.origin as string;
     const addons = Array.isArray(body.addons) ? body.addons : [];
-    if (addons.some((addon) => addon !== "clover") || new Set(addons).size !== addons.length) {
+    if (addons.some((addon) => addon !== "clover" && addon !== "tv") || new Set(addons).size !== addons.length) {
       return json({ error: "Unknown add-on" }, 400);
     }
 
@@ -70,6 +70,12 @@ Deno.serve(async (req) => {
       const { data: cloverConfig } = await admin.rpc("service_clover_config");
       if (!(cloverConfig as { enabled?: boolean } | null)?.enabled) {
         return json({ error: "Clover is not currently available" }, 503);
+      }
+    }
+    if (addons.includes("tv")) {
+      const { data: settings } = await admin.rpc("get_platform_settings");
+      if ((settings as { tv?: { enabled?: boolean } } | null)?.tv?.enabled === false) {
+        return json({ error: "TV boards are not currently available" }, 503);
       }
     }
     const { data: existing } = await admin

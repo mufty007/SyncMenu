@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-const HOME = "SyncMenu — One menu. The whole restaurant.";
+const HOME = "SyncMenu — One menu. The cart and the restaurant.";
 
 /** Longest match wins. Guest pages and paired devices set their own titles. */
 const TITLES: [path: string, title: string][] = [
@@ -14,6 +14,8 @@ const TITLES: [path: string, title: string][] = [
   ["/app/orders", "Orders"],
   ["/app/reports", "Reports"],
   ["/app/loyalty", "Loyalty"],
+  ["/app/inventory", "Inventory"],
+  ["/app/bookings", "Bookings"],
   ["/loyalty", "Loyalty card"],
   ["/app/kitchen", "Kitchen"],
   ["/app/pos", "Point of sale"],

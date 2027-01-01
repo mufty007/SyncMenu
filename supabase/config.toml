@@ -36,3 +36,11 @@ verify_jwt = false
 # Stripe calls this for events on restaurants' own accounts. Signed.
 [functions.stripe-connect-webhook]
 verify_jwt = false
+
+# Guests add a loyalty card to Wallet without signing in.
+[functions.loyalty-wallet]
+verify_jwt = false
+
+# The native till sends a device token and staff session, not a user JWT.
+[functions.tap-pay]
+verify_jwt = false

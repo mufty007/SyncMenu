@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import {
   Armchair,
+  Boxes,
+  CalendarDays,
   ChartColumn,
   ChefHat,
   ClipboardList,
@@ -54,6 +56,8 @@ const navGroups = (canDesign: boolean, ORDERS: ShellNavItem, KITCHEN: ShellNavIt
       KITCHEN,
       { to: "/app/reports", label: "Reports", icon: ChartColumn },
       { to: "/app/loyalty", label: "Loyalty", icon: Gift },
+      { to: "/app/inventory", label: "Inventory", icon: Boxes },
+      { to: "/app/bookings", label: "Bookings", icon: CalendarDays },
       { to: "/app/pos", label: "Point of sale", icon: Tablet },
       { to: "/app/floor", label: "Tables", icon: Armchair },
     ],

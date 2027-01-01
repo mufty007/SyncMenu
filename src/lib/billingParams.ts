@@ -8,7 +8,7 @@ export interface BillingIntent {
   plan?: string;
   interval: BillingInterval;
   checkout?: boolean;
-  addon?: "clover";
+  addon?: "clover" | "tv";
 }
 
 export function isBillingInterval(value: string | null): value is BillingInterval {
@@ -19,6 +19,10 @@ export function isValidPlanId(plan: string | null): plan is string {
   return !!plan && ALL_PLANS.some((p) => p.id === plan);
 }
 
+export function isPaidPlanId(plan: string | null): plan is string {
+  return isValidPlanId(plan) && plan !== "free";
+}
+
 export function parseBillingParams(search: URLSearchParams): BillingIntent {
   const interval = search.get("interval");
   const plan = search.get("plan");
@@ -26,7 +30,7 @@ export function parseBillingParams(search: URLSearchParams): BillingIntent {
     plan: isValidPlanId(plan) ? plan : undefined,
     interval: isBillingInterval(interval) ? interval : "monthly",
     checkout: search.get("checkout") === "1",
-    addon: search.get("addon") === "clover" ? "clover" : undefined,
+    addon: search.get("addon") === "clover" || search.get("addon") === "tv" ? (search.get("addon") as "clover" | "tv") : undefined,
   };
 }
 
@@ -42,7 +46,7 @@ export function buildBillingPath(intent: BillingIntent): string {
 export function planCheckoutPath(
   planId: string,
   interval: BillingInterval,
-  addon?: "clover"
+  addon?: "clover" | "tv"
 ): string {
   return buildBillingPath({ plan: planId, interval, checkout: true, addon });
 }
@@ -51,7 +55,7 @@ export function planCheckoutPath(
 export function planSignupPath(
   planId: string,
   interval: BillingInterval,
-  addon?: "clover"
+  addon?: "clover" | "tv"
 ): string {
   const params = new URLSearchParams();
   params.set("plan", planId);
@@ -74,7 +78,7 @@ export function readBillingIntent(): BillingIntent | null {
       plan: isValidPlanId(parsed.plan ?? null) ? parsed.plan : undefined,
       interval: parsed.interval,
       checkout: !!parsed.checkout,
-      addon: parsed.addon === "clover" ? "clover" : undefined,
+      addon: parsed.addon === "clover" || parsed.addon === "tv" ? parsed.addon : undefined,
     };
   } catch {
     return null;

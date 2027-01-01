@@ -19,6 +19,16 @@ export interface OrderingConfig {
   enabled: boolean;
 }
 
+export interface TvConfig {
+  enabled: boolean;
+  pricing: PlanPricingConfig;
+}
+
+export interface FeeConfig {
+  order_cents: number;
+  tip_cents: number;
+}
+
 export interface PlatformConfig {
   trial_days: number;
   max_admins: number;
@@ -27,6 +37,8 @@ export interface PlatformConfig {
   plan_limits: Record<string, PlanLimitConfig>;
   pricing: Record<string, PlanPricingConfig>;
   clover: CloverConfig;
+  tv: TvConfig;
+  fees: FeeConfig;
   ordering: OrderingConfig;
 }
 
@@ -37,6 +49,7 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
   site_url: "https://syncmenuapp.com",
   plan_limits: {
     trial: { screens: 5, menus: 10 },
+    free: { screens: 0, menus: 5 },
     starter: { screens: 1, menus: 5 },
     growth: { screens: 5, menus: 10 },
     pro: { screens: 10, menus: 999 },
@@ -45,6 +58,7 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
     partner_pro: { screens: 12, menus: 999 },
   },
   pricing: {
+    free: { monthly: 0, annualMonthly: 0 },
     starter: { monthly: 15, annualMonthly: 12 },
     growth: { monthly: 30, annualMonthly: 25 },
     pro: { monthly: 99, annualMonthly: 82 },
@@ -55,6 +69,14 @@ export const DEFAULT_PLATFORM_CONFIG: PlatformConfig = {
   clover: {
     enabled: false,
     pricing: { monthly: 20, annualMonthly: 16 },
+  },
+  tv: {
+    enabled: true,
+    pricing: { monthly: 12, annualMonthly: 10 },
+  },
+  fees: {
+    order_cents: 5,
+    tip_cents: 2,
   },
   ordering: {
     enabled: true,
@@ -83,6 +105,17 @@ export function mergePlatformConfig(raw: unknown): PlatformConfig {
         ...(data.clover?.pricing ?? {}),
       },
     },
+    tv: {
+      enabled: data.tv?.enabled ?? DEFAULT_PLATFORM_CONFIG.tv.enabled,
+      pricing: {
+        ...DEFAULT_PLATFORM_CONFIG.tv.pricing,
+        ...(data.tv?.pricing ?? {}),
+      },
+    },
+    fees: {
+      ...DEFAULT_PLATFORM_CONFIG.fees,
+      ...(data.fees ?? {}),
+    },
     ordering: {
       enabled: data.ordering?.enabled ?? DEFAULT_PLATFORM_CONFIG.ordering.enabled,
     },
@@ -106,8 +139,12 @@ export function plansFromConfig(
 function perksFromLimits(plan: Plan, limits?: PlanLimitConfig): string[] {
   if (!limits) return plan.perks;
   return plan.perks.map((perk) => {
-    if (perk.match(/^\d+ screen/i)) {
-      return limits.screens === 1 ? "1 screen" : `Up to ${limits.screens} screens`;
+    if (perk.match(/^\d+ screen/i) || /TV boards as an add-on/i.test(perk)) {
+      return limits.screens === 0
+        ? "TV boards as an add-on"
+        : limits.screens === 1
+          ? "1 screen with the TV add-on"
+          : `Up to ${limits.screens} screens with the TV add-on`;
     }
     if (perk.match(/saved menus/i)) {
       return limits.menus >= 999 ? "Unlimited saved menus" : `${limits.menus} saved menus`;

@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import Logo from "../components/Logo";
 import { usePageTitle } from "../lib/pageTitle";
 import { supabase } from "../lib/supabase";
+import { callFunction } from "../lib/functions";
 import { writeLoyaltyToken, type LoyaltyCard } from "../lib/loyalty";
 
 export default function LoyaltyCardPage() {
@@ -140,10 +141,73 @@ export default function LoyaltyCardPage() {
         )}
       </section>
 
+      <WalletButtons token={card.token} />
+
       <Link to={`/r/${card.restaurant.id}`} className="btn-secondary mt-6 min-h-12 w-full">
         Back to menu
       </Link>
     </div>
+  );
+}
+
+function WalletButtons({ token }: { token: string }) {
+  const [status, setStatus] = useState<{ apple: boolean; google: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void callFunction<{ apple: boolean; google: boolean }>("loyalty-wallet", { token, platform: "status" })
+      .then(setStatus)
+      .catch(() => setStatus({ apple: false, google: false }));
+  }, [token]);
+
+  async function add(platform: "apple" | "google") {
+    setError(null);
+    try {
+      if (platform === "google") {
+        const result = await callFunction<{ save_url?: string }>("loyalty-wallet", { token, platform });
+        if (result.save_url) {
+          window.location.href = result.save_url;
+          return;
+        }
+      }
+      const base = import.meta.env.VITE_SUPABASE_URL as string;
+      const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+      const res = await fetch(`${base}/functions/v1/loyalty-wallet`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, apikey: key },
+        body: JSON.stringify({ token, platform: "apple" }),
+      });
+      if (!res.ok) {
+        const answer = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(answer?.error ?? "Apple Wallet is not available yet.");
+      }
+      const blob = await res.blob();
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = "loyalty.pkpass";
+      link.click();
+      URL.revokeObjectURL(href);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Wallet is not available yet.");
+    }
+  }
+
+  if (!status) return null;
+  return (
+    <section className="card mt-4 p-6">
+      <h2 className="font-medium">Keep it in Wallet</h2>
+      <p className="mt-1 text-sm text-smoke">Add this card to Apple Wallet or Google Wallet when those passes are set up.</p>
+      <div className="mt-3 grid gap-2">
+        <button type="button" className="btn-secondary min-h-12" disabled={!status.apple} onClick={() => void add("apple")}>
+          Add to Apple Wallet
+        </button>
+        <button type="button" className="btn-secondary min-h-12" disabled={!status.google} onClick={() => void add("google")}>
+          Add to Google Wallet
+        </button>
+      </div>
+      {error && <p className="mt-2 text-sm text-alert">{error}</p>}
+    </section>
   );
 }
 

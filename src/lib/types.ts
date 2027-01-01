@@ -279,6 +279,9 @@ export interface Restaurant {
   suspended_reason?: string | null;
   managed_by_studio_id?: string | null;
   created_by_studio_id?: string | null;
+  hub_template?: "classic" | "bold" | "cart";
+  bookings_enabled?: boolean;
+  tv_grandfathered?: boolean;
 }
 
 export interface Menu {
@@ -308,6 +311,8 @@ export interface MenuItem {
   price: number;
   image_url: string | null;
   available: boolean;
+  stock_tracked?: boolean;
+  stock_qty?: number;
   featured?: boolean;
   tags?: string[];
   calories?: number | null;
@@ -466,7 +471,7 @@ export interface Subscription {
 
 export interface SubscriptionAddon {
   restaurant_id: string;
-  addon_id: "clover" | "ordering";
+  addon_id: "clover" | "ordering" | "tv";
   stripe_subscription_id: string | null;
   stripe_subscription_item_id: string | null;
   price_id: string | null;
@@ -676,15 +681,30 @@ export interface Plan {
   perks: string[];
 }
 
+export const FREE_PLAN: Plan = {
+  id: "free",
+  name: "Free",
+  tagline: "Public menu and guest ordering",
+  monthly: 0,
+  annualMonthly: 0,
+  perks: [
+    "Public page and QR ordering",
+    "Counter, kitchen and loyalty",
+    "5 saved menus",
+    "50 MB image storage",
+    "No TV boards",
+  ],
+};
+
 export const PLANS: Plan[] = [
   {
     id: "starter",
     name: "Starter",
-    tagline: "Counter, kitchen and one board",
+    tagline: "Counter, kitchen and QR ordering",
     monthly: 15,
     annualMonthly: 12,
     perks: [
-      "1 screen",
+      "TV boards as an add-on",
       "Counter, kitchen and QR ordering",
       "5 saved menus",
       "All templates + design studio",
@@ -696,12 +716,12 @@ export const PLANS: Plan[] = [
   {
     id: "growth",
     name: "Growth",
-    tagline: "The full floor, up to 5 boards",
+    tagline: "The full floor, more menus",
     monthly: 30,
     annualMonthly: 25,
     popular: true,
     perks: [
-      "Up to 5 screens",
+      "TV boards as an add-on",
       "Counter, kitchen and QR ordering",
       "10 saved menus",
       "All templates + design studio",
@@ -718,7 +738,7 @@ export const PLANS: Plan[] = [
     monthly: 99,
     annualMonthly: 82,
     perks: [
-      "Up to 10 screens",
+      "TV boards as an add-on",
       "Counter, kitchen and QR ordering",
       "Unlimited saved menus",
       "Everything in Growth",
@@ -780,7 +800,7 @@ export const PARTNER_PLANS: Plan[] = [
   },
 ];
 
-export const ALL_PLANS: Plan[] = [...PLANS, ...PARTNER_PLANS];
+export const ALL_PLANS: Plan[] = [FREE_PLAN, ...PLANS, ...PARTNER_PLANS];
 
 export function isPartnerPlanId(planId: string | null | undefined): boolean {
   return !!planId && planId.startsWith("partner");

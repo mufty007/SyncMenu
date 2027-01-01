@@ -81,9 +81,13 @@ is used and the picker is hidden.
 
 ### Plan packaging
 
-Loyalty is included for every restaurant that is already entitled to ordering
-(trial or paid subscription). Plans still differ only by screens, menus, and
-storage. Loyalty is not a paid add-on in this version.
+Loyalty is included for every restaurant that is entitled to ordering,
+including the Free plan. Loyalty is not a paid add-on.
+
+An NFC tag opens `/loyalty/join?r=<restaurantId>`. The tap restores the card
+already on that phone, or issues one. Wallet passes use the same card token.
+When Apple or Google issuer credentials are set, the guest can add that card
+to Wallet, staff can scan the pass, and the balance updates after a visit.
 
 ## Out of scope for the first build
 

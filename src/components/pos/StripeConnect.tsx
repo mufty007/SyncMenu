@@ -157,7 +157,7 @@ export default function StripeConnect({
               ? account.details_submitted
                 ? "Stripe is checking your details, or needs something more from you. Guests pay at the counter until it's done."
                 : "Your Stripe setup isn't finished yet. Guests pay at the counter until it is."
-              : "Connect your own Stripe account and guests can pay when they order from a QR code. The money goes straight to you. Stripe charges its card fee, and SyncMenu adds nothing."}
+              : "Connect your own Stripe account and guests can pay when they order from a QR code. The money goes to you. Stripe charges its card fee, and SyncMenu takes 5¢ on each USD card order plus 2¢ when the guest tips."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" className="btn-primary" disabled={busy} onClick={() => void run("start")}>

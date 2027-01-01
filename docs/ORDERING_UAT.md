@@ -1,7 +1,7 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0035_loyalty.sql` first, then deploy
-the app and the `email-receipt` function. The Clover payment functions are not deployed and are not needed.
+Run migrations `0018_ordering_pos.sql` through `0037_tap_to_pay.sql` first, then deploy
+the app and the `email-receipt`, `tap-pay`, and `loyalty-wallet` functions. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
 

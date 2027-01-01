@@ -123,6 +123,10 @@ export default function LoyaltyPage() {
       <PageHeader title="Loyalty" subtitle="Guests keep a card on their phone. Staff scan it to add a visit or apply a reward." />
       {error && <Notice tone="red">{error}</Notice>}
 
+      <Section title="NFC tag" hint="Write this URL to a tag. A tap opens or creates the guest's card.">
+        <p className="break-all font-mono text-sm">{`${window.location.origin}/loyalty/join?r=${restaurant.id}`}</p>
+      </Section>
+
       <Section title="Program" hint="Turn loyalty on after you set what a visit earns.">
         <div className="space-y-4">
           <Toggle

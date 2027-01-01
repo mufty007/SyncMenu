@@ -24,6 +24,7 @@ interface Report {
   tips: number;
   paid: number;
   refunds: number;
+  platform_fees?: number;
   over_time: { start: string; sales: number; orders: number }[];
   sources: { source: string; orders: number; sales: number }[];
   methods: { method: keyof typeof PAYMENT_LABEL; payments: number; paid: number; refunded: number }[];
@@ -225,6 +226,7 @@ function Numbers({ report: r, money, currency }: { report: Report; money: (n: nu
           <Stat label="Tax" value={money(r.tax)} />
           <Stat label="Tips" value={money(r.tips)} />
           <Stat label="Discounts" value={money(r.discounts ?? 0)} />
+          <Stat label="SyncMenu fees" value={money(r.platform_fees ?? 0)} />
           <Stat label="Refunds" value={money(r.refunds)} />
         </dl>
       </div>
@@ -309,6 +311,7 @@ function exportReport(r: Report, restaurant: Restaurant) {
     ["Section", "Name", "Count", `Amount (${restaurant.currency})`, `Refunded (${restaurant.currency})`],
     ["Summary", "Sales before tax and tips", r.orders, n(r.sales), null],
     ["Summary", "Discounts", null, n(r.discounts ?? 0), null],
+    ["Summary", "SyncMenu fees", null, n(r.platform_fees ?? 0), null],
     ["Summary", "Tax", null, n(r.tax), null],
     ["Summary", "Tips", null, n(r.tips), null],
     ["Summary", "Payments", null, n(r.paid), n(r.refunds)],

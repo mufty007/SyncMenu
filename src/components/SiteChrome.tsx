@@ -44,7 +44,7 @@ export function SiteHeader() {
               Log in
             </Link>
             <Link to="/signup" className="btn-primary">
-              Start free trial
+              Start free
             </Link>
           </div>
 
@@ -105,7 +105,7 @@ export function SiteHeader() {
                   className="btn-primary min-h-12 w-full"
                   onClick={() => setOpen(false)}
                 >
-                  Start free trial
+                  Start free
                 </Link>
               </li>
             </ul>
@@ -172,7 +172,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link to="/signup" className="transition-colors hover:text-rust">
-                  Start free trial
+                  Start free
                 </Link>
               </li>
             </ul>

@@ -23,6 +23,8 @@ export default function PublicPagePage() {
   const { restaurant, refreshRestaurant } = useAuth();
   const [links, setLinks] = useState<RestaurantLinks>(restaurant?.links ?? {});
   const [about, setAbout] = useState(restaurant?.about ?? "");
+  const [hubTemplate, setHubTemplate] = useState(restaurant?.hub_template ?? "classic");
+  const [bookingsEnabled, setBookingsEnabled] = useState(Boolean(restaurant?.bookings_enabled));
   const [menus, setMenus] = useState<Menu[]>([]);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -53,12 +55,21 @@ export default function PublicPagePage() {
       .from("restaurants")
       .update({ links: cleaned, about: about.trim() })
       .eq("id", restaurant!.id);
+    let saveError = err;
+    if (!saveError) {
+      const page = await supabase.rpc("save_public_page", {
+        p_restaurant_id: restaurant!.id,
+        p_hub_template: hubTemplate,
+        p_bookings_enabled: bookingsEnabled,
+      });
+      saveError = page.error;
+    }
     setBusy(false);
-    if (err) {
+    if (saveError) {
       setError(
-        err.message.includes("links")
-          ? `${err.message} — did you run migration 0003?`
-          : err.message
+        saveError.message.includes("links")
+          ? `${saveError.message} — did you run migration 0003?`
+          : saveError.message
       );
       return;
     }
@@ -102,6 +113,26 @@ export default function PublicPagePage() {
             <Link to="/app/ordering" className="btn-primary">
               Set up ordering
             </Link>
+          </div>
+
+          <div className="card p-6">
+            <p className="font-semibold">Page look</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(["classic", "bold", "cart"] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`min-h-11 rounded-full px-4 text-sm font-medium ${hubTemplate === id ? "bg-ink text-white" : "bg-cloud"}`}
+                  onClick={() => setHubTemplate(id)}
+                >
+                  {id === "classic" ? "Classic" : id === "bold" ? "Bold" : "Cart"}
+                </button>
+              ))}
+            </div>
+            <label className="mt-4 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={bookingsEnabled} onChange={(e) => setBookingsEnabled(e.target.checked)} />
+              Let guests request a booking
+            </label>
           </div>
 
           <div className="card p-6">

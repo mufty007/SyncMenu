@@ -9,7 +9,7 @@ import {
 import { invalidatePlatformSettingsCache } from "../../lib/usePlatformSettings";
 import { PageHeader } from "./ui";
 
-const PLAN_IDS = ["trial", "starter", "growth", "pro", "partner", "partner_growth", "partner_pro"] as const;
+const PLAN_IDS = ["trial", "free", "starter", "growth", "pro", "partner", "partner_growth", "partner_pro"] as const;
 const PAID_PLAN_IDS = ["starter", "growth", "pro", "partner", "partner_growth", "partner_pro"] as const;
 
 export default function PlatformSettingsPage() {
@@ -167,9 +167,9 @@ export default function PlatformSettingsPage() {
                     <label className="label">Screens</label>
                     <input
                       type="number"
-                      min={1}
+                      min={0}
                       className="input"
-                      value={config.plan_limits[plan]?.screens ?? 1}
+                      value={config.plan_limits[plan]?.screens ?? 0}
                       onChange={(e) => updateLimit(plan, "screens", Number(e.target.value))}
                     />
                   </div>
@@ -261,6 +261,60 @@ export default function PlatformSettingsPage() {
                   onChange={(e) =>
                     updateCloverPricing("annualMonthly", Number(e.target.value))
                   }
+                />
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 rounded-xl border border-mist bg-cloud p-4">
+            <p className="text-sm font-medium">TV boards add-on</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label">Monthly ($)</label>
+                <input
+                  type="number"
+                  min={1}
+                  className="input tabular-nums"
+                  value={config.tv.pricing.monthly}
+                  onChange={(e) =>
+                    setConfig((c) => ({ ...c, tv: { ...c.tv, pricing: { ...c.tv.pricing, monthly: Number(e.target.value) } } }))
+                  }
+                />
+              </div>
+              <div>
+                <label className="label">Annual / mo ($)</label>
+                <input
+                  type="number"
+                  min={1}
+                  className="input tabular-nums"
+                  value={config.tv.pricing.annualMonthly}
+                  onChange={(e) =>
+                    setConfig((c) => ({ ...c, tv: { ...c.tv, pricing: { ...c.tv.pricing, annualMonthly: Number(e.target.value) } } }))
+                  }
+                />
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 rounded-xl border border-mist bg-cloud p-4">
+            <p className="text-sm font-medium">Card fees</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label">Order fee (cents)</label>
+                <input
+                  type="number"
+                  min={0}
+                  className="input tabular-nums"
+                  value={config.fees.order_cents}
+                  onChange={(e) => setConfig((c) => ({ ...c, fees: { ...c.fees, order_cents: Number(e.target.value) } }))}
+                />
+              </div>
+              <div>
+                <label className="label">Tip fee (cents)</label>
+                <input
+                  type="number"
+                  min={0}
+                  className="input tabular-nums"
+                  value={config.fees.tip_cents}
+                  onChange={(e) => setConfig((c) => ({ ...c, fees: { ...c.fees, tip_cents: Number(e.target.value) } }))}
                 />
               </div>
             </div>

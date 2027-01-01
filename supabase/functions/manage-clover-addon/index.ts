@@ -41,6 +41,7 @@ Deno.serve(async (req) => {
     }
 
     const action = body.action as "add" | "remove" | undefined;
+    const addonId = body.addon === "tv" ? "tv" : "clover";
     if (action !== "add" && action !== "remove") {
       return json({ error: "Action must be add or remove" }, 400);
     }
@@ -62,9 +63,16 @@ Deno.serve(async (req) => {
       return json({ error: "An active SyncMenu subscription is required" }, 400);
     }
 
-    const { data: cloverConfig } = await admin.rpc("service_clover_config");
-    if (action === "add" && !(cloverConfig as { enabled?: boolean } | null)?.enabled) {
-      return json({ error: "Clover is not currently available" }, 503);
+    if (addonId === "clover") {
+      const { data: cloverConfig } = await admin.rpc("service_clover_config");
+      if (action === "add" && !(cloverConfig as { enabled?: boolean } | null)?.enabled) {
+        return json({ error: "Clover is not currently available" }, 503);
+      }
+    } else {
+      const { data: settings } = await admin.rpc("get_platform_settings");
+      if (action === "add" && (settings as { tv?: { enabled?: boolean } } | null)?.tv?.enabled === false) {
+        return json({ error: "TV boards are not currently available" }, 503);
+      }
     }
 
     const stripeSubscription = await stripe.subscriptions.retrieve(
@@ -75,7 +83,7 @@ Deno.serve(async (req) => {
       limit: 100,
     });
     const existingCloverItem = items.data.find(
-      (item) => addonFromPrice(item.price) === "clover"
+      (item) => addonFromPrice(item.price) === addonId
     );
 
     if (action === "remove") {
@@ -88,7 +96,7 @@ Deno.serve(async (req) => {
         .from("subscription_addons")
         .delete()
         .eq("restaurant_id", restaurant.id)
-        .eq("addon_id", "clover");
+        .eq("addon_id", addonId);
       return json({ ok: true, active: false });
     }
 
@@ -101,7 +109,7 @@ Deno.serve(async (req) => {
     );
     const recurringInterval = planItem?.price.recurring?.interval;
     const interval = recurringInterval === "year" ? "yearly" : "monthly";
-    const cloverPriceId = await resolveAddonPriceId("clover", interval);
+    const cloverPriceId = await resolveAddonPriceId(addonId, interval);
 
     const updated = await stripe.subscriptions.update(stripeSubscription.id, {
       items: [{ price: cloverPriceId, quantity: 1 }],
@@ -109,15 +117,15 @@ Deno.serve(async (req) => {
       payment_behavior: "error_if_incomplete",
     });
     const addedItem = updated.items.data.find(
-      (item) => addonFromPrice(item.price) === "clover"
+      (item) => addonFromPrice(item.price) === addonId
     );
     if (!addedItem) {
-      throw new Error("Stripe did not return the Clover subscription item");
+      throw new Error("Stripe did not return the add-on subscription item");
     }
 
     await admin.from("subscription_addons").upsert({
       restaurant_id: restaurant.id,
-      addon_id: "clover",
+      addon_id: addonId,
       stripe_subscription_id: updated.id,
       stripe_subscription_item_id: addedItem.id,
       price_id: addedItem.price.id,

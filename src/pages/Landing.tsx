@@ -83,11 +83,11 @@ const HARDWARE = [
 const FAQS = [
   {
     q: "What does SyncMenu run?",
-    a: "The counter till, table and QR ordering, the kitchen screen, ticket printing, the floor plan, and the menu boards. They all use one menu.",
+    a: "A public menu guests can order from, loyalty, the counter till, the kitchen screen, and optional TV boards. They all use one menu.",
   },
   {
     q: "Do I need Clover or Stripe to take orders?",
-    a: "No. Staff can take cash or record a payment from any card machine. Connect Stripe for guest card pay, or Clover if that is already your processor.",
+    a: "No. Staff can take cash or record a payment from any card machine. Connect Stripe for guest card pay. SyncMenu takes 5¢ on each USD card order and 2¢ more when the guest tips. Stripe still charges its own fee.",
   },
   {
     q: "Do I need special hardware?",
@@ -396,13 +396,13 @@ export default function Landing() {
       <section className="sky -mt-[4.75rem] overflow-hidden pt-[4.75rem]">
         <div className={`${wrap} pt-14 text-center sm:pt-20`}>
           <h1 className="headline mx-auto max-w-full text-[2.15rem] sm:max-w-[16ch] sm:text-6xl md:text-[4.5rem]">
-            One menu. The whole restaurant.
+            One menu. The cart and the restaurant.
           </h1>
           <p className="mx-auto mt-6 max-w-[48ch] px-1 text-pretty text-base leading-relaxed text-ink/80 sm:text-lg">
-            Counter, kitchen, table ordering, floor and menu boards, all running from the same menu. Change it once.
+            A public menu guests can order from, loyalty on their phone, and a till when you need one. TV boards are an add-on.
           </p>
           <ul className="mt-6 flex flex-wrap justify-center gap-2 text-sm font-medium">
-            {["Counter", "Kitchen", "Tables", "Screens", "Delivery"].map((label) => (
+            {["Carts", "Ordering", "Loyalty", "Counter", "Kitchen"].map((label) => (
               <li key={label} className="rounded-full bg-white/80 px-3 py-1.5 text-ink/80">
                 {label}
               </li>
@@ -410,14 +410,14 @@ export default function Landing() {
           </ul>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/signup" className="btn-primary min-h-12 px-7 text-[15px]">
-              Start free trial
+              Start free
             </Link>
             <button type="button" onClick={changePrice} className="btn-dark min-h-12 px-6 text-[15px]">
               <span className="size-2.5 rounded-full bg-live shadow-[0_0_0_4px_rgba(34,181,115,0.25)]" />
               Change a price
             </button>
           </div>
-          <p className="mt-4 text-sm text-ink/75">14 days free. No credit card.</p>
+          <p className="mt-4 text-sm text-ink/75">Free plan with guest ordering. Card orders take Stripe’s fee plus 5¢, and 2¢ more on tips.</p>
 
           <div className="mx-auto mt-12 max-w-4xl pb-16 sm:mt-14">
             <Device className={pulse ? "sync-pulse" : ""}>
@@ -628,13 +628,36 @@ export default function Landing() {
       <section id="pricing" className="scroll-mt-20 bg-cloud py-20 sm:py-28">
         <div className={wrap}>
           <Reveal>
-            <h2 className={`${h2} text-center`}>Every plan runs the restaurant</h2>
+            <h2 className={`${h2} text-center`}>Start free. Pay more when you need more.</h2>
             <p className={`${lead} mt-4 text-center`}>
-              Counter, kitchen, ordering and boards are on every plan. Tiers differ by how many menu screens you run.
+              Free includes the public menu and guest ordering. Restaurant plans add higher limits. TV boards are a paid add-on.
             </p>
             <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} className="mt-8" />
           </Reveal>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Reveal className="h-full">
+              <article className="flex h-full flex-col rounded-[2rem] bg-white p-7 sm:p-8">
+                <h3 className="text-lg font-medium tracking-[-0.02em]">Free</h3>
+                <p className="mt-1 text-sm text-smoke">Carts and a first public menu</p>
+                <p className="mt-6">
+                  <span className="text-5xl font-medium tracking-[-0.05em] tabular-nums">$0</span>
+                  <span className="text-sm text-smoke"> a month</span>
+                </p>
+                <ul className="mb-8 mt-6 space-y-3">
+                  {["Public page and guest ordering", "Loyalty cards", "Counter and kitchen", "5 saved menus"].map((perk) => (
+                    <li key={perk} className="flex items-start gap-2.5 text-sm">
+                      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+                        <Check size={10} strokeWidth={4} />
+                      </span>
+                      {perk}
+                    </li>
+                  ))}
+                </ul>
+                <Link to="/signup" className="btn-secondary mt-auto min-h-12 w-full">
+                  Start free
+                </Link>
+              </article>
+            </Reveal>
             {plans.map((plan, i) => (
               <Reveal key={plan.id} delay={i * 70} className="h-full">
                 <article className={`flex h-full flex-col rounded-[2rem] p-7 sm:p-8 ${plan.popular ? "lit-soft shadow-[0_30px_60px_-35px_rgba(228,80,26,0.7)]" : "bg-white"}`}>
@@ -684,11 +707,10 @@ export default function Landing() {
                 </span>
                 <div>
                   <h3 className="font-medium">
-                    Clover delivery sync, ${billingInterval === "yearly" ? config.clover.pricing.annualMonthly : config.clover.pricing.monthly} a month extra
+                    TV boards, ${billingInterval === "yearly" ? config.tv.pricing.annualMonthly : config.tv.pricing.monthly} a month extra
                   </h3>
                   <p className="mt-1 text-sm leading-relaxed text-smoke">
-                    Push one menu to Clover and its connected delivery apps. We turn it on for your account after you
-                    sign up.
+                    Put the same menu on TVs. Current paying restaurants keep the screens they already have. Clover stays a separate add-on.
                   </p>
                 </div>
               </div>
@@ -732,7 +754,7 @@ export default function Landing() {
           <h2 className="headline mx-auto max-w-[16ch] text-4xl sm:text-6xl">Run tonight's service from one menu</h2>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/signup" className="btn-dark min-h-12 px-7 text-[15px]">
-              Start free trial
+              Start free
             </Link>
             <Link to="/for-designers" className="btn-secondary min-h-12 border-transparent px-6 text-[15px]">
               I design menus <ArrowUpRight size={16} />

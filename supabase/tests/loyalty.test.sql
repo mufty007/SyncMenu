@@ -181,4 +181,4 @@ select save_loyalty_settings(:other, true, 'punch');
 reset role;
 update restaurants set trial_ends_at = now() - interval '1 day' where id = :other;
 set role anon;
-select t.throws(format('select loyalty_issue_card(%L)', :other), 'turned off', 'a restaurant without ordering cannot issue a card');
+select t.ok((loyalty_issue_card(:other)->>'token') is not null, 'an expired trial on Free can still issue a loyalty card');

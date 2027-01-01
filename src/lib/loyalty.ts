@@ -72,5 +72,6 @@ export function defaultEarn(offer: LoyaltyOffer | null | undefined): LoyaltyEarn
 export function loyaltyScanValue(raw: string) {
   const text = raw.trim();
   const match = text.match(/\/loyalty\/([A-Za-z0-9]+)/i);
-  return match?.[1] ?? text;
+  const value = match?.[1] ?? text;
+  return value === "join" || value === "recover" ? text : value;
 }

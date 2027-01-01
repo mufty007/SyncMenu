@@ -42,6 +42,8 @@ interface HubData {
     currency: string;
     links: RestaurantLinks;
     about: string;
+    hub_template?: "classic" | "bold" | "cart";
+    bookings_enabled?: boolean;
   };
   menus?: {
     id: string;
@@ -144,6 +146,8 @@ export default function HubPage() {
   const menus = (orderable && ordering?.menus) || data.menus || [];
 
   const menu = menus[Math.min(menuIndex, Math.max(0, menus.length - 1))];
+  const template = restaurant.hub_template ?? "classic";
+  const popular = menus.flatMap((m) => m.sections).flatMap((s) => s.items).filter((i) => i.featured && i.available).slice(0, 6);
 
   const orderLinks = LINK_DEFS.filter(
     (def) => def.kind === "order" && (links[def.id] ?? "").trim()
@@ -159,8 +163,11 @@ export default function HubPage() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-lg bg-white pb-28">
-      <header className="px-5 pb-7 pt-12 text-center" style={{ background: `linear-gradient(180deg, ${accent}40, #fff)` }}>
+    <div className={`mx-auto min-h-screen max-w-lg pb-28 ${template === "bold" ? "bg-ink text-white" : "bg-white"}`}>
+      <header
+        className={`px-5 pb-7 pt-12 text-center ${template === "cart" ? "rounded-b-[2rem]" : ""}`}
+        style={{ background: template === "bold" ? accent : `linear-gradient(180deg, ${accent}40, #fff)` }}
+      >
         {restaurant.logo_url && (
           <img
             src={restaurant.logo_url}
@@ -280,6 +287,24 @@ export default function HubPage() {
         </div>
       )}
 
+      {popular.length > 0 && (
+        <div className="px-5 pb-4">
+          <p className={`text-sm font-medium ${template === "bold" ? "text-white" : ""}`}>Popular</p>
+          <div className="mt-2 flex gap-2 overflow-x-auto">
+            {popular.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="min-h-11 shrink-0 rounded-full bg-cloud px-4 text-sm font-medium text-ink"
+                onClick={() => orderable && cartApi.addItem(item)}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {menus.length > 1 && (
         <div className="scrollbar-none flex gap-2 overflow-x-auto px-5 pb-2">
           {menus.map((m, i) => (
@@ -312,6 +337,14 @@ export default function HubPage() {
           <p className="py-14 text-center text-sm text-smoke">No menus published yet.</p>
         )}
       </div>
+
+      {restaurant.bookings_enabled && restaurantId && <BookingForm restaurantId={restaurantId} />}
+
+      <p className="mt-8 px-5 text-center text-sm">
+        <a href={`/loyalty/join?r=${restaurantId}`} className={template === "bold" ? "text-white underline" : "text-rust underline"}>
+          Get a loyalty card
+        </a>
+      </p>
 
       <footer className="mt-12 flex justify-center opacity-60">
         <Logo size={18} />
@@ -356,5 +389,53 @@ export default function HubPage() {
         </>
       )}
     </div>
+  );
+}
+
+function BookingForm({ restaurantId }: { restaurantId: string }) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [date, setDate] = useState("");
+  const [place, setPlace] = useState("");
+  const [count, setCount] = useState("20");
+  const [notes, setNotes] = useState("");
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send() {
+    setError(null);
+    const { error: err } = await supabase.rpc("submit_booking_request", {
+      p_restaurant_id: restaurantId,
+      p_guest_name: name,
+      p_guest_phone: phone,
+      p_event_date: date,
+      p_place: place,
+      p_guest_count: Number(count) || 1,
+      p_notes: notes,
+    });
+    if (err) setError(err.message);
+    else setDone(true);
+  }
+
+  return (
+    <section className="mx-5 mt-8 rounded-2xl bg-cloud p-5 text-ink">
+      <h2 className="font-medium">Book this cart</h2>
+      {done ? (
+        <p className="mt-2 text-sm text-smoke">Request sent. The owner will get back to you.</p>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <input className="input" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="input" placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input className="input" placeholder="Place" value={place} onChange={(e) => setPlace(e.target.value)} />
+          <input className="input" placeholder="Guest count" value={count} onChange={(e) => setCount(e.target.value)} />
+          <textarea className="input min-h-20" placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          {error && <p className="text-sm text-alert">{error}</p>}
+          <button type="button" className="btn-primary min-h-11 w-full" onClick={() => void send()}>
+            Send request
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

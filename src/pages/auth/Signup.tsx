@@ -88,12 +88,12 @@ export default function Signup() {
            
           >
             <h1 className="page-title">
-              {isDesigner ? "Create your designer account" : "Start your free trial"}
+              {isDesigner ? "Create your designer account" : "Start free"}
             </h1>
             <p className="mt-1 text-sm text-smoke">
               {isDesigner
-                ? "The studio is free. Your restaurant clients pay SyncMenu from $15/month."
-                : "14 days free. No credit card needed to try it out."}
+                ? "The studio is free. Restaurant clients can start on Free, then pay if they need more."
+                : "Start on Free with guest ordering. A 14-day trial is included."}
             </p>
             <div className="mt-6 space-y-4">
               <div>

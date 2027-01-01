@@ -360,7 +360,7 @@ function ContentView({
         <SyncIcon size={64} />
         <p className="mt-8 text-2xl font-semibold text-white">Subscription required</p>
         <p className="mt-2 max-w-md text-white/60">
-          The free trial has ended. Subscribe in the dashboard to bring this screen back live.
+          This screen needs the TV add-on, or an active trial.
         </p>
       </CenterScreen>
     );

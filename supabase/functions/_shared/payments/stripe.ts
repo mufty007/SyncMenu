@@ -6,7 +6,7 @@ import { SAAS_APP, stripe } from "../stripe.ts";
  * Guest card payments on each restaurant's own Stripe account.
  *
  * These are direct charges: every call passes the restaurant's account, the
- * money goes straight to it, and SyncMenu never adds a fee.
+ * money goes straight to it, and SyncMenu takes a small application fee.
  */
 
 export const LIVEMODE = (Deno.env.get("STRIPE_SECRET_KEY") ?? "").includes("_live_");
@@ -37,6 +37,7 @@ export interface CheckoutDetails {
   tip: number;
   total: number;
   discount?: number;
+  application_fee?: number;
   restaurant: { id: string; name: string; currency: string };
   items: { name: string; qty: number; unit_price: number; options: string | null }[];
   checkout: {
@@ -98,6 +99,9 @@ export function createCheckout(d: CheckoutDetails, origin: string) {
       payment_intent_data: {
         metadata,
         description: `Order #${d.order_number}`,
+        ...(Number(d.application_fee) > 0
+          ? { application_fee_amount: toMinor(Number(d.application_fee), d.restaurant.currency) }
+          : {}),
       },
     },
     { stripeAccount: d.checkout.account_id, idempotencyKey: `checkout-${d.checkout.id}` }

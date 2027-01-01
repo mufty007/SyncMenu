@@ -5,7 +5,7 @@ import BillingIntervalToggle from "../../components/BillingIntervalToggle";
 import { askConfirm } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
 import {
-  isValidPlanId,
+  isPaidPlanId,
   parseBillingParams,
   type BillingInterval,
 } from "../../lib/billingParams";
@@ -21,6 +21,7 @@ export default function BillingPage() {
   const [params, setParams] = useSearchParams();
   const [sub, setSub] = useState<Subscription | null>(null);
   const [cloverAddon, setCloverAddon] = useState<SubscriptionAddon | null>(null);
+  const [tvAddon, setTvAddon] = useState<SubscriptionAddon | null>(null);
   const [loaded, setLoaded] = useState(false);
   const billingFromUrl = parseBillingParams(params);
   const [interval, setInterval_] = useState<BillingInterval>(billingFromUrl.interval);
@@ -51,11 +52,12 @@ export default function BillingPage() {
         .from("subscription_addons")
         .select("*")
         .eq("restaurant_id", restaurant.id)
-        .eq("addon_id", "clover")
-        .maybeSingle(),
+        .in("addon_id", ["clover", "tv"]),
     ]);
     setSub((subscription as Subscription) ?? null);
-    setCloverAddon((addons as SubscriptionAddon) ?? null);
+    const rows = (addons as SubscriptionAddon[]) ?? [];
+    setCloverAddon(rows.find((row) => row.addon_id === "clover") ?? null);
+    setTvAddon(rows.find((row) => row.addon_id === "tv") ?? null);
     setLoaded(true);
   }
 
@@ -66,6 +68,8 @@ export default function BillingPage() {
   const active = sub?.status === "active" || sub?.status === "trialing";
   const cloverActive =
     cloverAddon?.status === "active" || cloverAddon?.status === "trialing";
+  const tvActive = tvAddon?.status === "active" || tvAddon?.status === "trialing";
+  const onFree = sub?.plan_id === "free" && (sub.status === "active" || sub.status === "trialing");
 
   async function subscribe(plan: string, withClover = includeClover) {
     setBusyPlan(plan);
@@ -93,7 +97,7 @@ export default function BillingPage() {
   useEffect(() => {
     if (!loaded || active || autoCheckoutStarted.current || !canPay) return;
     if (!billingFromUrl.checkout || !billingFromUrl.plan) return;
-    if (!isValidPlanId(billingFromUrl.plan)) return;
+    if (!isPaidPlanId(billingFromUrl.plan)) return;
 
     autoCheckoutStarted.current = true;
     const next = new URLSearchParams(params);
@@ -136,6 +140,40 @@ export default function BillingPage() {
     window.location.href = data.url as string;
   }
 
+  async function startFree() {
+    setBusyPlan("free");
+    setError(null);
+    const { error: err } = await supabase.rpc("start_free_plan");
+    setBusyPlan(null);
+    if (err) setError(err.message);
+    else await loadBillingState();
+  }
+
+  async function manageAddon(addon: "clover" | "tv", action: "add" | "remove") {
+    if (
+      action === "remove" &&
+      !(await askConfirm({
+        title: addon === "tv" ? "Remove TV boards?" : "Remove Clover delivery sync?",
+        body: addon === "tv" ? "Screens stop updating until you add TV boards again." : "Connected Clover menus stop updating.",
+        action: "Remove add-on",
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    setBusyPlan(addon);
+    setError(null);
+    const { data, error: err } = await supabase.functions.invoke("manage-clover-addon", {
+      body: { action, addon, restaurant_id: restaurant?.id },
+    });
+    setBusyPlan(null);
+    if (err || !data?.ok) {
+      setError((data as { error?: string } | null)?.error ?? "Couldn't update the add-on.");
+      return;
+    }
+    await loadBillingState();
+  }
+
   async function manageClover(action: "add" | "remove") {
     if (
       action === "remove" &&
@@ -167,7 +205,7 @@ export default function BillingPage() {
         subtitle={
           restaurant?.managed_by_studio_id
             ? "Partner pricing for this shop. The restaurant pays, and the studio is free."
-            : "Every plan has every feature. Pick by how many screens you run."
+            : "Start free with ordering. Restaurant plans add more menus. TV boards are an add-on."
         }
         actions={
           active && (
@@ -200,18 +238,23 @@ export default function BillingPage() {
               `, renews ${new Date(sub.current_period_end).toLocaleDateString()}`}
             . Change plan, update card, or cancel via <em>Manage billing</em>.
           </p>
-        ) : daysLeft > 0 ? (
+        ) : onFree || daysLeft <= 0 ? (
           <p>
-            You're on the <strong>free trial</strong> with Growth features —{" "}
-            {daysLeft} day{daysLeft === 1 ? "" : "s"} remaining. Subscribe below
-            to keep your screens live after it ends.
+            You're on the <strong>Free</strong> plan. Guests can view the menu and order. TV boards need a restaurant plan plus the TV add-on.
           </p>
         ) : (
-          <p className="text-alert">
-            Your trial has ended — subscribe below to keep your screens live.
+          <p>
+            You're on the <strong>free trial</strong> with Growth features —{" "}
+            {daysLeft} day{daysLeft === 1 ? "" : "s"} remaining. After it ends you can stay on Free or subscribe.
           </p>
         )}
       </div>
+
+      {loaded && canPay && !onFree && !active && (
+        <button type="button" className="btn-secondary mt-4" disabled={busyPlan !== null} onClick={() => void startFree()}>
+          {busyPlan === "free" ? "Switching…" : "Stay on Free"}
+        </button>
+      )}
 
       {!active && loaded && canPay && (
         <>
@@ -321,6 +364,28 @@ export default function BillingPage() {
           );
         })}
       </div>
+
+      {active && sub?.plan_id !== "free" && (
+        <section className="card mt-6 p-6">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div>
+              <h2 className="font-semibold">TV boards</h2>
+              <p className="mt-1 max-w-xl text-pretty text-sm text-smoke">
+                {tvActive
+                  ? "Active on this subscription."
+                  : `Optional add-on from $${config.tv.pricing.monthly}/month.`}
+              </p>
+            </div>
+            <button
+              className={tvActive ? "btn-secondary text-alert" : "btn-primary"}
+              disabled={busyPlan !== null || !canPay || (!tvActive && !config.tv.enabled)}
+              onClick={() => void manageAddon("tv", tvActive ? "remove" : "add")}
+            >
+              {busyPlan === "tv" ? "Updating…" : tvActive ? "Remove add-on" : "Add TV boards"}
+            </button>
+          </div>
+        </section>
+      )}
 
       {active && (
         <section className="card mt-6 p-6">

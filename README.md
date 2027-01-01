@@ -1,9 +1,8 @@
 # SyncMenu
 
-Cloud-based digital menu boards for small restaurants. Owners manage menus from
-a web dashboard; any TV/tablet with a browser becomes a live menu board that
-updates in real time. See `prd.md` (product spec) and `brand-guide.md`
-(brand system).
+Public menus, guest ordering, loyalty, and the restaurant till for carts and
+small restaurants. TV boards are a paid add-on. See `prd.md`, `docs/PRODUCT_ROADMAP.md`,
+and `brand-guide.md`.
 
 **Stack:** React 18 + TypeScript + Vite + Tailwind CSS v4, Supabase
 (Postgres, Auth, Realtime, Storage), Stripe (SaaS billing), Clover (menu sync + payments).
@@ -20,7 +19,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0035_loyalty.sql`.
+   `supabase/migrations/0001_init.sql` through `0038_wallet_tap.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -49,8 +48,12 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
 | `/app/floor` | Floor / table designer |
 | `/app/ordering` | Ordering settings + printers + print bridge tokens |
 | `/app/reports` | Sales reports, CSV export and the end-of-day cash count |
-| `/app/loyalty` | Punch cards, points, rewards, and card lookup |
+| `/app/loyalty` | Punch cards, points, rewards, NFC join URL, and card lookup |
+| `apps/tap-to-pay` | Native Tap to Pay app for a supported phone or tablet |
+| `/app/inventory` | Stock counts. Zero marks the item sold out |
+| `/app/bookings` | Cart booking requests |
 | `/loyalty/:token` | Guest loyalty card |
+| `/loyalty/join?r=` | NFC tap: open or issue a loyalty card |
 | `/loyalty/recover` | Recover a loyalty card with a saved phone number |
 | `/app/print-station` | Browser print station: one ticket at a time, and failed tickets to print again |
 | `/pair/:code` | Owner-side pairing confirmation (opened from the QR code) |
@@ -106,8 +109,9 @@ content is cached in localStorage so a network drop never blanks the screen.
 
 ## Guest card payments (each restaurant's own Stripe account)
 
-Separate from billing below. Guests pay on Stripe's page, the money goes straight
-to the restaurant (direct charges), and SyncMenu adds no fee.
+Separate from billing below. Guests pay on Stripe's page, the money goes to
+the restaurant (direct charges), and SyncMenu takes 5¢ on each USD card order
+plus 2¢ when the guest tips.
 
 1. In the Khidmah Stripe account, in **test mode**, turn on **Connect** and
    complete its platform profile.
@@ -120,7 +124,7 @@ to the restaurant (direct charges), and SyncMenu adds no fee.
 
    ```bash
    npx supabase secrets set STRIPE_CONNECT_WEBHOOK_SECRET=whsec_...
-   npx supabase functions deploy stripe-connect stripe-connect-webhook guest-checkout refund-payment email-receipt
+   npx supabase functions deploy stripe-connect stripe-connect-webhook guest-checkout refund-payment email-receipt tap-pay loyalty-wallet
    ```
 
 4. In `/app/pos`, choose **Connect Stripe**. Going live needs live keys, a live

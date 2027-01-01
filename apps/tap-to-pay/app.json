@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "SyncMenu Tap",
+    "slug": "syncmenu-tap",
+    "scheme": "syncmenutap",
+    "plugins": ["@stripe/stripe-terminal-react-native"],
+    "ios": {
+      "bundleIdentifier": "com.syncmenu.tap",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "SyncMenu uses Bluetooth only if a card reader is connected. Tap to Pay uses this iPhone.",
+        "NSLocationWhenInUseUsageDescription": "Stripe Tap to Pay needs location to take a card payment."
+      }
+    },
+    "android": {
+      "package": "com.syncmenu.tap",
+      "permissions": ["ACCESS_FINE_LOCATION", "BLUETOOTH_CONNECT"]
+    }
+  }
+}

@@ -32,8 +32,15 @@ export default function Privacy() {
           <strong>Loyalty cards.</strong> If a restaurant turns loyalty on, we
           store a card token, punch and points balances, visit history, and an
           optional phone number the guest saves so they can recover the card.
-          That information is used only to run that restaurant's loyalty
-          program.
+          An NFC tap can open or create that card. If the guest adds the card
+          to Apple Wallet or Google Wallet, we store a pass serial so the
+          balance can update. That information is used only to run that
+          restaurant's loyalty program.
+        </p>
+        <p>
+          <strong>Bookings.</strong> If a cart turns bookings on, we store the
+          guest's name, phone number, date, place, party size, and notes so the
+          owner can accept or decline the request.
         </p>
         <p>
           <strong>Billing information.</strong> Payments are processed by

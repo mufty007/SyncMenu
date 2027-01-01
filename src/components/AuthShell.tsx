@@ -7,7 +7,7 @@ import Logo from "./Logo";
 export default function AuthShell({
   children,
   wide = false,
-  title = "Change a price once. Every screen follows.",
+  title = "One menu. The cart and the restaurant.",
 }: {
   children: ReactNode;
   /** One centred column, for steps that need the room. */

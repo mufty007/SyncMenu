@@ -25,6 +25,7 @@ export const PRICE_NICKNAMES: Record<string, Record<string, string>> = {
 /** Recurring add-on price nicknames under the same Stripe product. */
 export const ADDON_PRICE_NICKNAMES: Record<string, Record<string, string>> = {
   clover: { monthly: "Clover", yearly: "Clover Yearly" },
+  tv: { monthly: "TV Screens", yearly: "TV Screens Yearly" },
 };
 
 /** Optional — set if you created a portal configuration in the shared account. */
@@ -120,6 +121,7 @@ export function addonFromNickname(
   if (!nickname) return null;
   const normalized = nickname.toLowerCase();
   if (normalized.includes("clover")) return "clover";
+  if (normalized.includes("tv")) return "tv";
   return null;
 }
 

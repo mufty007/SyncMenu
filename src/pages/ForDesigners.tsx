@@ -17,7 +17,7 @@ const STEPS = [
   {
     icon: Wallet,
     title: "They pay SyncMenu",
-    body: "The studio is free. Each restaurant subscribes from $15/month for two screens. You never put a card on file.",
+    body: "The studio is free. Each restaurant can start on Free. TV boards are a paid add-on. You never put a card on file.",
   },
 ];
 

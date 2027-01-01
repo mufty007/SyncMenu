@@ -90,7 +90,9 @@ export default function ScreensPage() {
       />
       {atLimit && (
         <Notice className="mb-6">
-          Your plan includes up to {screenLimit} screen{screenLimit === 1 ? "" : "s"}.{" "}
+          {screenLimit === 0
+            ? "TV boards need a restaurant plan and the TV add-on."
+            : `This account can run up to ${screenLimit} screen${screenLimit === 1 ? "" : "s"}.`}{" "}
           <Link to="/app/billing" className="font-semibold text-ink underline underline-offset-2">
             See plans
           </Link>

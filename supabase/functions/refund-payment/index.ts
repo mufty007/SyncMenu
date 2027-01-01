@@ -46,6 +46,7 @@ Deno.serve(async (req) => {
             payment_intent: refund.payment_id,
             amount: toMinor(Number(refund.amount), refund.currency),
             metadata: { refund_id: refund.id },
+            refund_application_fee: true,
           },
           { stripeAccount: refund.account_id, idempotencyKey: `refund-${refund.id}` }
         );

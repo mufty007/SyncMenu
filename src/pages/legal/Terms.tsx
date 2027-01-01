@@ -25,9 +25,10 @@ export default function Terms() {
       <LegalSection title="3. Subscriptions and trials">
         <p>
           Paid plans are billed monthly or annually via Stripe and renew
-          automatically until cancelled. New accounts start with a free trial;
-          when it ends, a paid subscription is required to continue using the
-          service. You can cancel any time — your plan stays active until the
+          automatically until cancelled. New accounts start with a free trial.
+          When it ends, the restaurant can stay on the Free plan and keep
+          taking orders, or subscribe. Card orders in USD include a SyncMenu
+          fee of a few cents, paid by the restaurant. You can cancel any time — your plan stays active until the
           end of the paid period, and we don't offer partial refunds unless the
           law requires them.
         </p>
