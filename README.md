@@ -20,7 +20,7 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0034_receipts.sql`.
+   `supabase/migrations/0001_init.sql` through `0035_loyalty.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -49,6 +49,9 @@ updates in real time. See `prd.md` (product spec) and `brand-guide.md`
 | `/app/floor` | Floor / table designer |
 | `/app/ordering` | Ordering settings + printers + print bridge tokens |
 | `/app/reports` | Sales reports, CSV export and the end-of-day cash count |
+| `/app/loyalty` | Punch cards, points, rewards, and card lookup |
+| `/loyalty/:token` | Guest loyalty card |
+| `/loyalty/recover` | Recover a loyalty card with a saved phone number |
 | `/app/print-station` | Browser print station: one ticket at a time, and failed tickets to print again |
 | `/pair/:code` | Owner-side pairing confirmation (opened from the QR code) |
 | `/play` | Kiosk player — open this on the TV (append `?reset` to un-pair) |

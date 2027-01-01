@@ -3,9 +3,11 @@ import { Check, Minus, Plus, X } from "lucide-react";
 import { formatPrice } from "../lib/format";
 import { addCartLine, hasOptions, optionNames } from "../lib/options";
 import type { GuestSubmit } from "../lib/guestCheckout";
+import { defaultEarn, loyaltyProgramsOn, readLoyaltyToken, type LoyaltyEarn, type LoyaltyOffer } from "../lib/loyalty";
 import type { GuestPayOptions } from "../lib/payments";
 import type { CartLine, GuestPaymentMethod, MenuItem, OrderItemOption } from "../lib/types";
 import ItemOptionsSheet from "./ItemOptionsSheet";
+import SaveLoyaltyCard from "./loyalty/SaveLoyaltyCard";
 
 const cartKey = (place: string) => `syncmenu.cart.${place}`;
 
@@ -189,6 +191,8 @@ export function GuestCartSheet({
   pay,
   submitting,
   removed,
+  loyalty,
+  restaurantId,
   onSubmit,
 }: {
   open: boolean;
@@ -205,6 +209,8 @@ export function GuestCartSheet({
   pay: GuestPayOptions;
   submitting: boolean;
   removed: boolean;
+  loyalty?: LoyaltyOffer | null;
+  restaurantId?: string;
   onSubmit: (opts: GuestSubmit) => Promise<void>;
 }) {
   const [guestLabel, setGuestLabel] = useState("");
@@ -213,6 +219,9 @@ export function GuestCartSheet({
   const [customTip, setCustomTip] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [choice, setChoice] = useState<GuestPaymentMethod>("cash");
+  const programs = loyaltyProgramsOn(loyalty);
+  const hasCard = Boolean(loyalty?.enabled && restaurantId && readLoyaltyToken(restaurantId));
+  const [earn, setEarn] = useState<LoyaltyEarn>(defaultEarn(loyalty));
 
   const tax = useMemo(
     () => Math.round(subtotal * taxRateBps) / 10000,
@@ -233,7 +242,7 @@ export function GuestCartSheet({
       return;
     }
     try {
-      await onSubmit({ guestLabel, notes, tip, payment });
+      await onSubmit({ guestLabel, notes, tip, payment, loyaltyEarn: hasCard ? earn : undefined });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not submit order");
     }
@@ -316,6 +325,19 @@ export function GuestCartSheet({
             Anything else we should know?
             <textarea className="input mt-1.5 min-h-18" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
+          {hasCard && programs.both && (
+            <fieldset>
+              <legend className="text-sm font-medium">This visit earns</legend>
+              <div className="mt-2 flex gap-2">
+                <button type="button" aria-pressed={earn === "punch"} className={`min-h-11 flex-1 rounded-full border text-sm font-medium ${earn === "punch" ? "border-ink bg-ink text-white" : "border-mist"}`} onClick={() => setEarn("punch")}>
+                  Punches
+                </button>
+                <button type="button" aria-pressed={earn === "points"} className={`min-h-11 flex-1 rounded-full border text-sm font-medium ${earn === "points" ? "border-ink bg-ink text-white" : "border-mist"}`} onClick={() => setEarn("points")}>
+                  Points
+                </button>
+              </div>
+            </fieldset>
+          )}
         </div>
 
         {tipPrompts.length > 0 && (
@@ -427,11 +449,15 @@ export function GuestOrderSent({
   tableLabel,
   accent,
   onMore,
+  restaurantId,
+  loyalty,
 }: {
   order: { id: string; number: number; status: string };
   tableLabel?: string | null;
   accent: string;
   onMore: () => void;
+  restaurantId?: string;
+  loyalty?: LoyaltyOffer | null;
 }) {
   const waiting = order.status === "awaiting_acceptance";
   return (
@@ -457,6 +483,11 @@ export function GuestOrderSent({
       <button type="button" className="btn-secondary mt-3 min-h-13 w-full max-w-xs text-base" onClick={onMore}>
         Order more
       </button>
+      {restaurantId && (
+        <div className="w-full max-w-xs">
+          <SaveLoyaltyCard restaurantId={restaurantId} offer={loyalty} orderId={order.id} accent={accent} />
+        </div>
+      )}
     </div>
   );
 }

@@ -29,6 +29,13 @@ export default function Privacy() {
           last seen online so you can monitor it from the dashboard.
         </p>
         <p>
+          <strong>Loyalty cards.</strong> If a restaurant turns loyalty on, we
+          store a card token, punch and points balances, visit history, and an
+          optional phone number the guest saves so they can recover the card.
+          That information is used only to run that restaurant's loyalty
+          program.
+        </p>
+        <p>
           <strong>Billing information.</strong> Payments are processed by
           Stripe. We never see or store your full card details.
         </p>

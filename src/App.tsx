@@ -48,6 +48,9 @@ const OrderingSettingsPage = lazy(() => import("./pages/dashboard/OrderingSettin
 const PrintStationPage = lazy(() => import("./pages/dashboard/PrintStationPage"));
 const GuestOrderPage = lazy(() => import("./pages/GuestOrderPage"));
 const GuestOrderStatusPage = lazy(() => import("./pages/GuestOrderStatusPage"));
+const LoyaltyCardPage = lazy(() => import("./pages/LoyaltyCardPage"));
+const LoyaltyRecoverPage = lazy(() => import("./pages/LoyaltyCardPage").then((m) => ({ default: m.LoyaltyRecoverPage })));
+const LoyaltyPage = lazy(() => import("./pages/dashboard/LoyaltyPage"));
 const ReportsPage = lazy(() => import("./pages/dashboard/ReportsPage"));
 const OrdersHistoryPage = lazy(() => import("./pages/dashboard/OrdersHistoryPage"));
 const PlatformLayout = lazy(() => import("./pages/platform/PlatformLayout"));
@@ -265,6 +268,7 @@ export default function App() {
         <Route path="kitchen" element={<KitchenPage />} />
         <Route path="orders" element={<OrdersHistoryPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="loyalty" element={<LoyaltyPage />} />
         <Route path="floor" element={<FloorPlanPage />} />
         <Route path="ordering" element={<OrderingSettingsPage />} />
         <Route path="print-station" element={<PrintStationPage />} />
@@ -317,7 +321,9 @@ export default function App() {
       <Route path="/order" element={<GuestOrderPage />} />
       <Route path="/order-status/:orderId" element={<GuestOrderStatusPage />} />
       <Route path="/order-status" element={<GuestOrderStatusPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+      <Route path="/loyalty/recover" element={<LoyaltyRecoverPage />} />
+      <Route path="/loyalty/:token" element={<LoyaltyCardPage />} />
+      <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   );

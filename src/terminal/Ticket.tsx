@@ -20,6 +20,7 @@ export interface TicketActions {
   accept: (order: PosOrder, accept: boolean) => void;
   void: (order: PosOrder, line: PosOrderItem | null, reason: string) => void;
   startNew: () => void;
+  loyalty?: () => void;
   refund: (paymentId: string, clientId: string, amount: number) => Promise<{ refund_id: string; status: string }>;
   reload: () => Promise<unknown>;
   printReceipt: (orderId: string) => Promise<number>;
@@ -39,6 +40,7 @@ export default function Ticket({
   photo,
   busy,
   actions,
+  loyaltyEnabled,
 }: {
   draft: Draft;
   order: PosOrder | null;
@@ -53,6 +55,7 @@ export default function Ticket({
   photo: (menuItemId: string | null | undefined, name: string) => string | null;
   busy: boolean;
   actions: TicketActions;
+  loyaltyEnabled?: boolean;
 }) {
   const online = useOnline();
   const [note, setNote] = useState<DraftLine | null>(null);
@@ -271,6 +274,7 @@ export default function Ticket({
         <dl className="rounded-3xl bg-cloud py-3.5 text-[15px]">
           <div className="space-y-1 px-5">
           <Row label="Subtotal" value={money(t.subtotal)} />
+          {t.discount > 0 && <Row label="Discount" value={`−${money(t.discount)}`} />}
           {t.tax > 0 && <Row label="Tax" value={money(t.tax)} />}
           {t.tip > 0 && <Row label="Tip" value={money(t.tip)} />}
           {t.paid > 0 && !closed && <Row label="Total" value={money(t.total)} />}
@@ -282,6 +286,11 @@ export default function Ticket({
             <dd className="tabular-nums">{money(t.paid > 0 && !closed ? t.due : t.total)}</dd>
           </div>
         </dl>
+        {loyaltyEnabled && order && !closed && (
+          <button type="button" className="btn-secondary mt-3 min-h-12 w-full" disabled={off} onClick={() => actions.loyalty?.()}>
+            {order.loyalty ? `Loyalty ${order.loyalty.short_code}` : "Scan loyalty card"}
+          </button>
+        )}
         <div className="mt-3 space-y-2">{buttons}</div>
       </div>
 

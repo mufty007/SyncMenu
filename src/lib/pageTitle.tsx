@@ -13,6 +13,8 @@ const TITLES: [path: string, title: string][] = [
   ["/app/public", "Public page"],
   ["/app/orders", "Orders"],
   ["/app/reports", "Reports"],
+  ["/app/loyalty", "Loyalty"],
+  ["/loyalty", "Loyalty card"],
   ["/app/kitchen", "Kitchen"],
   ["/app/pos", "Point of sale"],
   ["/app/floor", "Tables"],
@@ -39,7 +41,7 @@ const TITLES: [path: string, title: string][] = [
   ["/play", "Menu board"],
   ["/unsubscribe", "Unsubscribe"],
 ];
-const OWN_TITLE = /^\/(terminal|kds|r|t|order|order-status|m)(\/|$)/;
+const OWN_TITLE = /^\/(terminal|kds|r|t|order|order-status|m|loyalty)(\/|$)/;
 
 export function titleFor(path: string): string {
   const match = TITLES.filter(([p]) => path === p || path.startsWith(`${p}/`)).sort((a, b) => b[0].length - a[0].length)[0];

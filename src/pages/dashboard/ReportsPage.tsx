@@ -18,6 +18,7 @@ interface Report {
   to: string;
   unit: "hour" | "day" | "month";
   sales: number;
+  discounts?: number;
   orders: number;
   tax: number;
   tips: number;
@@ -223,6 +224,7 @@ function Numbers({ report: r, money, currency }: { report: Report; money: (n: nu
           <Stat label="Average order" value={r.orders ? money(Number(r.sales) / r.orders) : "—"} />
           <Stat label="Tax" value={money(r.tax)} />
           <Stat label="Tips" value={money(r.tips)} />
+          <Stat label="Discounts" value={money(r.discounts ?? 0)} />
           <Stat label="Refunds" value={money(r.refunds)} />
         </dl>
       </div>
@@ -306,6 +308,7 @@ function exportReport(r: Report, restaurant: Restaurant) {
   downloadCsv(`sales-${r.from}${r.to === r.from ? "" : `-to-${r.to}`}.csv`, [
     ["Section", "Name", "Count", `Amount (${restaurant.currency})`, `Refunded (${restaurant.currency})`],
     ["Summary", "Sales before tax and tips", r.orders, n(r.sales), null],
+    ["Summary", "Discounts", null, n(r.discounts ?? 0), null],
     ["Summary", "Tax", null, n(r.tax), null],
     ["Summary", "Tips", null, n(r.tips), null],
     ["Summary", "Payments", null, n(r.paid), n(r.refunds)],

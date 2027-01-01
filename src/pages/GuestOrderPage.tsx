@@ -14,6 +14,7 @@ import type { GuestPayOptions } from "../lib/payments";
 import { usePageTitle } from "../lib/pageTitle";
 import { subscribe } from "../lib/live";
 import { supabase } from "../lib/supabase";
+import type { LoyaltyOffer } from "../lib/loyalty";
 import type { MenuItem, MenuSection, TemplateConfig } from "../lib/types";
 
 interface OrderingContext {
@@ -25,6 +26,7 @@ interface OrderingContext {
   require_guest_name?: boolean;
   accept_qr_orders?: boolean;
   pay?: GuestPayOptions;
+  loyalty?: LoyaltyOffer;
   restaurant?: {
     id: string;
     name: string;
@@ -54,6 +56,7 @@ export default function GuestOrderPage() {
     restaurantId: ctx?.restaurant?.id,
     tableId: ctx?.table?.id,
     tableToken: token,
+    loyalty: ctx?.loyalty,
   });
 
   const load = useCallback(async () => {
@@ -118,7 +121,7 @@ export default function GuestOrderPage() {
   }
 
   if (done) {
-    return <GuestOrderSent order={done} tableLabel={ctx.table?.label} accent={accent} onMore={() => setDone(null)} />;
+    return <GuestOrderSent order={done} tableLabel={ctx.table?.label} accent={accent} onMore={() => setDone(null)} restaurantId={restaurant.id} loyalty={ctx.loyalty} />;
   }
 
   return (
@@ -189,6 +192,8 @@ export default function GuestOrderPage() {
         pay={ctx.pay ?? { card: false, counter: true }}
         submitting={submitting}
         removed={cartApi.removed}
+        loyalty={ctx.loyalty}
+        restaurantId={restaurant.id}
         onSubmit={submit}
       />
     </div>

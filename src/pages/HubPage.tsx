@@ -19,6 +19,7 @@ import {
   useGuestCart,
 } from "../components/GuestOrderCart";
 import { useGuestCheckout } from "../lib/guestCheckout";
+import type { LoyaltyOffer } from "../lib/loyalty";
 import type { GuestPayOptions } from "../lib/payments";
 import { subscribe } from "../lib/live";
 import { usePageTitle } from "../lib/pageTitle";
@@ -58,6 +59,7 @@ interface OrderingMeta {
   tax_rate_bps?: number;
   tip_prompts?: number[];
   require_guest_name?: boolean;
+  loyalty?: LoyaltyOffer;
   menus?: HubData["menus"];
   tables?: { id: string; label: string; seat_count: number }[];
 }
@@ -98,7 +100,7 @@ export default function HubPage() {
   usePageTitle(data?.restaurant?.name);
   const floorTables = ordering?.tables ?? [];
   const picked = floorTables.find((t) => t.id === tableId);
-  const { submit, submitting, done, setDone } = useGuestCheckout(cartApi, { restaurantId, tableId: tableId || null });
+  const { submit, submitting, done, setDone } = useGuestCheckout(cartApi, { restaurantId, tableId: tableId || null, loyalty: ordering?.loyalty });
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -153,7 +155,7 @@ export default function HubPage() {
   const website = (links.website ?? "").trim();
 
   if (done != null) {
-    return <GuestOrderSent order={done} accent={accent} onMore={() => setDone(null)} />;
+    return <GuestOrderSent order={done} accent={accent} onMore={() => setDone(null)} restaurantId={restaurantId} loyalty={ordering?.loyalty} />;
   }
 
   return (
@@ -340,6 +342,8 @@ export default function HubPage() {
             pay={ordering?.pay ?? { card: false, counter: true }}
             submitting={submitting}
             removed={cartApi.removed}
+            loyalty={ordering?.loyalty}
+            restaurantId={restaurantId}
             onSubmit={(o) =>
               submit({
                 ...o,

@@ -10,6 +10,8 @@ import { usePageTitle } from "../lib/pageTitle";
 import { orderStatusLabel } from "../lib/orders";
 import type { GuestPayOptions } from "../lib/payments";
 import { supabase } from "../lib/supabase";
+import SaveLoyaltyCard from "../components/loyalty/SaveLoyaltyCard";
+import type { LoyaltyOffer } from "../lib/loyalty";
 
 interface StatusPayload {
   status: "ok" | "not_found";
@@ -19,6 +21,7 @@ interface StatusPayload {
     order_status: string;
     payment_status: string;
     subtotal?: number;
+    discount?: number;
     tax?: number;
     tip?: number;
     total: number;
@@ -30,6 +33,7 @@ interface StatusPayload {
     submitted_at: string | null;
   };
   pay?: GuestPayOptions;
+  loyalty?: LoyaltyOffer;
   restaurant?: {
     id: string;
     name: string;
@@ -216,13 +220,13 @@ export default function GuestOrderStatusPage() {
                 </li>
               ))}
             </ul>
-            {(Number(order.tax) > 0 || Number(order.tip) > 0) && (
+            {(Number(order.tax) > 0 || Number(order.tip) > 0 || Number(order.discount) > 0) && (
               <dl className="mt-3 space-y-1 text-smoke">
-                {[["Subtotal", order.subtotal], ["Tax", order.tax], ["Tip", order.tip]].map(([label, value]) =>
+                {[["Subtotal", order.subtotal], ["Discount", order.discount], ["Tax", order.tax], ["Tip", order.tip]].map(([label, value]) =>
                   Number(value) > 0 && (
                     <div key={label} className="flex justify-between gap-4">
                       <dt>{label}</dt>
-                      <dd className="tabular-nums">{money(Number(value))}</dd>
+                      <dd className="tabular-nums">{label === "Discount" ? `−${money(Number(value))}` : money(Number(value))}</dd>
                     </div>
                   )
                 )}
@@ -280,6 +284,9 @@ export default function GuestOrderStatusPage() {
             Back to menu
           </Link>
         )
+      )}
+      {data.loyalty?.enabled && restaurant && (
+        <SaveLoyaltyCard restaurantId={restaurant.id} offer={data.loyalty} orderId={order.id} accent={accent} />
       )}
     </main>
     </div>

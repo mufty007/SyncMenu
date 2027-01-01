@@ -5,6 +5,7 @@ import Perforation from "../components/Perforation";
 import { formatPrice } from "../lib/format";
 import { PAYMENT_LABEL } from "../lib/payments";
 import type { PaymentMethod } from "../lib/types";
+import { defaultEarn, type LoyaltyEarn } from "../lib/loyalty";
 import { cents, errorText, newId, useOnline, type PosOrder, type TerminalBootstrap } from "./api";
 import type { Draft } from "./drafts";
 import { ticketTotals } from "./totals";
@@ -29,6 +30,7 @@ export default function PaySheet({
   busy,
   onSend,
   onPay,
+  onSetEarn,
   onPrintReceipt,
   onEmailReceipt,
   onClose,
@@ -40,6 +42,7 @@ export default function PaySheet({
   busy: boolean;
   onSend: () => Promise<PosOrder>;
   onPay: (orderId: string, args: Record<string, unknown>) => Promise<PosOrder>;
+  onSetEarn?: (orderId: string, earn: LoyaltyEarn) => Promise<PosOrder>;
   onPrintReceipt: (orderId: string) => Promise<number>;
   onEmailReceipt: (orderId: string, email: string) => Promise<void>;
   onClose: () => void;
@@ -59,6 +62,8 @@ export default function PaySheet({
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ amount: number; change: number; due: number; number: number; order: PosOrder } | null>(null);
+  const both = Boolean(boot.loyalty?.enabled && boot.loyalty.punch?.enabled && boot.loyalty.points?.enabled);
+  const [earn, setEarn] = useState<LoyaltyEarn>(order?.loyalty_earn ?? defaultEarn(boot.loyalty));
 
   const base = custom !== null ? Math.min(Number(custom || 0), t.due) : Math.round(t.due / people);
   // Tips are worked out before tax, on this payment's share of the bill.
@@ -83,6 +88,10 @@ export default function PaySheet({
         }
       }
       // Full payment uses the ledger due, so cash for the exact ticket total is accepted.
+      if (target?.loyalty_card_id && onSetEarn && (both || target.loyalty_earn !== earn)) {
+        target = await onSetEarn(target.id, earn);
+      }
+      if (!target) throw new Error("Send the order first");
       const dueNow = cents(target.due);
       const payTip = tip;
       const payAmount = custom === null && people === 1 ? dueNow + payTip : amount;
@@ -229,6 +238,24 @@ export default function PaySheet({
       {problem}
       <div className="grid gap-6 md:grid-cols-[1fr_17rem]">
       <div>
+      {order?.loyalty && (
+        <div className="mb-5 rounded-3xl bg-cloud px-4 py-3">
+          <p className="text-sm font-medium">Loyalty {order.loyalty.short_code}</p>
+          <p className="text-sm text-smoke">
+            {order.loyalty.punch_count} punches · {order.loyalty.points_balance} points
+          </p>
+          {both && (
+            <div className="mt-3 flex gap-2" role="group" aria-label="This visit earns">
+              <button type="button" className={`choice flex-1 ${earn === "punch" ? "choice-active" : ""}`} onClick={() => setEarn("punch")}>
+                Punches
+              </button>
+              <button type="button" className={`choice flex-1 ${earn === "points" ? "choice-active" : ""}`} onClick={() => setEarn("points")}>
+                Points
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Split the bill</legend>
         <div className="flex flex-wrap gap-2">
@@ -288,6 +315,7 @@ export default function PaySheet({
         <Perforation bg="bg-white" className="my-5" />
         <dl className="space-y-1.5 px-5 text-[15px] text-smoke">
           <SummaryRow label="Bill" value={money(t.total)} />
+          {t.discount > 0 && <SummaryRow label="Discount" value={`−${money(t.discount)}`} />}
           {t.paid > 0 && <SummaryRow label="Already paid" value={`−${money(t.paid)}`} />}
           {tip > 0 && <SummaryRow label="Tip" value={money(tip)} />}
           {base < t.due && <SummaryRow label="Left after this" value={money(t.due - base)} />}

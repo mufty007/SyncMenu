@@ -21,6 +21,7 @@ export function receiptPayload(
     currency,
     created_at: order.created_at,
     subtotal: Number(order.subtotal),
+    discount: Number(order.discount ?? 0),
     tax: Number(order.tax),
     tip: Number(order.tip),
     total: Number(order.total),

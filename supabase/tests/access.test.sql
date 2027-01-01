@@ -10,6 +10,11 @@ end $$;
 select t.ok(not exists (select 1 from pg_proc p, unnest(array['anon', 'authenticated']) r
   where p.pronamespace = 'public'::regnamespace and p.proname like 'service\_%' and has_function_privilege(r, p.oid, 'execute')),
   'only the server can run service functions');
+select t.ok(not exists (select 1 from pg_proc p, unnest(array['anon', 'authenticated']) r
+  where p.pronamespace = 'public'::regnamespace
+    and p.proname in ('award_loyalty_for_order', 'loyalty_new_card', 'loyalty_find_card', 'loyalty_card_json', 'loyalty_offer', 'loyalty_enabled', 'loyalty_can_edit')
+    and has_function_privilege(r, p.oid, 'execute')),
+  'loyalty helpers stay private');
 
 update platform_settings set config = config || '{"email": {"smtp2go_api_key": "SECRET"}, "clover": {"app_secret": "SECRET", "cron_secret": "SECRET", "enabled": true}}';
 set role anon;

@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0034_receipts.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0035_loyalty.sql` first, then deploy
 the app and the `email-receipt` function. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
@@ -112,6 +112,21 @@ Problems
 - [ ] Terminal → Clover records a payment already taken on the Clover device
 - [ ] A part payment shows as `partial`; overpaying is refused
 - [ ] Without Clover, cash/external still completes the flow
+
+## Loyalty
+
+- [ ] `/app/loyalty` turns loyalty on, saves a punch card and a points program, and a free-item or money-off reward
+- [ ] After a guest order, **Save your loyalty card** stores a QR card on the phone
+- [ ] Opening `/loyalty/:token` shows the QR, short code, punches, and points
+- [ ] Recovery with the saved phone number at `/loyalty/recover?r=<restaurantId>` returns the same card
+- [ ] QR checkout with a saved card can choose punches or points when both programs are on
+- [ ] Terminal **Scan loyalty card** accepts the QR or the typed short code and shows the balance
+- [ ] Staff can issue a new card at the till for a counter guest
+- [ ] A paid qualifying visit adds a punch or points once, even if payment is retried
+- [ ] Staff can redeem a ready reward; a free item is a $0 line and a discount lowers tax
+- [ ] A cashier cannot change a card balance; a manager can
+- [ ] A refund leaves punches and points until a manager adjusts the card
+- [ ] Receipts, emailed receipts, and reports show the discount separately from sales
 
 ## Order history + guest tracking
 

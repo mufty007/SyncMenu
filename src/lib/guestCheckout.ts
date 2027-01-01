@@ -5,6 +5,7 @@ import { newId } from "../terminal/api";
 import { callFunction } from "./functions";
 import { toOrderItems } from "./options";
 import { supabase } from "./supabase";
+import { defaultEarn, readLoyaltyToken, type LoyaltyEarn, type LoyaltyOffer } from "./loyalty";
 import type { GuestPaymentMethod } from "./types";
 
 export interface GuestSubmit {
@@ -12,6 +13,7 @@ export interface GuestSubmit {
   notes: string;
   tip: number;
   payment: GuestPaymentMethod;
+  loyaltyEarn?: LoyaltyEarn;
 }
 
 /** Goes to the payment page. Returns only if there is nothing left to pay. */
@@ -27,7 +29,7 @@ export async function openCardPayment(orderId: string) {
 /** Sends a guest's order from any QR menu, then takes them to pay if they chose card. */
 export function useGuestCheckout(
   cartApi: ReturnType<typeof useGuestCart>,
-  place: { restaurantId?: string; tableId?: string | null; tableToken?: string | null }
+  place: { restaurantId?: string; tableId?: string | null; tableToken?: string | null; loyalty?: LoyaltyOffer | null }
 ) {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
@@ -35,7 +37,8 @@ export function useGuestCheckout(
   /** The same order keeps its id, so trying again never sends it twice. */
   const last = useRef({ key: "", id: "" });
 
-  async function submit({ guestLabel, notes, tip, payment }: GuestSubmit) {
+  async function submit({ guestLabel, notes, tip, payment, loyaltyEarn }: GuestSubmit) {
+    const token = place.loyalty?.enabled ? readLoyaltyToken(place.restaurantId) : null;
     const args = {
       p_restaurant_id: place.restaurantId,
       p_items: toOrderItems(cartApi.cart),
@@ -45,6 +48,8 @@ export function useGuestCheckout(
       p_notes: notes,
       p_tip: tip,
       p_payment: payment === "card" ? "card" : "counter",
+      p_loyalty_token: token,
+      p_loyalty_earn: token ? loyaltyEarn ?? defaultEarn(place.loyalty) : null,
     };
     const key = JSON.stringify(args);
     if (last.current.key !== key) last.current = { key, id: newId() };

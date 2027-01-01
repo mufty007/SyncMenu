@@ -42,6 +42,7 @@ export interface TerminalBootstrap extends Bootstrap {
   tables: Omit<FloorTable, "qr_token">[];
   canvas: { width: number; height: number } | null;
   receipt_printers?: number;
+  loyalty?: import("../lib/loyalty").LoyaltyOffer;
   menus: PosMenu[];
 }
 
@@ -73,9 +74,13 @@ export interface PosOrder {
   guest_count: number;
   notes: string;
   subtotal: number;
+  discount?: number;
   tax: number;
   tip: number;
   total: number;
+  loyalty_card_id?: string | null;
+  loyalty_earn?: "punch" | "points" | null;
+  loyalty?: { id?: string; short_code: string; punch_count: number; points_balance: number; token: string } | null;
   paid: number;
   due: number;
   created_at: string;

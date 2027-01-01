@@ -15,6 +15,7 @@ export interface TicketPayload {
   currency?: string;
   created_at?: string;
   subtotal?: number;
+  discount?: number;
   tax?: number;
   tip?: number;
   total?: number;
@@ -57,6 +58,7 @@ export default function PrintTicket({ payload: p }: { payload: TicketPayload }) 
         <>
           <hr className="my-3 border-dashed border-black" />
           <Row label="Subtotal" value={money(p.subtotal)} />
+          {Number(p.discount) > 0 && <Row label="Discount" value={`-${money(p.discount)}`} />}
           {Number(p.tax) > 0 && <Row label="Tax" value={money(p.tax)} />}
           {Number(p.tip) > 0 && <Row label="Tip" value={money(p.tip)} />}
           <p className="mt-1 flex justify-between gap-3 text-base font-bold">

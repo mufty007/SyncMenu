@@ -7,6 +7,7 @@ export function ticketTotals(order: PosOrder | null, draft: Draft, taxBps: numbe
   if (order && draft.lines.length === 0) {
     return {
       subtotal: cents(order.subtotal),
+      discount: cents(order.discount ?? 0),
       tax: cents(order.tax),
       tip: cents(order.tip),
       paid: cents(order.paid),
@@ -15,11 +16,12 @@ export function ticketTotals(order: PosOrder | null, draft: Draft, taxBps: numbe
     };
   }
   const subtotal = cents(order?.subtotal ?? 0) + cents(draftSubtotal(draft));
-  const tax = Math.round((subtotal * taxBps) / 10_000);
+  const discount = Math.min(cents(order?.discount ?? 0), subtotal);
+  const tax = Math.round(((subtotal - discount) * taxBps) / 10_000);
   const tip = cents(order?.tip ?? 0);
   const paid = cents(order?.paid ?? 0);
-  const total = subtotal + tax + tip;
+  const total = subtotal - discount + tax + tip;
   // After a refund a finished order still owes nothing.
   const due = order && isClosed(order) ? 0 : Math.max(total - paid, 0);
-  return { subtotal, tax, tip, paid, total, due };
+  return { subtotal, discount, tax, tip, paid, total, due };
 }

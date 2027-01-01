@@ -18,6 +18,7 @@ import MenuGrid from "./MenuGrid";
 import OrdersScreen from "./OrdersScreen";
 import { pendingJob, useOutbox, type Job } from "./outbox";
 import { callFunction } from "../lib/functions";
+import LoyaltySheet from "./LoyaltySheet";
 import PaySheet from "./PaySheet";
 import TablesScreen from "./TablesScreen";
 import Ticket, { type TicketActions } from "./Ticket";
@@ -79,6 +80,7 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
   const [loaded, setLoaded] = useState(false);
   const [choosing, setChoosing] = useState<MenuItem | null>(null);
   const [paying, setPaying] = useState(false);
+  const [loyaltyOpen, setLoyaltyOpen] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; bad: boolean } | null>(null);
   const [acting, setActing] = useState(false);
@@ -237,6 +239,7 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
     pay: () => setPaying(true),
     void: (o, line, reason) => void act("pos_void", { p_order_id: o.id, p_line_id: line?.id ?? null, p_reason: reason }, line ? `${line.name} removed` : `Order #${o.order_number} canceled`),
     startNew: goHome,
+    loyalty: () => setLoyaltyOpen(true),
     refund: async (paymentId, clientId, amount) => {
       const r = await call<{ refund_id: string; status: string; order: PosOrder }>("pos_refund", {
         p_device: token,
@@ -306,6 +309,7 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
       photo={(id, name) => photos.get(id ?? "") ?? photos.get(name) ?? null}
       busy={busy}
       actions={actions}
+      loyaltyEnabled={Boolean(boot.loyalty?.enabled)}
     />
   );
 
@@ -455,6 +459,28 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
           }}
         />
       )}
+      {loyaltyOpen && order && boot.loyalty?.enabled && (
+        <LoyaltySheet
+          device={token}
+          session={session.token}
+          offer={boot.loyalty}
+          orderId={order.id}
+          attached={
+            order.loyalty
+              ? {
+                  token: order.loyalty.token,
+                  short_code: order.loyalty.short_code,
+                  punch_count: order.loyalty.punch_count,
+                  points_balance: order.loyalty.points_balance,
+                  id: order.loyalty_card_id ?? undefined,
+                }
+              : null
+          }
+          isManager={session.staff.role === "manager"}
+          onOrder={(next) => put(next as PosOrder)}
+          onClose={() => setLoyaltyOpen(false)}
+        />
+      )}
       {paying && (
         <PaySheet
           draft={draft}
@@ -466,6 +492,17 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
             if (e instanceof PosError && (e.kind === "locked" || e.kind === "unpaired")) fail(e);
             throw e;
           })}
+          onSetEarn={async (id, earn) => {
+            const next = await call<PosOrder>("pos_attach_loyalty", {
+              p_device: token,
+              p_session: session.token,
+              p_order_id: id,
+              p_token_or_code: order?.loyalty?.token ?? order?.loyalty?.short_code,
+              p_earn: earn,
+            });
+            put(next);
+            return next;
+          }}
           onPrintReceipt={(id) =>
             call<number>("pos_print_receipt", { p_device: token, p_session: session.token, p_order_id: id })
           }

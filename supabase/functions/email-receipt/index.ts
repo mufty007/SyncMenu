@@ -67,6 +67,7 @@ function receiptHtml(receipt: Record<string, unknown>) {
     <table style="width:100%;border-collapse:collapse">${rows}</table>
     <hr style="border:none;border-top:1px dashed #ccc;margin:16px 0" />
     <p style="display:flex;justify-content:space-between"><span>Subtotal</span><span>${money(receipt.subtotal, currency)}</span></p>
+    ${Number(receipt.discount) > 0 ? `<p style="display:flex;justify-content:space-between"><span>Discount</span><span>-${money(receipt.discount, currency)}</span></p>` : ""}
     ${Number(receipt.tax) > 0 ? `<p style="display:flex;justify-content:space-between"><span>Tax</span><span>${money(receipt.tax, currency)}</span></p>` : ""}
     ${Number(receipt.tip) > 0 ? `<p style="display:flex;justify-content:space-between"><span>Tip</span><span>${money(receipt.tip, currency)}</span></p>` : ""}
     <p style="display:flex;justify-content:space-between;font-weight:700"><span>Total</span><span>${money(receipt.total, currency)}</span></p>

@@ -133,7 +133,8 @@ New restaurants get a free trial (14 days by default) with 100 MB of storage. Cl
 - Sales reports with CSV export, and an end-of-day cash count.
 - Thermal printers via local print bridge (`tools/print-bridge`) and network ESC/POS.
 - Clover remains menu sync + payment adapter; SyncMenu is order-of-record.
+- Loyalty cards: guests keep a QR card; owners can run a punch program and a points program; staff apply free-item or money-off rewards at the till.
 
 ## 11. Future Considerations
 
-Digital receipts, opening hours and dayparting, discounts, Stripe Terminal, multi-location chain management, native TV apps, inventory, delivery dispatch.
+Opening hours and dayparting, general promo-code discounts, Stripe Terminal, multi-location chain management, native TV apps, inventory, delivery dispatch.
