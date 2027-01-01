@@ -44,6 +44,7 @@ interface HubData {
     about: string;
     hub_template?: "classic" | "bold" | "cart";
     bookings_enabled?: boolean;
+    loyalty_enabled?: boolean;
   };
   menus?: {
     id: string;
@@ -340,11 +341,13 @@ export default function HubPage() {
 
       {restaurant.bookings_enabled && restaurantId && <BookingForm restaurantId={restaurantId} />}
 
-      <p className="mt-8 px-5 text-center text-sm">
-        <a href={`/loyalty/join?r=${restaurantId}`} className={template === "bold" ? "text-white underline" : "text-rust underline"}>
-          Get a loyalty card
-        </a>
-      </p>
+      {(restaurant.loyalty_enabled ?? ordering?.loyalty?.enabled) && restaurantId && (
+        <p className="mt-8 px-5 text-center text-sm">
+          <a href={`/loyalty/join?r=${restaurantId}`} className={template === "bold" ? "text-white underline" : "text-rust underline"}>
+            Get a loyalty card
+          </a>
+        </p>
+      )}
 
       <footer className="mt-12 flex justify-center opacity-60">
         <Logo size={18} />

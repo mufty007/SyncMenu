@@ -133,7 +133,7 @@ New restaurants get a free trial (14 days by default). After the trial, an unpai
 - Cart booking requests for a place and time.
 - Public hub templates and a popular-items strip.
 - Loyalty NFC join, and Apple / Google Wallet when issuer credentials are set.
-- Native tap-to-pay app for phone and tablet.
+- Native tap-to-pay app for phone and tablet. The app pairs like the browser till and staff sign in with a PIN.
 - Sales reports with CSV export, and an end-of-day cash count.
 - Thermal printers via local print bridge (`tools/print-bridge`) and network ESC/POS.
 - Clover remains menu sync + payment adapter; SyncMenu is order-of-record.

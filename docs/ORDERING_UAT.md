@@ -1,11 +1,14 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0037_tap_to_pay.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0039_hub_loyalty.sql` first, then deploy
 the app and the `email-receipt`, `tap-pay`, and `loyalty-wallet` functions. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
 
+- [ ] New restaurant onboarding ends with menu, public page QR or NFC, and Stripe. It does not ask the owner to pair a TV.
 - [ ] Trial or active subscription restaurant can open `/app/ordering`
+- [ ] After the trial, an unpaid restaurant stays on Free and guests can still order
+- [ ] Free plan shows 0 screens. TV boards need a restaurant plan plus the TV add-on
 - [ ] Toggle **Enable ordering** and save
 
 ## Hub-only QR order
@@ -72,8 +75,9 @@ Problems
 - [ ] Declined card `4000 0000 0000 0002`: Stripe shows the error and the kitchen gets nothing
 - [ ] Go back from Stripe: **Pay** and **Pay at the counter instead** both work
 - [ ] Leave a payment page open for over 30 minutes: the order is canceled
-- [ ] The payment is in the restaurant's Stripe account, with no SyncMenu fee
-- [ ] Refund part of it on the terminal (manager) and the rest in `/app/orders`; both show in Stripe
+- [ ] The payment is in the restaurant's Stripe account, with SyncMenu's 5¢ fee on a USD card order, and 2¢ more when the guest tips
+- [ ] Cash and card-machine payments take no SyncMenu fee
+- [ ] Refund part of it on the terminal (manager) and the rest in `/app/orders`; both show in Stripe, and the SyncMenu fee comes back with the refund
 - [ ] Refund a payment inside Stripe: it appears on the order
 - [ ] Turn off **Pay at the counter**: guests can only pay by card
 - [ ] Apple Pay and Google Pay appear on a real phone
@@ -127,6 +131,40 @@ Problems
 - [ ] A cashier cannot change a card balance; a manager can
 - [ ] A refund leaves punches and points until a manager adjusts the card
 - [ ] Receipts, emailed receipts, and reports show the discount separately from sales
+- [ ] `/app/loyalty` and `/app/public` show the NFC join URL, and **Copy NFC URL** copies it
+- [ ] `/r/<restaurantId>` shows **Get a loyalty card** only when loyalty is on
+- [ ] Opening `/loyalty/join?r=<restaurantId>` restores the card already on the phone, or issues one
+- [ ] A second tap of the same tag returns the same card
+- [ ] Wallet buttons stay disabled until Apple or Google issuer credentials are set
+
+## Tap to Pay
+
+- [ ] The Tap app shows a pairing code. Enter it under Point of sale
+- [ ] Staff sign in with a 4-digit PIN. The app does not ask for a pasted device token or session
+- [ ] Open unpaid orders load. A supported phone can take a tap, and the payment lands on the same order ledger
+- [ ] An unsupported phone shows a clear error. Cash or an outside card machine still works on the browser till
+- [ ] **Lock** asks for the PIN again. Removing the device under Point of sale returns the app to pairing
+
+## Inventory
+
+- [ ] `/app/inventory` lists menu items. Search finds an item by name or menu
+- [ ] Turning tracking on, setting a count, and **Save** updates on-hand
+- [ ] **Receive** adds to the count and turns tracking on
+- [ ] A tracked count of 0 marks the item sold out on the guest menu, till, and kitchen
+- [ ] An untracked item can still be sold out from the kitchen **Sold out** control
+
+## Bookings
+
+- [ ] Turn on **Let guests request a booking** under Public page and save
+- [ ] A guest can submit a request from `/r/<restaurantId>` with name, phone, date, place, and party size
+- [ ] `/app/bookings` shows the request under Pending. The phone number is a tap-to-call link
+- [ ] Accept and Decline move the request to those lists. There is no payment
+
+## TV add-on
+
+- [ ] A Free restaurant cannot add TV boards
+- [ ] A restaurant plan can add TV boards at the monthly or yearly add-on price
+- [ ] A restaurant that was already paying before the add-on still has the screens it already used
 
 ## Order history + guest tracking
 

@@ -87,3 +87,5 @@ set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-000
 select save_public_page(:shop, 'cart', true);
 reset role;
 select t.ok(get_restaurant_hub(:shop)->'restaurant'->>'hub_template' = 'cart', 'the hub returns the chosen template');
+select t.ok((get_restaurant_hub(:shop)->'restaurant'->>'loyalty_enabled')::boolean, 'the hub reports loyalty after it is turned on');
+select t.ok((get_restaurant_hub(:other)->'restaurant'->>'loyalty_enabled')::boolean is not true, 'the hub hides loyalty when it is off');

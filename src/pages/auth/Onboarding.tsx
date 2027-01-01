@@ -538,8 +538,8 @@ export default function Onboarding() {
                   {!messagePendingAddon && (
                     <ul className="mx-auto mt-4 max-w-xs space-y-2 text-left text-sm text-smoke">
                       <li>1. Swap the sample items for your real menu</li>
-                      <li>2. Pair a TV from the Screens page</li>
-                      <li>3. Watch every edit go live in seconds</li>
+                      <li>2. Put the public page QR or an NFC tag on the cart</li>
+                      <li>3. Connect Stripe if guests should pay by card</li>
                     </ul>
                   )}
                   <button

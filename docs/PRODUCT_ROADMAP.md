@@ -93,13 +93,13 @@ The card identity stays the token already stored on the phone.
 Shipped in this roadmap build:
 
 - Free entitlement and application fees
-- Landing and onboarding for Free
-- NFC loyalty join
+- Landing and onboarding for Free, with public page, QR or NFC, and Stripe as the next steps
+- NFC loyalty join, with copyable tag URLs on Loyalty and Public page
 - Signed Apple Wallet passes and Google Wallet save links when issuer credentials are set
 - Public hub templates and popular items
-- Tap-to-pay app and payment path
-- Inventory counts
-- Booking requests
+- Tap-to-pay app that pairs like the browser till and signs in with a staff PIN
+- Inventory counts, receive stock, and sold-out at zero
+- Booking requests with pending, accepted, and declined lists
 - TV add-on with grandfathering for current screen customers
 
 ## Out of scope

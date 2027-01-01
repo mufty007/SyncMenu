@@ -19,7 +19,7 @@ and `brand-guide.md`.
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0038_wallet_tap.sql`.
+   `supabase/migrations/0001_init.sql` through `0039_hub_loyalty.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -75,9 +75,10 @@ and `brand-guide.md`.
 
 ### Counter terminal and kitchen screen
 
-- `/terminal` and `/kds` are not signed-in users. `pos_pair_start` shows a code,
-  an owner approves it, and the device gets a token (only its hash is stored).
-  Order changes on a terminal also need a staff session from `pos_login`.
+- `/terminal`, `/kds`, and the Tap to Pay app are not signed-in users.
+  `pos_pair_start` shows a code, an owner approves it, and the device gets a
+  token (only its hash is stored). Order changes on a terminal or a tap also
+  need a staff session from `pos_login`.
 - Orders, lines and payments carry IDs made on the device, so a retry after a
   bad connection never creates a second copy (`src/terminal/outbox.ts`).
 - Once a terminal is paired, guest QR orders wait for staff to accept them.

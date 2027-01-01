@@ -108,7 +108,7 @@ export default function PosSetupPage() {
     <div>
       <PageHeader
         title="Point of sale"
-        subtitle="Turn any tablet or touchscreen computer into a counter terminal or a kitchen screen."
+        subtitle="Pair a tablet till, a kitchen screen, or the Tap to Pay phone. Staff sign in with a 4-digit PIN."
         actions={
           <Link to="/app/ordering" className="btn-secondary">
             Tax and printers
@@ -129,7 +129,7 @@ export default function PosSetupPage() {
           <a href="/kds" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ink underline">
             {window.location.host}/kds <ExternalLink size={12} />
           </a>{" "}
-          for the kitchen. Scan the code it shows with your phone, or type it here.
+          for the kitchen. The SyncMenu Tap app shows a code the same way. Scan a QR with your phone, or type the code here.
         </p>
         <form
           className="mt-4 flex flex-wrap gap-2"

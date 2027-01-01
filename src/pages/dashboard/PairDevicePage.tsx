@@ -70,7 +70,7 @@ export default function PairDevicePage() {
               <label className="label" htmlFor="device-name">
                 Device name
               </label>
-              <input id="device-name" autoFocus required maxLength={60} className="input min-h-12" placeholder="Front counter" value={name} onChange={(e) => setName(e.target.value)} />
+              <input id="device-name" autoFocus required maxLength={60} className="input min-h-12" placeholder="Front counter or Tap phone" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             {error && (
               <p role="alert" className="mt-4 text-sm font-medium text-alert">

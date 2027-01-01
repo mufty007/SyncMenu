@@ -30,6 +30,7 @@ export default function PublicPagePage() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedNfc, setCopiedNfc] = useState(false);
 
   useEffect(() => {
     if (!restaurant) return;
@@ -43,6 +44,7 @@ export default function PublicPagePage() {
 
   if (!restaurant) return null;
   const hubUrl = `${window.location.origin}/r/${restaurant.id}`;
+  const nfcUrl = `${window.location.origin}/loyalty/join?r=${restaurant.id}`;
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -230,6 +232,27 @@ export default function PublicPagePage() {
           >
             <Copy size={14} /> {copied ? "Copied!" : "Copy link"}
           </button>
+          <div className="mt-5 border-t border-mist pt-4 text-left">
+            <p className="text-sm font-semibold">NFC loyalty tag</p>
+            <p className="mt-1 text-xs text-smoke">
+              Write this URL to a tag. A tap opens or creates the guest's loyalty card. Turn loyalty on first.
+            </p>
+            <p className="mt-2 break-all font-mono text-xs">{nfcUrl}</p>
+            <button
+              className="btn-secondary mt-3 w-full"
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(nfcUrl);
+                setCopiedNfc(true);
+                setTimeout(() => setCopiedNfc(false), 2000);
+              }}
+            >
+              <Copy size={14} /> {copiedNfc ? "Copied!" : "Copy NFC URL"}
+            </button>
+            <Link to="/app/loyalty" className="btn-ghost mt-2 w-full">
+              Loyalty settings
+            </Link>
+          </div>
           <div className="mt-5 border-t border-mist pt-4">
             <p className="text-sm font-semibold">
               Print kit

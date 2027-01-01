@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Gift } from "lucide-react";
+import { Copy, Gift } from "lucide-react";
 import Toggle from "../../components/Toggle";
 import { EmptyState, Notice, PageHeader, Section } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
@@ -123,8 +123,11 @@ export default function LoyaltyPage() {
       <PageHeader title="Loyalty" subtitle="Guests keep a card on their phone. Staff scan it to add a visit or apply a reward." />
       {error && <Notice tone="red">{error}</Notice>}
 
-      <Section title="NFC tag" hint="Write this URL to a tag. A tap opens or creates the guest's card.">
-        <p className="break-all font-mono text-sm">{`${window.location.origin}/loyalty/join?r=${restaurant.id}`}</p>
+      <Section
+        title="NFC tag"
+        hint="Write this URL to a blank NFC tag with a phone NFC app. A tap opens the guest's existing card, or creates one. Turn loyalty on below before you put the tag on the cart."
+      >
+        <NfcUrl url={`${window.location.origin}/loyalty/join?r=${restaurant.id}`} />
       </Section>
 
       <Section title="Program" hint="Turn loyalty on after you set what a visit earns.">
@@ -449,5 +452,30 @@ function ProgramEditor({
         </div>
       </div>
     </Section>
+  );
+}
+
+function NfcUrl({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="space-y-3">
+      <p className="break-all font-mono text-sm">{url}</p>
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-smoke">
+        <li>Copy the URL.</li>
+        <li>Write it to the tag as a website or URI record.</li>
+        <li>Tap the tag with a guest phone to check that the card opens.</li>
+      </ol>
+      <button
+        type="button"
+        className="btn-secondary"
+        onClick={() => {
+          void navigator.clipboard.writeText(url);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        }}
+      >
+        <Copy size={14} /> {copied ? "Copied!" : "Copy NFC URL"}
+      </button>
+    </div>
   );
 }
