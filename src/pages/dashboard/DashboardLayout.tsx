@@ -31,12 +31,13 @@ const TOUR_KEY = "syncmenu.tour";
 
 const MENUS = { to: "/app/menus", label: "Menus", icon: LayoutGrid };
 const SCREENS = { to: "/app/screens", label: "Screens", icon: MonitorPlay, also: ["/app/setup-tv"] };
+const PUBLIC = { to: "/app/public", label: "Public page", icon: Globe };
 const ORDERS = { to: "/app/orders", label: "Orders", icon: ClipboardList };
 const KITCHEN = { to: "/app/kitchen", label: "Kitchen", icon: ChefHat };
 
-const navGroups = (canDesign: boolean, ORDERS: ShellNavItem, KITCHEN: ShellNavItem): ShellNavGroup[] => [
+const navGroups = (canDesign: boolean, ORDERS: ShellNavItem, KITCHEN: ShellNavItem, BOOKINGS: ShellNavItem): ShellNavGroup[] => [
   {
-    label: "Menu and screens",
+    label: "Menu and public page",
     items: [
       MENUS,
       SCREENS,
@@ -46,7 +47,7 @@ const navGroups = (canDesign: boolean, ORDERS: ShellNavItem, KITCHEN: ShellNavIt
             { to: "/app/media", label: "Media", icon: Film },
           ]
         : []),
-      { to: "/app/public", label: "Public page", icon: Globe },
+      PUBLIC,
     ],
   },
   {
@@ -57,7 +58,7 @@ const navGroups = (canDesign: boolean, ORDERS: ShellNavItem, KITCHEN: ShellNavIt
       { to: "/app/reports", label: "Reports", icon: ChartColumn },
       { to: "/app/loyalty", label: "Loyalty", icon: Gift },
       { to: "/app/inventory", label: "Inventory", icon: Boxes },
-      { to: "/app/bookings", label: "Bookings", icon: CalendarDays },
+      BOOKINGS,
       { to: "/app/pos", label: "Point of sale", icon: Tablet },
       { to: "/app/floor", label: "Tables", icon: Armchair },
     ],
@@ -89,12 +90,30 @@ function useOrderCounts(restaurantId: string | undefined) {
   return counts;
 }
 
+function usePendingBookings(restaurantId: string | undefined) {
+  const [pending, setPending] = useState(0);
+  const load = useCallback(async () => {
+    if (!restaurantId) return;
+    const { data, error } = await supabase.rpc("list_booking_requests", { p_restaurant_id: restaurantId });
+    if (error) return;
+    setPending(((data as { status: string }[]) ?? []).filter((row) => row.status === "pending").length);
+  }, [restaurantId]);
+  useEffect(() => {
+    void load();
+    const t = setInterval(() => void load(), 30_000);
+    return () => clearInterval(t);
+  }, [load]);
+  return pending;
+}
+
 export default function DashboardLayout() {
   const { restaurant, canDesign } = useAuth();
   const daysLeft = restaurant ? trialDaysLeft(restaurant.trial_ends_at) : 0;
   const { waiting, making } = useOrderCounts(restaurant?.id);
+  const pendingBookings = usePendingBookings(restaurant?.id);
   const orders = { ...ORDERS, badge: waiting };
   const kitchen = { ...KITCHEN, badge: making };
+  const bookings = { to: "/app/bookings", label: "Bookings", icon: CalendarDays, badge: pendingBookings };
   const [tourOpen, setTourOpen] = useState(false);
 
   useEffect(() => {
@@ -114,9 +133,10 @@ export default function DashboardLayout() {
       <AppShell
         brand={<Logo size={26} />}
         brandSmall={<SyncIcon size={30} />}
-        groups={navGroups(canDesign, orders, kitchen)}
-        phoneTabs={[MENUS, orders, kitchen, SCREENS]}
+        groups={navGroups(canDesign, orders, kitchen, bookings)}
+        phoneTabs={[MENUS, orders, kitchen, PUBLIC]}
         collapseKey="syncmenu.sidebar-collapsed"
+        drawerPinned={tourOpen}
         account={(collapsed) => <AccountMenu collapsed={collapsed} onTour={() => setTourOpen(true)} />}
         banner={
           daysLeft > 0 && (

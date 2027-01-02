@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import type Stripe from "npm:stripe@17";
 import { json, stripe } from "../_shared/stripe.ts";
-import { applyCheckout, idOf, saveAccount, syncRefunds } from "../_shared/payments/stripe.ts";
+import { applyCheckout, applyTap, idOf, saveAccount, syncRefunds } from "../_shared/payments/stripe.ts";
 
 /**
  * Events from restaurants' own Stripe accounts ("Connected accounts" scope).
@@ -32,17 +32,23 @@ Deno.serve(async (req) => {
     // still counts if it took one of our payments.
     const account = event.account;
     if (!account) return json({ ignored: true });
-    const [known, used] = await Promise.all([
+    const [known, used, tapped] = await Promise.all([
       admin.from("payment_accounts").select("account_id").eq("account_id", account).maybeSingle(),
       admin.from("payment_checkouts").select("id").eq("account_id", account).limit(1),
+      admin.from("tap_payments").select("id").eq("account_id", account).limit(1),
     ]);
-    if (known.error || used.error) throw new Error((known.error ?? used.error)!.message);
-    if (!known.data && !used.data?.length) return json({ ignored: true });
+    const failed = known.error ?? used.error ?? tapped.error;
+    if (failed) throw new Error(failed.message);
+    if (!known.data && !used.data?.length && !tapped.data?.length) return json({ ignored: true });
 
     switch (event.type as string) {
       case "checkout.session.completed":
       case "checkout.session.expired":
         await applyCheckout(admin, event.data.object as Stripe.Checkout.Session, account);
+        break;
+      // A tap that went through after the phone lost its connection.
+      case "payment_intent.succeeded":
+        await applyTap(admin, event.data.object as Stripe.PaymentIntent, account);
         break;
       case "charge.refunded":
       case "refund.created":

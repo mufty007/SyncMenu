@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StagePill } from "../components/StagePill";
-import TableSeat, { tableLook, TableStatusLegend, type TableVisualStatus } from "../components/pos/TableSeat";
+import TableSeat, { tableLook, tableStatusLabel, TableStatusLegend, type TableVisualStatus } from "../components/pos/TableSeat";
 import { formatPrice } from "../lib/format";
 import { useNow } from "../lib/live";
 import { isClosed, type PosOrder, type TerminalBootstrap } from "./api";
@@ -64,8 +64,25 @@ export default function TablesScreen({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 px-3 pb-4 sm:px-5">
       <TableStatusLegend counts={counts} />
-      <div className="min-h-0 flex-1 overflow-auto rounded-[2rem] bg-mist/45 ring-1 ring-mist/70">
-        <div className="relative mx-auto min-w-[44rem]" style={{ aspectRatio: `${width} / ${height}`, maxWidth: `calc((100dvh - 11rem) * ${width / height})` }}>
+      <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto pb-2 md:hidden">
+        {boot.tables.map((t) => {
+          const { live, unsent } = at(t);
+          const status = looks.get(t.id)!.status;
+          const due = live.reduce((n, o) => n + Number(o.due), 0);
+          return (
+            <li key={t.id}>
+              <button type="button" className="flex min-h-24 w-full flex-col items-start rounded-3xl bg-white p-4 text-left shadow-sm" onClick={() => open(t)}>
+                <span className="text-lg font-semibold">Table {t.label}</span>
+                <span className="mt-1 text-sm text-smoke">{tableStatusLabel(status)}</span>
+                {due > 0 && <span className="mt-auto pt-2 text-sm font-semibold tabular-nums">{money(due)}</span>}
+                {unsent.length > 0 && due === 0 && <span className="mt-auto pt-2 text-sm font-medium text-rust">Not sent</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="min-h-0 flex-1 overflow-auto rounded-[2rem] bg-mist/45 p-4 ring-1 ring-mist/70 max-md:hidden">
+        <div className="relative mx-auto w-full min-w-[32rem] md:min-w-0" style={{ aspectRatio: `${width} / ${height}`, maxWidth: `calc((100dvh - 11rem) * ${width / height})` }}>
           {boot.tables.map((t) => {
             const { live, unsent } = at(t);
             const status = looks.get(t.id)!.status;

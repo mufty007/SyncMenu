@@ -131,7 +131,7 @@ export default function MenuGrid({
         })}
       </nav>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 sm:px-5">
-        <div className={`grid gap-3 lg:gap-4 ${photos ? "grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]"}`}>
+        <div className={`grid gap-2 sm:gap-3 lg:gap-4 ${photos ? "grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]"}`}>
           {items.map((i) => {
             const n = inTicket.get(i.id);
             const Icon = sectionIcon.get(i.section_id) ?? UtensilsCrossed;

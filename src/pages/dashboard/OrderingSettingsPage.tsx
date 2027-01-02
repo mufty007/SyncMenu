@@ -172,7 +172,7 @@ export default function OrderingSettingsPage() {
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-smoke marker:font-semibold marker:text-ink">
             <li>Turn on ordering.</li>
             <li>Choose one QR code for the restaurant, or one per table.</li>
-            <li>Set up a terminal under Point of sale and send a test order.</li>
+            <li>Set up the POS app under Point of sale and send a test order.</li>
           </ol>
           <button className="btn-primary mt-4" onClick={() => void saveSettings({ enabled: true })}>
             Turn on ordering

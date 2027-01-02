@@ -4,6 +4,7 @@ import Logo from "../components/Logo";
 import { useWakeLock } from "../lib/useWakeLock";
 import { subscribe } from "../lib/live";
 import { call, errorText, PosError, readStore, useOnline, writeStore, type Bootstrap, type DeviceKind } from "./api";
+import PosPage from "../pos/PosPage";
 import { Spinner } from "./ui";
 
 interface Pairing {
@@ -20,7 +21,7 @@ function useDeviceApp(kind: DeviceKind) {
     const title = document.title;
     const href = link?.href;
     if (link) link.href = `/${kind}.webmanifest`;
-    document.title = kind === "terminal" ? "SyncMenu Terminal" : "SyncMenu Kitchen";
+    document.title = kind === "terminal" ? "SyncMenu POS" : "SyncMenu Kitchen";
     return () => {
       if (link && href) link.href = href;
       document.title = title;
@@ -70,33 +71,36 @@ function PairScreen({ kind, onPaired }: { kind: DeviceKind; onPaired: (token: st
   }, [kind, onPaired]);
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-white p-6 text-center">
-      <Logo size={30} />
-      <div>
-        <h1 className="text-2xl font-semibold">
-          {kind === "terminal" ? "Set up this terminal" : "Set up this kitchen screen"}
-        </h1>
-        <p className="mx-auto mt-2 max-w-sm text-smoke">
-          Scan with the phone you use for SyncMenu, or open Point of sale in your dashboard and enter
-          this code.
-        </p>
-      </div>
-      {pairing ? (
-        <>
-          <div className="rounded-2xl border border-mist p-4">
-            <QRCodeSVG value={`${window.location.origin}/pair-device/${pairing.code}`} size={200} />
-          </div>
-          <p className="font-mono text-4xl font-semibold tracking-[0.2em]" aria-label="Pairing code">
-            {pairing.code}
+    <PosPage scroll>
+      <main className="flex min-h-full flex-col items-center justify-center gap-6 bg-white p-5 text-center sm:gap-8 sm:p-6">
+        <Logo size={30} />
+        <div>
+          <h1 className="text-2xl font-semibold">
+            {kind === "terminal" ? "Set up this POS" : "Set up this kitchen screen"}
+          </h1>
+          <p className="mx-auto mt-2 max-w-sm text-smoke">
+            Scan with the phone you use for SyncMenu, or open Point of sale in your dashboard and enter
+            this code. This works on a phone or a tablet.
           </p>
-        </>
-      ) : (
-        <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-mist border-t-brand" />
-      )}
-      <p role="status" className={`text-sm ${error ? "text-alert" : "text-smoke"}`}>
-        {error ?? "Waiting for approval…"}
-      </p>
-    </main>
+        </div>
+        {pairing ? (
+          <>
+            <div className="rounded-2xl border border-mist p-3 sm:p-4">
+              <QRCodeSVG value={`${window.location.origin}/pair-device/${pairing.code}`} size={168} className="sm:hidden" />
+              <QRCodeSVG value={`${window.location.origin}/pair-device/${pairing.code}`} size={200} className="max-sm:hidden" />
+            </div>
+            <p className="font-mono text-3xl font-semibold tracking-[0.2em] sm:text-4xl" aria-label="Pairing code">
+              {pairing.code}
+            </p>
+          </>
+        ) : (
+          <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-mist border-t-brand" />
+        )}
+        <p role="status" className={`text-sm ${error ? "text-alert" : "text-smoke"}`}>
+          {error ?? "Waiting for approval…"}
+        </p>
+      </main>
+    </PosPage>
   );
 }
 
@@ -163,13 +167,21 @@ export function Device<B extends Bootstrap>({
 
   if (!token) return <PairScreen kind={kind} onPaired={setToken} />;
   if (!boot) {
-    if (!error) return <Spinner />;
+    if (!error) {
+      return (
+        <PosPage>
+          <Spinner />
+        </PosPage>
+      );
+    }
     return (
-      <main className="flex h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
-        <Logo size={30} />
-        <p className="mt-4 font-medium">{error}</p>
-        <p className="text-sm text-smoke">Trying again…</p>
-      </main>
+      <PosPage>
+        <main className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+          <Logo size={30} />
+          <p className="mt-4 font-medium">{error}</p>
+          <p className="text-sm text-smoke">Trying again…</p>
+        </main>
+      </PosPage>
     );
   }
   return <>{children({ token, boot, refresh, unpair })}</>;

@@ -24,7 +24,7 @@ export default function Contact() {
       <section className="sky -mt-[4.75rem] px-5 pb-44 pt-36 text-center">
         <h1 className="headline text-[2.75rem] sm:text-6xl">Talk to a person</h1>
         <p className="mx-auto mt-5 max-w-[44ch] text-pretty text-base leading-relaxed text-ink/80 sm:text-lg">
-          Ask about the counter, kitchen, ordering, boards, Clover, or pricing.
+          Ask about the public page, ordering, loyalty, the till, kitchen, Clover, or pricing.
         </p>
       </section>
       <section className="relative z-10 mx-auto max-w-6xl px-5 pb-24 sm:px-8">
@@ -48,7 +48,7 @@ export default function Contact() {
               {
                 icon: MessageCircleQuestion,
                 title: "Before you write",
-                body: "Pairing or sync issues? Try reloading the TV player first. It reconnects by itself.",
+                body: "Till or kitchen not updating? Reload the POS app or kitchen screen. They reconnect by themselves.",
               },
             ].map(({ icon: Icon, title, body }, i) => (
               <Reveal key={title} delay={i * 80}>

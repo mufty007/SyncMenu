@@ -153,7 +153,7 @@ export default function OrdersHistoryPage() {
             title={filter === "all" ? "No orders yet" : `No ${filter} orders`}
             hint={
               filter === "all"
-                ? "Turn on ordering, then scan your QR code or open a terminal to send a test order."
+                ? "Turn on ordering, then scan your QR code or open the POS app to send a test order."
                 : "Orders show up here as their status changes."
             }
             action={

@@ -4,11 +4,10 @@ import { Menu, X } from "lucide-react";
 import Logo from "./Logo";
 
 const NAV_LINKS = [
-  { to: "/#features", label: "Features" },
   { to: "/#how-it-works", label: "How it works" },
-  { to: "/#clover", label: "Clover" },
+  { to: "/#features", label: "Features" },
+  { to: "/#restaurants", label: "For restaurants" },
   { to: "/#pricing", label: "Pricing" },
-  { to: "/for-designers", label: "For designers" },
   { to: "/contact", label: "Contact" },
 ];
 
@@ -50,7 +49,7 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2 lg:hidden">
             <Link to="/signup" className="btn-primary px-4">
-              Try free
+              Start free
             </Link>
             <button
               type="button"
@@ -123,7 +122,7 @@ export function SiteFooter() {
         <div className="max-w-sm">
           <Logo size={26} />
           <p className="mt-4 text-sm leading-relaxed text-smoke">
-            One menu for the counter, kitchen, tables, guest phones and menu boards.
+            Phone ordering, payments and loyalty for food carts, trucks and small restaurants.
           </p>
         </div>
 
@@ -144,8 +143,8 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link to="/#clover" className="transition-colors hover:text-rust">
-                  Clover sync
+                <Link to="/#fees" className="transition-colors hover:text-rust">
+                  Fees
                 </Link>
               </li>
               <li>
@@ -198,7 +197,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-mist/60">
         <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-smoke sm:px-6">
-          Menus in sync. © {new Date().getFullYear()} SyncMenu
+          © {new Date().getFullYear()} SyncMenu
         </p>
       </div>
     </footer>

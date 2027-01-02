@@ -71,9 +71,10 @@ select t.ok(not (select available from menu_items where id = :fries), 'zero stoc
 select t.throws('select t.guest(''counter'')', 'sold out|available', 'another order cannot take the sold-out item');
 
 -- Bookings
-update restaurants set bookings_enabled = true where id = :shop;
+update restaurants set bookings_enabled = true, timezone = 'UTC' where id = :shop;
 set role anon;
 select t.ok(submit_booking_request(:shop, 'Maya', '5551234567', current_date + 2, 'City park', 40, 'Lunch')->>'status' = 'ok', 'a guest can request a booking');
+select t.throws(format('select submit_booking_request(%L, ''Maya'', ''5551234567'', current_date - 1, ''Park'', 2, '''')', :shop), 'Choose a date', 'a past booking date is refused');
 select t.throws(format('select submit_booking_request(%L, ''Maya'', ''5551234567'', current_date + 2, ''Park'')', :other), 'turned off', 'bookings stay off until the owner turns them on');
 reset role;
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
@@ -88,4 +89,9 @@ select save_public_page(:shop, 'cart', true);
 reset role;
 select t.ok(get_restaurant_hub(:shop)->'restaurant'->>'hub_template' = 'cart', 'the hub returns the chosen template');
 select t.ok((get_restaurant_hub(:shop)->'restaurant'->>'loyalty_enabled')::boolean, 'the hub reports loyalty after it is turned on');
+select t.ok(get_restaurant_hub(:shop)->'restaurant'->>'timezone' = 'UTC', 'the hub returns the restaurant time zone');
+select t.ok(not exists (
+  select 1 from platform_settings
+  where id = 1 and config#>>'{email,automations,welcome,html}' like '%digital menu board%'
+), 'welcome email copy no longer asks the owner to pair a TV');
 select t.ok((get_restaurant_hub(:other)->'restaurant'->>'loyalty_enabled')::boolean is not true, 'the hub hides loyalty when it is off');

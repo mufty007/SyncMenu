@@ -11,7 +11,7 @@ This document records what is sold, what is being built, and the fee and packagi
 - **Cart or truck owner.** Sets up a menu and public page, connects Stripe, puts a QR or NFC tag on the cart, takes orders.
 - **Restaurant owner.** Same public page, ordering, Stripe, and loyalty, plus counter or table service, kitchen, staff, printers, and reports.
 - **Guest.** Opens the menu, orders, keeps a loyalty card, later taps NFC and adds the card to Wallet.
-- **Staff.** Uses the browser till today, and the tap-to-pay app on a phone or tablet.
+- **Staff.** Uses the Ionic POS app on a phone or tablet, and the tap-to-pay app when taking a card in person.
 
 ## What already shipped before this roadmap
 
@@ -94,13 +94,17 @@ Shipped in this roadmap build:
 
 - Free entitlement and application fees
 - Landing and onboarding for Free, with public page, QR or NFC, and Stripe as the next steps
+- Dashboard tour, phone tabs, and menus shortcuts aimed at the public page, orders, loyalty, and the till
 - NFC loyalty join, with copyable tag URLs on Loyalty and Public page
 - Signed Apple Wallet passes and Google Wallet save links when issuer credentials are set
 - Public hub templates and popular items
 - Tap-to-pay app that pairs like the browser till and signs in with a staff PIN
 - Inventory counts, receive stock, and sold-out at zero
-- Booking requests with pending, accepted, and declined lists
+- Booking requests with pending, accepted, and declined lists, using the restaurant's local date
+- Owner emails that point new restaurants at the public page, and keep ordering on Free after the trial
 - TV add-on with grandfathering for current screen customers
+- Landing pages that lead with the public menu, guest ordering, loyalty, till, and kitchen
+- Ionic POS app for phones and tablets, with a bottom bar on phones and a split ticket on tablets
 
 ## Out of scope
 

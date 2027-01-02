@@ -6,9 +6,9 @@
 
 **Summary:** A SaaS platform that lets carts and small restaurants publish a public menu guests can view and order from, take card payments through Stripe Connect, run loyalty, and keep sold-out items in sync. Restaurants also get the till, kitchen screen, staff PINs, floor, and reports. TV menu boards are a paid add-on. Owners manage everything from a web dashboard. SyncMenu is the **order system of record**.
 
-**Problem statement:** Small restaurants currently display menus on TVs using static images or slides designed manually and transferred via USB drives. Any price change, item addition, or design refresh requires redesigning the file, re-exporting it, and physically re-uploading it. This is slow, error-prone, and discourages owners from keeping menus current.
+**Problem statement:** Carts and small restaurants often keep one menu on a printed board, another on delivery apps, and take orders on paper or a separate till. A price change or sold-out item has to be updated in every place by hand. Guests cannot easily order from their phone, and loyalty lives on punch cards.
 
-**Solution:** A two-part product — an admin dashboard (where owners design and manage menus) and a kiosk display app (a browser-based, full-screen player that renders menus on any screen and updates in real time).
+**Solution:** One menu drives the public page, guest ordering, loyalty, the Ionic POS app, and the kitchen. TV boards are a paid add-on that use the same menu.
 
 ## 2. Target Audience
 
@@ -125,7 +125,7 @@ New restaurants get a free trial (14 days by default). After the trial, an unpai
 
 - Shared `orders` model for QR guests and staff POS.
 - Optional floor-plan / per-table QR, or single restaurant hub QR.
-- Counter terminal (`/terminal`) with staff PINs, and a kitchen screen (`/kds`), both on paired tablets.
+- Ionic POS app (`/terminal`, `/pos`) with staff PINs, and a kitchen screen (`/kds`), both on paired phones or tablets. Phones use a bottom bar and a full-screen ticket. Tablets keep the ticket beside the menu.
 - Sizes and extras on menu items, with sold-out choices.
 - Kitchen board with realtime updates; cash / external / Clover tenders.
 - Guest card payments straight to the restaurant's own Stripe account (Stripe Connect), with full and partial refunds. SyncMenu takes an application fee on USD card charges.

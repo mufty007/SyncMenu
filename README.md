@@ -4,8 +4,8 @@ Public menus, guest ordering, loyalty, and the restaurant till for carts and
 small restaurants. TV boards are a paid add-on. See `prd.md`, `docs/PRODUCT_ROADMAP.md`,
 and `brand-guide.md`.
 
-**Stack:** React 18 + TypeScript + Vite + Tailwind CSS v4, Supabase
-(Postgres, Auth, Realtime, Storage), Stripe (SaaS billing), Clover (menu sync + payments).
+**Stack:** React 18 + TypeScript + Vite + Tailwind CSS v4, Ionic React for the POS app,
+Supabase (Postgres, Auth, Realtime, Storage), Stripe (SaaS billing), Clover (menu sync + payments).
 
 ## Setup
 
@@ -19,7 +19,7 @@ and `brand-guide.md`.
    tier works).
 
 3. **Run the migrations**: open the Supabase SQL editor and run, in order,
-   `supabase/migrations/0001_init.sql` through `0039_hub_loyalty.sql`.
+   `supabase/migrations/0001_init.sql` through `0040_booking_timezone_emails.sql`.
 
 4. **Configure env**: copy `.env.example` to `.env` and fill in your project
    URL and anon key (Project Settings → API).
@@ -40,8 +40,9 @@ and `brand-guide.md`.
 | `/` | Marketing landing page |
 | `/signup`, `/login`, `/onboarding` | Auth + restaurant profile setup |
 | `/app/...` | Owner dashboard: menus, POS, kitchen, floor, ordering, screens, billing |
-| `/terminal` | Counter terminal for a tablet: order, tables, payments (paired device + staff PIN) |
-| `/kds` | Kitchen screen for a tablet (paired device, no PIN, no prices) |
+| `/terminal`, `/pos` | Ionic POS app for a phone or tablet: order, tables, payments (paired device + staff PIN) |
+| `/kds` | Kitchen screen for a phone or tablet (paired device, no PIN, no prices) |
+| `apps/pos` | Capacitor wrapper for the Ionic POS app |
 | `/pair-device/:code` | Owner approves a terminal or kitchen screen |
 | `/app/pos` | Point of sale setup: devices, staff and PINs, service style, ways to pay |
 | `/app/kitchen` | Kitchen ticket board |
@@ -75,7 +76,7 @@ and `brand-guide.md`.
 
 ### Counter terminal and kitchen screen
 
-- `/terminal`, `/kds`, and the Tap to Pay app are not signed-in users.
+- `/terminal`, `/kds`, `/pos`, `apps/pos`, and the Tap to Pay app are not signed-in users.
   `pos_pair_start` shows a code, an owner approves it, and the device gets a
   token (only its hash is stored). Order changes on a terminal or a tap also
   need a staff session from `pos_login`.

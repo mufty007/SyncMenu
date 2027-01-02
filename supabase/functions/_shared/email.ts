@@ -190,7 +190,7 @@ export function welcomeEmailHtml(origin: string, config?: EmailConfig | null): s
   if (html) return html.replaceAll("{{origin}}", origin);
   return `<div style="font-family:Poppins,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1F2933">
     <h1 style="color:#FF6B2C;font-size:24px">Welcome to SyncMenu</h1>
-    <p>Your digital menu board is ready to set up.</p>
+    <p>Your public menu is ready to set up.</p>
     <p><a href="${origin}/app/menus" style="background:#FF6B2C;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block">Open your dashboard</a></p>
   </div>`;
 }

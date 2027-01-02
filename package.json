@@ -6,9 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "pos": "vite --config apps/pos/vite.config.ts --root apps/pos"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.4",
+    "@ionic/react": "^9.1.2",
+    "@ionic/react-router": "^9.1.2",
     "@supabase/supabase-js": "^2.47.0",
     "lucide-react": "^0.468.0",
     "qrcode.react": "^4.2.0",
@@ -18,6 +25,7 @@
     "react-router-dom": "^6.28.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@tailwindcss/vite": "^4.0.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

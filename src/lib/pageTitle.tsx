@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-const HOME = "SyncMenu — One menu. The cart and the restaurant.";
+const HOME = "SyncMenu: phone ordering for food carts and restaurants";
 
 /** Longest match wins. Guest pages and paired devices set their own titles. */
 const TITLES: [path: string, title: string][] = [
@@ -43,7 +43,7 @@ const TITLES: [path: string, title: string][] = [
   ["/play", "Menu board"],
   ["/unsubscribe", "Unsubscribe"],
 ];
-const OWN_TITLE = /^\/(terminal|kds|r|t|order|order-status|m|loyalty)(\/|$)/;
+const OWN_TITLE = /^\/(terminal|kds|pos|r|t|order|order-status|m|loyalty)(\/|$)/;
 
 export function titleFor(path: string): string {
   const match = TITLES.filter(([p]) => path === p || path.startsWith(`${p}/`)).sort((a, b) => b[0].length - a[0].length)[0];

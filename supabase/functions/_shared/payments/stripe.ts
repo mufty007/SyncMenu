@@ -139,6 +139,22 @@ export async function applyCheckout(
   }
 }
 
+/** Records a Tap to Pay payment that succeeded. Safe to repeat. Returns the till's view of the order. */
+export async function applyTap(admin: SupabaseClient, intent: Stripe.PaymentIntent, account: string) {
+  // Guest checkout payments also arrive as payment_intent.succeeded. They have no tap_id.
+  if (!intent.metadata?.tap_id || intent.metadata.saas !== SAAS_APP || intent.status !== "succeeded") return null;
+  // Covers a crash between creating the payment and saving its id.
+  const linked = await admin.rpc("service_attach_tap_intent", { p_id: intent.metadata.tap_id, p_payment_id: intent.id });
+  if (linked.error) throw new Error(linked.error.message);
+  const { data, error } = await admin.rpc("service_settle_tap_payment", {
+    p_account: account,
+    p_payment_id: intent.id,
+    p_amount: fromMinor(intent.amount_received, intent.currency),
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export const idOf = (x: string | { id: string } | null | undefined) =>
   typeof x === "string" ? x : x?.id ?? null;
 

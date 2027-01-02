@@ -43,6 +43,7 @@ const PosSetupPage = lazy(() => import("./pages/dashboard/PosSetupPage"));
 const PairDevicePage = lazy(() => import("./pages/dashboard/PairDevicePage"));
 const TerminalPage = lazy(() => import("./terminal/TerminalPage"));
 const KdsPage = lazy(() => import("./terminal/KdsPage"));
+const PosApp = lazy(() => import("./pos/PosApp"));
 const FloorPlanPage = lazy(() => import("./pages/dashboard/FloorPlanPage"));
 const OrderingSettingsPage = lazy(() => import("./pages/dashboard/OrderingSettingsPage"));
 const PrintStationPage = lazy(() => import("./pages/dashboard/PrintStationPage"));
@@ -318,6 +319,7 @@ export default function App() {
         <Route path="audit" element={<AuditPage />} />
       </Route>
       <Route path="/play" element={<PlayerPage />} />
+      <Route path="/pos/*" element={isSupabaseConfigured ? <PosApp /> : <SetupNotice />} />
       <Route path="/terminal" element={isSupabaseConfigured ? <TerminalPage /> : <SetupNotice />} />
       <Route path="/kds" element={isSupabaseConfigured ? <KdsPage /> : <SetupNotice />} />
       <Route path="/m/:menuId" element={<PublicMenuPage />} />

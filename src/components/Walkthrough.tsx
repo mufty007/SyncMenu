@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 interface TourStep {
   target: string;
@@ -10,48 +10,73 @@ const TOUR_STEPS: TourStep[] = [
   {
     target: '[data-tour="Menus"]',
     title: "Menus",
-    body: "Build your menu boards here — sections, items, prices, photos and the design. We already made you a starter menu.",
-  },
-  {
-    target: '[data-tour="Screens"]',
-    title: "Screens",
-    body: "Pair any TV or tablet by opening one link and scanning a QR code. Then choose what each screen displays.",
-  },
-  {
-    target: '[data-tour="Playlists"]',
-    title: "Playlists",
-    body: "Rotate two or more boards on one screen — main menu, lunch deals, specials — with timed slides.",
+    body: "Build the menu guests see here: sections, items, prices, and photos. We already made you a starter menu.",
   },
   {
     target: '[data-tour="Public page"]',
-    title: "Your QR page",
-    body: "One printable QR code gives customers your live menu, ordering links and social profiles.",
+    title: "Public page",
+    body: "One QR code or NFC tag opens your live menu. Guests can order from it, and you can print the code for the cart.",
   },
   {
-    target: '[data-tour="new-menu"]',
+    target: '[data-tour="Orders"]',
+    title: "Orders",
+    body: "Guest tickets land here. Accept them, follow them through the kitchen, and keep the day's history.",
+  },
+  {
+    target: '[data-tour="Loyalty"]',
+    title: "Loyalty",
+    body: "Turn on a punch card or points. Guests keep the card on their phone, and an NFC tap opens it.",
+  },
+  {
+    target: '[data-tour="Point of sale"]',
+    title: "Point of sale",
+    body: "Connect Stripe, pair a phone or tablet for the POS app, and give staff their PINs.",
+  },
+  {
+    target: '[data-tour="starter-menu"]',
     title: "Start here",
-    body: "Open your starter menu or create a new one. Every change you save appears on your screens within seconds.",
+    body: "Open the starter menu and swap in your real items. Guests see the saved menu on the public page.",
   },
 ];
 
 const CARD_W = 300;
 
+function findTourTarget(selector: string) {
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>(selector));
+  return (
+    nodes.find((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return false;
+      const style = window.getComputedStyle(el);
+      if (style.visibility === "hidden" || style.display === "none") return false;
+      return rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+    }) ??
+    nodes[0] ??
+    null
+  );
+}
+
 /** Lightweight spotlight tour over the dashboard. */
 export default function Walkthrough({ onClose }: { onClose: () => void }) {
-  // only keep steps whose targets exist right now
-  const steps = useMemo(
-    () => TOUR_STEPS.filter((s) => document.querySelector(s.target)),
-    []
-  );
+  const [steps, setSteps] = useState<TourStep[]>([]);
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
 
   const step = steps[index];
 
   useEffect(() => {
+    function collect() {
+      setSteps(TOUR_STEPS.filter((s) => document.querySelector(s.target)));
+    }
+    collect();
+    const t = window.setTimeout(collect, 800);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
     if (!step) return;
     function measure() {
-      const el = document.querySelector(step.target);
+      const el = findTourTarget(step.target);
       if (!el) {
         setRect(null);
         return;

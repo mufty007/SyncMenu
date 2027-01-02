@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, SafeAreaView, ScrollView, Text, View } from "react-native";
 import { StripeTerminalProvider, useStripeTerminal, type Reader } from "@stripe/stripe-terminal-react-native";
 import { Bootstrap, rpc, StaffTile, TapError, TapOrder, tapPay } from "./api";
@@ -13,6 +13,12 @@ const COLORS = {
   rust: "#E4501A",
   white: "#FFFFFF",
 };
+
+/** One id per try, so a repeated request never starts a second payment. */
+const newClientId = () =>
+  "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (Number(c) ^ ((Math.random() * 16) >> (Number(c) / 4))).toString(16)
+  );
 
 let tillAuth = { device: "", session: "" };
 
@@ -265,6 +271,7 @@ function LockScreen({
           </View>
         </>
       )}
+      <Ghost label="Unpair this phone" onPress={onUnpaired} />
     </Screen>
   );
 }
@@ -284,10 +291,12 @@ function Till({
   onLock: () => void;
   onUnpaired: () => void;
 }) {
-  const [readers, setReaders] = useState<Reader.Type[]>([]);
+  const readers = useRef<Reader.Type[]>([]);
   const { initialize, discoverReaders, connectReader, retrievePaymentIntent, collectPaymentMethod, confirmPaymentIntent } =
     useStripeTerminal({
-      onUpdateDiscoveredReaders: (next) => setReaders(next),
+      onUpdateDiscoveredReaders: (next) => {
+        readers.current = next;
+      },
     });
   const [locationId, setLocationId] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -295,6 +304,8 @@ function Till({
   const [orders, setOrders] = useState<TapOrder[]>([]);
   const [message, setMessage] = useState("Loading open orders…");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  busyRef.current = busy;
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -326,6 +337,10 @@ function Till({
 
   useEffect(() => {
     void load();
+    const t = setInterval(() => {
+      if (!busyRef.current) void load();
+    }, 15_000);
+    return () => clearInterval(t);
   }, [load]);
 
   async function pay(orderId: string) {
@@ -336,7 +351,7 @@ function Till({
       if (discovered.error) {
         throw new Error("This phone cannot take Tap to Pay. Use a supported iPhone or Android device.");
       }
-      const reader = readers[0];
+      const reader = readers.current[0];
       if (!reader) throw new Error("This phone cannot take Tap to Pay. Use a supported iPhone or Android device.");
       const connected = await connectReader({
         discoveryMethod: "tapToPay",
@@ -345,7 +360,12 @@ function Till({
         onBehalfOf: accountId || undefined,
       });
       if (connected.error) throw new Error(connected.error.message);
-      const intent = await tapPay({ action: "intent", device, session, order_id: orderId });
+      const intent = await tapPay({ action: "intent", device, session, order_id: orderId, client_id: newClientId() });
+      if (intent.already_paid) {
+        setMessage("That order was already paid.");
+        await load();
+        return;
+      }
       const retrieved = await retrievePaymentIntent(intent.client_secret);
       if (retrieved.error) throw new Error(retrieved.error.message);
       const collected = await collectPaymentMethod({ paymentIntent: retrieved.paymentIntent });
@@ -376,7 +396,7 @@ function Till({
             {order.guest_label ? order.guest_label : `Order #${order.order_number}`}
           </Text>
           <Text style={{ color: COLORS.smoke }}>
-            #{order.order_number} · {money(order.total, currency)}
+            #{order.order_number} · {money(order.due ?? order.total, currency)}
             {order.tip ? ` · tip ${money(order.tip, currency)}` : ""}
           </Text>
           <Pressable onPress={() => void pay(order.id)} disabled={busy} style={{ marginTop: 8 }}>

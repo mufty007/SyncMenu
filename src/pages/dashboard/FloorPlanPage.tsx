@@ -450,7 +450,7 @@ export default function FloorPlanPage() {
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
                   <p className="text-lg font-semibold">No tables yet</p>
                   <p className="mt-1 max-w-sm text-sm text-smoke">
-                    Add a table or a round, then drag it into place. Staff will see the same layout on the terminal.
+                    Add a table or a round, then drag it into place. Staff will see the same layout on the POS app.
                   </p>
                   <button type="button" className="btn-primary mt-4" onClick={() => void addTable("rect")}>
                     <Plus size={16} /> Add the first table
@@ -610,7 +610,7 @@ export default function FloorPlanPage() {
               )}
             </div>
           )}
-          <p className="px-1 text-xs text-smoke">Drag a table to move it. Arrow keys nudge the selected table. Save to put the layout on the terminal.</p>
+          <p className="px-1 text-xs text-smoke">Drag a table to move it. Arrow keys nudge the selected table. Save to put the layout on the POS app.</p>
         </aside>
       </div>
     </div>

@@ -41,6 +41,12 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+html:not(.pos-shell) body {
+  background-color: var(--color-cloud);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
 @layer components {
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 min-h-10 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgba(228,80,26,0.55)] transition-[background-color,box-shadow,transform] duration-200 hover:bg-ember disabled:pointer-events-none disabled:opacity-50;

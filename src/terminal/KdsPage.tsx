@@ -7,11 +7,14 @@ import { LiveDot } from "../components/StagePill";
 import { useSoundBlocked } from "../lib/chime";
 import { useLive, useNow } from "../lib/live";
 import { call, errorText, PosError, useOnline, type Bootstrap } from "./api";
+import { IonContent, IonHeader, IonPage, IonToolbar } from "@ionic/react";
+import PosShell from "../pos/PosShell";
 import { Device, type DeviceContext } from "./device";
 import { Sheet, Spinner } from "./ui";
 
-export default function KdsPage() {
-  return <Device<Bootstrap> kind="kitchen">{(ctx) => <Kitchen ctx={ctx} />}</Device>;
+export default function KdsPage({ embedded = false }: { embedded?: boolean }) {
+  const page = <Device<Bootstrap> kind="kitchen">{(ctx) => <Kitchen ctx={ctx} />}</Device>;
+  return embedded ? page : <PosShell>{page}</PosShell>;
 }
 
 function Kitchen({ ctx }: { ctx: DeviceContext<Bootstrap> }) {
@@ -44,45 +47,59 @@ function Kitchen({ ctx }: { ctx: DeviceContext<Bootstrap> }) {
     onError,
   });
 
-  if (!tickets && online) return <Spinner />;
+  if (!tickets && online) {
+    return (
+      <IonPage>
+        <IonContent>
+          <Spinner />
+        </IonContent>
+      </IonPage>
+    );
+  }
   const list = tickets ?? [];
   const headerButton = "btn-secondary min-h-12 border-transparent max-sm:w-12 max-sm:px-0";
 
   return (
-    <div className="app-wash flex h-dvh flex-col bg-cloud">
-      <header className="flex min-h-18 shrink-0 items-center gap-3 px-4 sm:gap-5 sm:px-6">
-        <span className="max-md:hidden"><Logo size={24} /></span>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-medium tracking-[-0.03em]">Kitchen</h1>
-          <p className="truncate text-sm text-smoke">{boot.restaurant.name}</p>
-        </div>
-        <span className="max-sm:hidden"><LiveDot restaurantId={boot.restaurant.id} /></span>
-        {muted && (
-          <button type="button" className="btn-primary min-h-12" aria-label="Turn on sound">
-            <VolumeX size={18} /> <span className="max-lg:hidden">Turn on sound</span>
-          </button>
-        )}
-        <button type="button" className={headerButton} aria-label="To make" onClick={() => setPanel("totals")}>
-          <ListChecks size={18} /> <span className="max-sm:hidden">To make</span>
-        </button>
-        <button type="button" className={headerButton} aria-label="Sold out" onClick={() => setPanel("menu")}>
-          <UtensilsCrossed size={18} /> <span className="max-sm:hidden">Sold out</span>
-        </button>
-        <time className="text-2xl font-medium tabular-nums tracking-[-0.03em] max-md:hidden">
-          {new Date(now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-        </time>
-      </header>
+    <IonPage>
+      <IonHeader>
+        <IonToolbar>
+          <div className="flex w-full min-w-0 items-center gap-2">
+            <span className="max-md:hidden"><Logo size={24} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xl font-medium tracking-[-0.03em]">Kitchen</p>
+              <p className="truncate text-sm text-smoke">{boot.restaurant.name}</p>
+            </div>
+            <span className="max-sm:hidden"><LiveDot restaurantId={boot.restaurant.id} /></span>
+            {muted && (
+              <button type="button" className="btn-primary min-h-12 px-3" aria-label="Turn on sound">
+                <VolumeX size={18} /> <span className="max-lg:hidden">Turn on sound</span>
+              </button>
+            )}
+            <button type="button" className={headerButton} aria-label="To make" onClick={() => setPanel("totals")}>
+              <ListChecks size={18} /> <span className="max-sm:hidden">To make</span>
+            </button>
+            <button type="button" className={headerButton} aria-label="Sold out" onClick={() => setPanel("menu")}>
+              <UtensilsCrossed size={18} /> <span className="max-sm:hidden">Sold out</span>
+            </button>
+            <time className="px-1 text-xl font-medium tabular-nums tracking-[-0.03em] max-md:hidden sm:text-2xl">
+              {new Date(now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+            </time>
+          </div>
+        </IonToolbar>
+      </IonHeader>
       {(!online || error) && (
         <p role="alert" className="bg-alert px-4 py-3 text-center font-medium text-white">
           {!online ? "No connection. New orders won't show until it's back." : error}
         </p>
       )}
-      <main className="min-h-0 flex-1 px-4 pt-2 sm:px-6">
-        <KitchenBoard fill tickets={list} disabled={!online} onMove={move} onHandOver={handOver} />
-      </main>
+      <IonContent scrollY={false}>
+        <main className="app-wash h-full min-h-0 bg-cloud px-3 pt-2 sm:px-6">
+          <KitchenBoard fill tickets={list} disabled={!online} onMove={move} onHandOver={handOver} />
+        </main>
+      </IonContent>
       {panel === "totals" && <Totals tickets={list} onClose={() => setPanel(null)} />}
       {panel === "menu" && <SoldOut token={token} restaurantId={boot.restaurant.id} onClose={() => setPanel(null)} />}
-    </div>
+    </IonPage>
   );
 }
 
@@ -170,7 +187,7 @@ function SoldOut({ token, restaurantId, onClose }: { token: string; restaurantId
   );
   return (
     <Sheet title="Sold out" onClose={onClose}>
-      <p className="text-smoke">Switch off what you've run out of. It stops selling on the terminal and on phones right away.</p>
+      <p className="text-smoke">Switch off what you've run out of. It stops selling on the POS app and on phones right away.</p>
       <div className="relative mt-4">
         <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-smoke" />
         <input className="input min-h-12 rounded-full pl-11" placeholder="Search the menu" aria-label="Search the menu" value={query} onChange={(e) => setQuery(e.target.value)} />

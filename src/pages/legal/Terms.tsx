@@ -5,11 +5,10 @@ export default function Terms() {
     <LegalLayout title="Terms of Service" updated="July 4, 2026">
       <LegalSection title="1. The service">
         <p>
-          SyncMenu provides cloud-based digital menu boards: a dashboard for
-          managing menus, a browser-based player for displaying them on
-          screens, and public customer-facing menu pages. These terms are a
-          contract between you and SyncMenu; by creating an account you accept
-          them.
+          SyncMenu provides a public menu, guest ordering, loyalty, and a
+          restaurant till for carts and small restaurants. TV boards are an
+          optional add-on. These terms are a contract between you and SyncMenu;
+          by creating an account you accept them.
         </p>
       </LegalSection>
 

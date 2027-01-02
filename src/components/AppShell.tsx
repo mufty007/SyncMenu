@@ -33,6 +33,8 @@ interface AppShellProps {
   variant?: "light" | "dark";
   /** Remembers a collapsed sidebar under this key. */
   collapseKey?: string;
+  /** Keep the phone drawer open, for the first-run tour. */
+  drawerPinned?: boolean;
 }
 
 const isActive = (item: ShellNavItem, path: string) =>
@@ -57,6 +59,7 @@ export default function AppShell({
   children,
   variant = "light",
   collapseKey,
+  drawerPinned,
 }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [wantCollapsed, setCollapsed] = useState(() => Boolean(collapseKey) && localStorage.getItem(collapseKey!) === "1");
@@ -65,7 +68,13 @@ export default function AppShell({
   // The drawer on phones always shows labels.
   const collapsed = wantCollapsed && !drawerOpen;
 
-  useEffect(() => setDrawerOpen(false), [pathname]);
+  useEffect(() => {
+    if (!drawerPinned) setDrawerOpen(false);
+  }, [pathname, drawerPinned]);
+  useEffect(() => {
+    if (drawerPinned) setDrawerOpen(true);
+    else setDrawerOpen(false);
+  }, [drawerPinned]);
   useEffect(() => {
     if (!drawerOpen) return;
     document.body.style.overflow = "hidden";
@@ -195,6 +204,7 @@ export default function AppShell({
                 key={item.to}
                 to={item.to}
                 aria-current={active ? "page" : undefined}
+                data-tour={item.label}
                 className={`relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${active ? "text-rust" : "text-smoke"}`}
               >
                 <Icon size={21} className={active ? "text-brand" : ""} />

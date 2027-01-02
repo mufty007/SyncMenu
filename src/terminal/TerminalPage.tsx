@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Armchair, BellRing, CircleCheck, ClipboardList, LayoutGrid, Lock, Plus, WifiOff } from "lucide-react";
+import { IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonLabel, IonModal, IonPage, IonTabBar, IonTabButton, IonTitle, IonToolbar } from "@ionic/react";
 import ItemOptionsSheet from "../components/ItemOptionsSheet";
 import { SyncIcon } from "../components/Logo";
 import { LiveDot } from "../components/StagePill";
@@ -10,6 +11,8 @@ import { stageItems, stageOf } from "../lib/kitchen";
 import { useArrivals, useLive } from "../lib/live";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import type { MenuItem } from "../lib/types";
+import PosPage from "../pos/PosPage";
+import PosShell from "../pos/PosShell";
 import { call, errorText, isClosed, orderName, PosError, useOnline, type PosOrder, type Session, type TerminalBootstrap } from "./api";
 import { Device, type DeviceContext } from "./device";
 import { addLine, draftForOrder, newDraft, sendPayload, useDrafts, type Draft } from "./drafts";
@@ -38,8 +41,9 @@ function readSession(): Session | null {
   }
 }
 
-export default function TerminalPage() {
-  return <Device<TerminalBootstrap> kind="terminal">{(ctx) => <Terminal ctx={ctx} />}</Device>;
+export default function TerminalPage({ embedded = false }: { embedded?: boolean }) {
+  const page = <Device<TerminalBootstrap> kind="terminal">{(ctx) => <Terminal ctx={ctx} />}</Device>;
+  return embedded ? page : <PosShell>{page}</PosShell>;
 }
 
 function Terminal({ ctx }: { ctx: DeviceContext<TerminalBootstrap> }) {
@@ -53,10 +57,12 @@ function Terminal({ ctx }: { ctx: DeviceContext<TerminalBootstrap> }) {
 
   if (!ctx.boot.entitled) {
     return (
-      <main className="flex h-dvh flex-col items-center justify-center p-8 text-center">
-        <h1 className="text-xl font-semibold">Ordering isn't on your plan right now</h1>
-        <p className="mt-2 max-w-sm text-smoke">Check Billing in your dashboard. This terminal starts working again as soon as it's active.</p>
-      </main>
+      <PosPage>
+        <main className="flex h-full flex-col items-center justify-center p-8 text-center">
+          <h1 className="text-xl font-semibold">Ordering isn't on your plan right now</h1>
+          <p className="mt-2 max-w-sm text-smoke">Check Billing in your dashboard. This terminal starts working again as soon as it's active.</p>
+        </main>
+      </PosPage>
     );
   }
   if (!session) return <LockScreen ctx={ctx} onSession={update} />;
@@ -328,20 +334,22 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
   const lockLabel = `Lock. Signed in as ${session.staff.name}`;
 
   return (
-    <div className="app-wash flex h-dvh overflow-hidden bg-cloud max-md:flex-col-reverse">
+    <IonPage>
+      <div className="app-wash flex h-full min-h-0 overflow-hidden bg-cloud md:flex-row">
+      {wide && (
       <nav
         aria-label="Terminal"
-        className="flex shrink-0 items-center bg-white max-md:border-t max-md:border-mist max-md:pb-[env(safe-area-inset-bottom)] md:w-24 md:flex-col md:border-r md:border-mist/70 md:py-4"
+        className="flex w-24 shrink-0 flex-col items-center border-r border-mist/70 bg-white py-4"
       >
-        <span className="mb-6 max-md:hidden"><SyncIcon size={34} /></span>
+        <span className="mb-6"><SyncIcon size={34} /></span>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
             aria-current={tab === id ? "page" : undefined}
             onClick={() => setTab(id)}
-            className={`relative flex h-16 flex-col items-center justify-center gap-1 text-[13px] font-medium max-md:flex-1 md:mb-2 md:h-19 md:w-19 md:rounded-3xl ${
-              tab === id ? "text-rust md:bg-brand/10" : "text-smoke active:bg-cloud"
+            className={`relative mb-2 flex h-19 w-19 flex-col items-center justify-center gap-1 rounded-3xl text-[13px] font-medium ${
+              tab === id ? "bg-brand/10 text-rust" : "text-smoke active:bg-cloud"
             }`}
           >
             <Icon size={23} strokeWidth={1.8} className={tab === id ? "text-brand" : ""} aria-hidden />
@@ -356,57 +364,59 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
             )}
           </button>
         ))}
-        <div className="flex-1 max-md:hidden" />
+        <div className="flex-1" />
         <button
           type="button"
-          className="flex h-16 flex-col items-center justify-center gap-1 text-[13px] font-medium text-smoke active:bg-cloud disabled:opacity-50 max-md:flex-1 md:h-21 md:w-19 md:rounded-3xl"
+          className="flex h-21 w-19 flex-col items-center justify-center gap-1 rounded-3xl text-[13px] font-medium text-smoke active:bg-cloud disabled:opacity-50"
           onClick={lock}
           disabled={busy}
           aria-label={lockLabel}
         >
-          <span className="flex size-10 items-center justify-center rounded-full bg-cloud max-md:hidden"><Lock size={18} /></span>
-          <Lock size={22} strokeWidth={1.8} className="md:hidden" />
+          <span className="flex size-10 items-center justify-center rounded-full bg-cloud"><Lock size={18} /></span>
           <span className="max-w-20 truncate">{session.staff.name.split(" ")[0]}</span>
         </button>
       </nav>
+      )}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <OfflineBanner />
-      <main className="flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="flex min-h-18 shrink-0 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-5">
-            <h1 className="min-w-0 truncate text-xl font-medium tracking-[-0.035em] sm:text-2xl">{title}</h1>
+      <IonHeader>
+        <IonToolbar>
+          <IonTitle>{title}</IonTitle>
+          <IonButtons slot="end">
             <span className="max-xl:hidden"><LiveDot restaurantId={boot.restaurant.id} /></span>
-            <div className="flex-1" />
             {waiting > 0 && tab !== "orders" && (
-              <button type="button" className={`${alert} bg-brand text-white`} onClick={() => setTab("orders")}>
-                <BellRing size={18} aria-hidden />
-                <span className="max-sm:sr-only">{waiting === 1 ? "1 guest order is waiting" : `${waiting} guest orders are waiting`}</span>
-                <span aria-hidden className="sm:hidden">{waiting}</span>
-              </button>
+              <IonButton onClick={() => setTab("orders")}>
+                <span className={`${alert} bg-brand text-white`}>
+                  <BellRing size={18} aria-hidden />
+                  <span className="max-sm:sr-only">{waiting === 1 ? "1 guest order is waiting" : `${waiting} guest orders are waiting`}</span>
+                  <span aria-hidden className="sm:hidden">{waiting}</span>
+                </span>
+              </IonButton>
             )}
             {ready.length > 0 && tab !== "orders" && (
-              <button type="button" className={`${alert} bg-live/15 text-[#0f7a4a]`} onClick={() => setTab("orders")}>
-                <CircleCheck size={18} aria-hidden /> {ready.length} ready
-              </button>
+              <IonButton onClick={() => setTab("orders")}>
+                <span className={`${alert} bg-live/15 text-[#0f7a4a]`}>
+                  <CircleCheck size={18} aria-hidden /> {ready.length} ready
+                </span>
+              </IonButton>
             )}
             {!onNewOrder && (
-              <button type="button" className="btn-secondary min-h-12 border-transparent px-4 text-[15px]" onClick={() => show(newDraft())} aria-label="New order">
-                <Plus size={18} />
-                <span className="max-sm:hidden">New order</span>
-              </button>
+              <IonButton aria-label="New order" onClick={() => show(newDraft())}>
+                <span className="btn-secondary min-h-12 border-transparent px-4 text-[15px]">
+                  <Plus size={18} />
+                  <span className="max-sm:hidden">New order</span>
+                </span>
+              </IonButton>
             )}
-          </header>
+          </IonButtons>
+        </IonToolbar>
+      </IonHeader>
+      <div className="flex min-h-0 flex-1">
+        <IonContent scrollY={false} className="min-w-0 flex-1">
+          <div className="pos-fill">
         {tab === "order" && (
-          <>
             <MenuGrid menus={boot.menus} currency={currency} draft={draft} disabled={busy || Boolean(order && (isClosed(order) || order.status.startsWith("awaiting")))} onPick={pick} />
-            {!wide && (
-              <button type="button" className="m-3 flex min-h-14 items-center justify-between rounded-full bg-brand px-6 font-semibold text-white disabled:opacity-50" disabled={count === 0} onClick={() => setTicketOpen(true)}>
-                <span>View order{count > 0 ? ` (${count})` : ""}</span>
-                <span className="tabular-nums">{formatPrice((order ? totals.due : totals.total) / 100, currency)}</span>
-              </button>
-            )}
-          </>
         )}
         {tab === "tables" && (
           <TablesScreen
@@ -432,21 +442,58 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
             onServe={serve}
           />
         )}
-        </div>
+          </div>
+        </IonContent>
         {tab === "order" && wide && (
-          <aside className="w-80 shrink-0 bg-white shadow-[-12px_0_40px_-28px_rgba(31,41,51,0.35)] lg:w-96" aria-label="Current order">{ticket}</aside>
+          <aside className="w-64 shrink-0 bg-white shadow-[-12px_0_40px_-28px_rgba(31,41,51,0.35)] lg:w-80 xl:w-96" aria-label="Current order">{ticket}</aside>
         )}
-      </main>
       </div>
-
-      {!wide && ticketOpen && tab === "order" && (
-        <div role="dialog" aria-modal="true" aria-label="Current order" className="fixed inset-0 z-40 flex flex-col bg-white">
-          <button type="button" className="min-h-12 shrink-0 border-b border-mist px-4 text-left font-medium text-smoke" onClick={() => setTicketOpen(false)}>
-            Back to the menu
+      {!wide && tab === "order" && (
+        <div className="shrink-0 bg-cloud px-3 py-2">
+          <button type="button" className="flex min-h-14 w-full items-center justify-between rounded-full bg-brand px-6 font-semibold text-white disabled:opacity-50" disabled={count === 0} onClick={() => setTicketOpen(true)}>
+            <span>View order{count > 0 ? ` (${count})` : ""}</span>
+            <span className="tabular-nums">{formatPrice((order ? totals.due : totals.total) / 100, currency)}</span>
           </button>
-          <div className="min-h-0 flex-1">{ticket}</div>
         </div>
       )}
+      </div>
+      </div>
+
+      {!wide && (
+        <IonFooter>
+          <IonTabBar>
+            {tabs.map(({ id, label, icon: Icon }) => (
+              <IonTabButton key={id} tab={id} selected={tab === id} onClick={() => setTab(id)}>
+                <Icon size={22} strokeWidth={1.8} aria-hidden />
+                <IonLabel>{label}</IonLabel>
+                {id === "orders" && waiting + ready.length > 0 && (
+                  <span className={`absolute right-4 top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold text-white ${waiting ? "bg-brand" : "bg-[#168a54]"}`}>
+                    {waiting || ready.length}
+                  </span>
+                )}
+              </IonTabButton>
+            ))}
+            <IonTabButton tab="lock" disabled={busy} onClick={lock} aria-label={lockLabel}>
+              <Lock size={22} strokeWidth={1.8} aria-hidden />
+              <IonLabel>{session.staff.name.split(" ")[0]}</IonLabel>
+            </IonTabButton>
+          </IonTabBar>
+        </IonFooter>
+      )}
+
+      <IonModal className="pos-ticket-modal" isOpen={!wide && ticketOpen && tab === "order"} onDidDismiss={() => setTicketOpen(false)}>
+        <IonHeader>
+          <IonToolbar>
+            <IonButtons slot="start">
+              <IonButton onClick={() => setTicketOpen(false)}>Back to the menu</IonButton>
+            </IonButtons>
+            <IonTitle>Current order</IonTitle>
+          </IonToolbar>
+        </IonHeader>
+        <IonContent>
+          <div className="h-full min-h-[70dvh]">{ticket}</div>
+        </IonContent>
+      </IonModal>
 
       {choosing && (
         <ItemOptionsSheet
@@ -529,6 +576,6 @@ function Main({ ctx, session, onLock }: { ctx: DeviceContext<TerminalBootstrap>;
           {toast.text}
         </div>
       )}
-    </div>
+    </IonPage>
   );
 }

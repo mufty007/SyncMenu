@@ -7,12 +7,12 @@ const STEPS = [
   {
     icon: Store,
     title: "Add restaurants",
-    body: "Create a client in your studio, pick a template or open the freeform canvas, and design every board they need.",
+    body: "Create a client in your studio, pick a template or open the freeform canvas, and design the public menu and any TV boards they need.",
   },
   {
     icon: Palette,
     title: "You keep the design",
-    body: "Templates, Studio, playlists, and brand stay with you. The shop edits items, prices, and pairs TVs on site.",
+    body: "Templates, Studio, and brand stay with you. The shop edits items, prices, and takes orders on site.",
   },
   {
     icon: Wallet,
@@ -31,8 +31,8 @@ export default function ForDesigners() {
             You design the menus. They run the shop.
           </h1>
           <p className="mx-auto mt-6 max-w-[50ch] text-pretty text-base leading-relaxed text-ink/80 sm:text-lg">
-            SyncMenu is free for menu designers. Add your restaurant clients, design their boards, and hand them a
-            simple login. They pay the monthly fee, not you.
+            SyncMenu is free for menu designers. Add your restaurant clients, design their public menus, and hand them a
+            simple login. They pay the monthly fee, not you. TV boards are an add-on they can turn on later.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/signup?type=designer" className="btn-primary min-h-12 px-7 text-[15px]">
@@ -66,13 +66,13 @@ export default function ForDesigners() {
                   Partner pricing for their shop
                 </h2>
                 <p className="mt-2 max-w-xl text-smoke">
-                  Same product, with room for a few more screens.
+                  Same product. Restaurant plans add higher limits. TV boards stay a paid add-on.
                 </p>
                 <ul className="mt-6 space-y-3 text-sm">
                   {[
-                    "$15 a month for 2 screens",
-                    "$30 a month for up to 6 screens",
-                    "$99 a month for up to 12 screens",
+                    "Start on Free with guest ordering",
+                    "Restaurant plans add higher menu limits",
+                    "TV boards at the monthly or yearly add-on price",
                   ].map((line) => (
                     <li key={line} className="flex items-center gap-2">
                       <Check size={16} className="text-live" strokeWidth={2} /> {line}

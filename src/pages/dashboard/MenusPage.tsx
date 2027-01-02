@@ -134,7 +134,7 @@ export default function MenusPage() {
         title="Menus"
         subtitle={
           canDesign
-            ? "Change a price here and it's on your screens in seconds."
+            ? "Change a price here and guests see it on the public page, POS app, and kitchen."
             : "Update items and prices. Your designer handles the look."
         }
         actions={
@@ -146,6 +146,19 @@ export default function MenusPage() {
         }
       />
       {error && <Notice tone="red" className="mb-6">{error}</Notice>}
+      {restaurant && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          <Link to="/app/public" className="btn-secondary">
+            Share the public page
+          </Link>
+          <Link to="/app/pos" className="btn-secondary">
+            Point of sale
+          </Link>
+          <Link to="/app/loyalty" className="btn-secondary">
+            Loyalty
+          </Link>
+        </div>
+      )}
       {menus && menus.length > 6 && (
         <div className="relative mb-6 max-w-sm">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-smoke" />
@@ -171,7 +184,7 @@ export default function MenusPage() {
             title="No menus yet"
             hint={
               canDesign
-                ? "Create your first menu, pick a template, and it's ready for any screen."
+                ? "Create your first menu, pick a template, and guests can open it from the public page."
                 : "Your designer hasn't published a menu yet."
             }
             action={
@@ -187,11 +200,12 @@ export default function MenusPage() {
         <p className="py-10 text-center text-sm text-smoke">No menu is called "{query.trim()}".</p>
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((menu) => {
+          {shown.map((menu, index) => {
             const items = menu.sections.reduce((n, s) => n + s.items.length, 0);
             return (
               <li
                 key={menu.id}
+                data-tour={index === 0 ? "starter-menu" : undefined}
                 className="card relative overflow-hidden transition-[border-color,box-shadow] duration-200 focus-within:border-smoke/40 hover:border-smoke/40 hover:shadow-md"
               >
                 <MenuThumb menu={menu} restaurant={restaurant} />

@@ -135,6 +135,9 @@ export default function PublicPagePage() {
               <input type="checkbox" checked={bookingsEnabled} onChange={(e) => setBookingsEnabled(e.target.checked)} />
               Let guests request a booking
             </label>
+            <p className="mt-1 text-xs text-smoke">
+              Guests can ask for a place and date on the public page. Save to apply this.
+            </p>
           </div>
 
           <div className="card p-6">

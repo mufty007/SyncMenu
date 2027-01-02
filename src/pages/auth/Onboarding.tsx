@@ -57,6 +57,7 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
   const [menuSource, setMenuSource] = useState<MenuSource>("sample");
   const [importedId, setImportedId] = useState<string | null>(null);
+  const [sampleMenuId, setSampleMenuId] = useState<string | null>(null);
   const [awaitingClover, setAwaitingClover] = useState(false);
   const [messagePendingAddon, setMessagePendingAddon] = useState(false);
 
@@ -212,7 +213,8 @@ export default function Onboarding() {
       return;
     }
 
-    await createSampleMenu(restaurantId);
+    const menuId = await createSampleMenu(restaurantId);
+    if (menuId) setSampleMenuId(menuId);
     setDone(true);
     await refreshRestaurant();
     localStorage.setItem("syncmenu.tour", "pending");
@@ -242,7 +244,8 @@ export default function Onboarding() {
     const status = cloverStatus as { entitled?: boolean; feature_enabled?: boolean; available?: boolean };
     if (!status?.available) {
       // Not entitled yet — create sample menu and note pending
-      await createSampleMenu(restaurantId);
+      const menuId = await createSampleMenu(restaurantId);
+      if (menuId) setSampleMenuId(menuId);
       setDone(true);
       setError(null);
       localStorage.setItem("syncmenu.tour", "pending");
@@ -307,7 +310,7 @@ export default function Onboarding() {
             <>
               <h1 className="page-title">Welcome! Tell us about your shop</h1>
               <p className="mt-1 text-sm text-smoke">
-                This shows up on your menu boards — you can change it anytime.
+                This shows up on your public page — you can change it anytime.
               </p>
               <div className="mt-6 space-y-4">
                 <div>
@@ -537,9 +540,38 @@ export default function Onboarding() {
                   </p>
                   {!messagePendingAddon && (
                     <ul className="mx-auto mt-4 max-w-xs space-y-2 text-left text-sm text-smoke">
-                      <li>1. Swap the sample items for your real menu</li>
-                      <li>2. Put the public page QR or an NFC tag on the cart</li>
-                      <li>3. Connect Stripe if guests should pay by card</li>
+                      <li>
+                        1.{" "}
+                        <button
+                          type="button"
+                          className="font-medium text-ink underline"
+                          onClick={() =>
+                            navigate(sampleMenuId ? `/app/menus/${sampleMenuId}` : "/app/menus", { replace: true })
+                          }
+                        >
+                          Swap the sample items for your real menu
+                        </button>
+                      </li>
+                      <li>
+                        2.{" "}
+                        <button
+                          type="button"
+                          className="font-medium text-ink underline"
+                          onClick={() => navigate("/app/public", { replace: true })}
+                        >
+                          Put the public page QR or an NFC tag on the cart
+                        </button>
+                      </li>
+                      <li>
+                        3.{" "}
+                        <button
+                          type="button"
+                          className="font-medium text-ink underline"
+                          onClick={() => navigate("/app/pos", { replace: true })}
+                        >
+                          Connect Stripe if guests should pay by card
+                        </button>
+                      </li>
                     </ul>
                   )}
                   <button

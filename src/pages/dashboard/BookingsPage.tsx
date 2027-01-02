@@ -34,6 +34,8 @@ export default function BookingsPage() {
 
   useEffect(() => {
     void load();
+    const t = setInterval(() => void load(), 15_000);
+    return () => clearInterval(t);
   }, [load]);
 
   const visible = useMemo(() => {

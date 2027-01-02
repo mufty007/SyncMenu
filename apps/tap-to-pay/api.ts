@@ -90,6 +90,7 @@ export interface TapOrder {
   id: string;
   order_number: number;
   total: number;
+  due?: number;
   tip?: number;
   guest_label?: string | null;
 }

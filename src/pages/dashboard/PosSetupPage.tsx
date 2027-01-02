@@ -14,9 +14,9 @@ const METHODS: { id: PaymentMethod; label: string; hint: string }[] = [
   {
     id: "external",
     label: "Card machine",
-    hint: "Any standalone machine. Charge on it, then record the payment on the terminal.",
+    hint: "Any standalone machine. Charge on it, then record the payment on the POS app.",
   },
-  { id: "clover", label: "Clover", hint: "Charge on your Clover device, then record the payment on the terminal." },
+  { id: "clover", label: "Clover", hint: "Charge on your Clover device, then record the payment on the POS app." },
 ];
 
 export default function PosSetupPage() {
@@ -108,7 +108,7 @@ export default function PosSetupPage() {
     <div>
       <PageHeader
         title="Point of sale"
-        subtitle="Pair a tablet till, a kitchen screen, or the Tap to Pay phone. Staff sign in with a 4-digit PIN."
+        subtitle="Pair a phone or tablet for the POS app, a kitchen screen, or Tap to Pay. Staff sign in with a 4-digit PIN."
         actions={
           <Link to="/app/ordering" className="btn-secondary">
             Tax and printers
@@ -121,11 +121,11 @@ export default function PosSetupPage() {
       <section className="card p-5 sm:p-6">
         <h2 className="text-base font-semibold">Connect a device</h2>
         <p className="mt-1 text-sm text-smoke">
-          On the tablet, open{" "}
-          <a href="/terminal" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ink underline">
-            {window.location.host}/terminal <ExternalLink size={12} />
+          On a phone or tablet, open{" "}
+          <a href="/pos" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ink underline">
+            {window.location.host}/pos <ExternalLink size={12} />
           </a>{" "}
-          for the counter or{" "}
+          for the POS app or{" "}
           <a href="/kds" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ink underline">
             {window.location.host}/kds <ExternalLink size={12} />
           </a>{" "}
@@ -161,7 +161,7 @@ export default function PosSetupPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{d.name}</p>
                   <p className="text-xs text-smoke">
-                    {d.kind === "terminal" ? "Counter terminal" : "Kitchen screen"} · Last used {timeAgo(d.last_seen_at)}
+                    {d.kind === "terminal" ? "POS app" : "Kitchen screen"} · Last used {timeAgo(d.last_seen_at)}
                   </p>
                 </div>
                 {removing === d.id ? (
@@ -201,7 +201,7 @@ export default function PosSetupPage() {
           <StaffForm restaurantId={restaurant.id} onDone={() => { setEditing(null); void load(); }} onCancel={() => setEditing(null)} />
         )}
         {devices && staff.length === 0 && editing !== "new" && (
-          <p className="mt-4 text-sm font-medium">Add at least one person, or nobody can use the terminal.</p>
+          <p className="mt-4 text-sm font-medium">Add at least one person, or nobody can use the POS app.</p>
         )}
         {staff.length > 0 && (
           <ul className="mt-4 divide-y divide-mist border-t border-mist">
@@ -238,8 +238,8 @@ export default function PosSetupPage() {
         <div className="mt-4 grid gap-2" role="radiogroup" aria-label="How you serve">
           {(
             [
-              ["counter", "Counter service", "Customers order and pay first. The terminal opens on the menu."],
-              ["table", "Table service", "Orders stay open until guests pay. The terminal opens on your tables."],
+              ["counter", "Counter service", "Customers order and pay first. The POS app opens on the menu."],
+              ["table", "Table service", "Orders stay open until guests pay. The POS app opens on your tables."],
               ["both", "Counter and tables", "Walk-up orders pay first. Table orders stay open until guests pay."],
             ] as const
           ).map(([id, label, hint]) => (

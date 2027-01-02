@@ -1,11 +1,13 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0039_hub_loyalty.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0040_booking_timezone_emails.sql` first, then deploy
 the app and the `email-receipt`, `tap-pay`, and `loyalty-wallet` functions. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
 
-- [ ] New restaurant onboarding ends with menu, public page QR or NFC, and Stripe. It does not ask the owner to pair a TV.
+- [ ] New restaurant onboarding ends with menu, public page QR or NFC, and Stripe. Those steps open the matching dashboard pages.
+- [ ] The first-run tour covers Menus, Public page, Orders, Loyalty, and Point of sale.
+- [ ] Phone tabs are Menus, Orders, Kitchen, and Public page.
 - [ ] Trial or active subscription restaurant can open `/app/ordering`
 - [ ] After the trial, an unpaid restaurant stays on Free and guests can still order
 - [ ] Free plan shows 0 screens. TV boards need a restaurant plan plus the TV add-on
@@ -31,9 +33,10 @@ the app and the `email-receipt`, `tap-pay`, and `loyalty-wallet` functions. The 
 
 Setup
 
-- [ ] Open `/terminal` on a tablet, scan its code with a signed-in phone, name it, connect
+- [ ] Open `/pos` or `/terminal` on a phone and on a tablet, scan its code with a signed-in phone, name it, connect
+- [ ] Phone POS shows a bottom bar, two-column menu tiles, and View order. Tablet POS keeps the ticket beside the menu
 - [ ] `/app/pos`: add a cashier and a manager with PINs, pick a service style and ways to pay
-- [ ] Open `/kds` on a second tablet and connect it the same way
+- [ ] Open `/kds` on a second phone or tablet and connect it the same way
 - [ ] Add both to the home screen: they open full screen and the display stays awake
 
 Counter service
@@ -143,7 +146,8 @@ Problems
 - [ ] Staff sign in with a 4-digit PIN. The app does not ask for a pasted device token or session
 - [ ] Open unpaid orders load. A supported phone can take a tap, and the payment lands on the same order ledger
 - [ ] An unsupported phone shows a clear error. Cash or an outside card machine still works on the browser till
-- [ ] **Lock** asks for the PIN again. Removing the device under Point of sale returns the app to pairing
+- [ ] **Lock** asks for the PIN again. **Unpair this phone** or removing the device under Point of sale returns the app to pairing
+- [ ] Unpaid orders refresh on the tap till without tapping Load
 
 ## Inventory
 
@@ -156,7 +160,8 @@ Problems
 ## Bookings
 
 - [ ] Turn on **Let guests request a booking** under Public page and save
-- [ ] A guest can submit a request from `/r/<restaurantId>` with name, phone, date, place, and party size
+- [ ] A guest can submit a request from `/r/<restaurantId>` with name, phone, date, place, and party size. A past date is refused.
+- [ ] A pending booking badges Bookings in the dashboard
 - [ ] `/app/bookings` shows the request under Pending. The phone number is a tap-to-call link
 - [ ] Accept and Decline move the request to those lists. There is no payment
 

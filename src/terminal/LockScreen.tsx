@@ -4,6 +4,7 @@ import Logo from "../components/Logo";
 import { useLive } from "../lib/live";
 import { call, errorText, PosError, type Session, type StaffTile, type TerminalBootstrap } from "./api";
 import type { DeviceContext } from "./device";
+import PosPage from "../pos/PosPage";
 import { Keypad, OfflineBanner } from "./ui";
 import { useWaitingChime } from "./useWaitingChime";
 
@@ -88,15 +89,16 @@ export default function LockScreen({
   }, [press]);
 
   return (
-    <div className="app-wash flex min-h-dvh flex-col bg-cloud">
+    <PosPage scroll>
+    <div className="app-wash flex min-h-full flex-col bg-cloud">
       <OfflineBanner />
       {waiting > 0 && (
-        <div role="alert" className="flex items-center justify-center gap-2 bg-brand px-4 py-4 text-lg font-semibold text-white">
+        <div role="alert" className="flex items-center justify-center gap-2 bg-brand px-4 py-4 text-base font-semibold text-white sm:text-lg">
           <BellRing size={22} />
           {waiting === 1 ? "1 guest order is waiting" : `${waiting} guest orders are waiting`}. Enter your PIN.
         </div>
       )}
-      <main className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
+      <main className="flex flex-1 flex-col items-center justify-center gap-6 p-4 sm:gap-8 sm:p-6">
         <div className="text-center">
           <Logo size={26} />
           <h1 className="page-title mt-6">{boot.restaurant.name}</h1>
@@ -112,8 +114,8 @@ export default function LockScreen({
             </p>
           </div>
         ) : (
-          <div className="card flex w-full max-w-4xl flex-col items-center gap-8 rounded-[2rem] p-6 sm:p-10 md:flex-row md:justify-between md:gap-14">
-            <div className="grid w-full max-w-sm grid-cols-2 gap-3" role="group" aria-label="Who's working?">
+          <div className="card flex w-full max-w-4xl flex-col items-center gap-6 rounded-[2rem] p-4 sm:gap-8 sm:p-10 md:flex-row md:justify-between md:gap-14">
+            <div className="grid w-full max-w-sm grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="Who's working?">
               {boot.staff.map((s) => (
                 <button
                   key={s.id}
@@ -124,7 +126,7 @@ export default function LockScreen({
                     setPin("");
                     setError(null);
                   }}
-                  className={`flex min-h-20 items-center gap-3 rounded-3xl border p-4 text-left ${
+                  className={`flex min-h-16 items-center gap-3 rounded-3xl border p-3 text-left sm:min-h-20 sm:p-4 ${
                     staff?.id === s.id ? "border-brand bg-brand/10" : "border-transparent bg-cloud active:bg-mist"
                   }`}
                 >
@@ -159,7 +161,17 @@ export default function LockScreen({
             </div>
           </div>
         )}
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={() => {
+            if (window.confirm("Unpair this phone? You'll need to connect it again from Point of sale.")) unpair();
+          }}
+        >
+          Unpair this phone
+        </button>
       </main>
     </div>
+    </PosPage>
   );
 }

@@ -1,0 +1,111 @@
+/* Ionic POS chrome. Loaded only with /terminal, /kds, and the POS app. */
+html.pos-shell,
+html.pos-shell body,
+html.pos-shell #root {
+  height: 100%;
+}
+
+html.pos-shell body {
+  background: #f6f6f8;
+  color: #1f2933;
+  font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+}
+
+ion-app.pos-app {
+  --ion-background-color: #f6f6f8;
+  --ion-text-color: #1f2933;
+  --ion-font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --ion-color-primary: #ff6b2c;
+  --ion-color-primary-rgb: 255, 107, 44;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-shade: #e4501a;
+  --ion-color-primary-tint: #ff7a43;
+  --ion-toolbar-background: #f6f6f8;
+  --ion-toolbar-color: #1f2933;
+  --ion-tab-bar-background: #ffffff;
+  --ion-tab-bar-color: #52606d;
+  --ion-tab-bar-color-selected: #b93c0f;
+}
+
+ion-app.pos-app ion-content {
+  --background: #f6f6f8;
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto;
+}
+
+ion-app.pos-app ion-content::part(scroll) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+ion-app.pos-app ion-header ion-toolbar {
+  --background: #f6f6f8;
+  --border-width: 0;
+  --min-height: 56px;
+  --padding-start: 12px;
+  --padding-end: 12px;
+}
+
+ion-app.pos-app ion-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  padding-inline: 0;
+}
+
+ion-app.pos-app ion-tab-bar {
+  border-top: 1px solid #e6e7eb;
+  padding-bottom: env(safe-area-inset-bottom);
+  min-height: 64px;
+}
+
+ion-app.pos-app ion-tab-button {
+  --padding-top: 6px;
+  --padding-bottom: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+ion-app.pos-app ion-tab-button.tab-selected {
+  color: #b93c0f;
+}
+
+ion-app.pos-app ion-button {
+  --padding-start: 8px;
+  --padding-end: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+ion-app.pos-app ion-modal.pos-ticket-modal ion-toolbar {
+  --padding-start: 4px;
+  --padding-end: 8px;
+}
+
+ion-app.pos-app ion-modal.pos-ticket-modal {
+  --width: 100%;
+  --height: 100%;
+  --border-radius: 0;
+}
+
+@media (min-width: 768px) {
+  ion-app.pos-app ion-modal.pos-ticket-modal {
+    --width: 28rem;
+    --height: 100%;
+    --border-radius: 0;
+  }
+}
+
+.pos-fill {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+}

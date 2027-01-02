@@ -24,6 +24,7 @@ import type { GuestPayOptions } from "../lib/payments";
 import { subscribe } from "../lib/live";
 import { usePageTitle } from "../lib/pageTitle";
 import { supabase } from "../lib/supabase";
+import { browserTimezone, todayIn } from "../lib/timezone";
 import {
   LINK_DEFS,
   type MenuItem,
@@ -40,6 +41,7 @@ interface HubData {
     logo_url: string | null;
     brand_color: string;
     currency: string;
+    timezone?: string | null;
     links: RestaurantLinks;
     about: string;
     hub_template?: "classic" | "bold" | "cart";
@@ -339,7 +341,9 @@ export default function HubPage() {
         )}
       </div>
 
-      {restaurant.bookings_enabled && restaurantId && <BookingForm restaurantId={restaurantId} />}
+      {restaurant.bookings_enabled && restaurantId && (
+        <BookingForm restaurantId={restaurantId} timezone={restaurant.timezone} />
+      )}
 
       {(restaurant.loyalty_enabled ?? ordering?.loyalty?.enabled) && restaurantId && (
         <p className="mt-8 px-5 text-center text-sm">
@@ -395,7 +399,7 @@ export default function HubPage() {
   );
 }
 
-function BookingForm({ restaurantId }: { restaurantId: string }) {
+function BookingForm({ restaurantId, timezone }: { restaurantId: string; timezone?: string | null }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [date, setDate] = useState("");
@@ -405,8 +409,31 @@ function BookingForm({ restaurantId }: { restaurantId: string }) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const today = todayIn(timezone || browserTimezone());
+
   async function send() {
     setError(null);
+    if (!name.trim()) {
+      setError("Enter a name");
+      return;
+    }
+    if (phone.replace(/\D/g, "").length < 7) {
+      setError("Enter a phone number");
+      return;
+    }
+    if (!date || date < today) {
+      setError("Choose a date");
+      return;
+    }
+    if (!place.trim()) {
+      setError("Enter a place");
+      return;
+    }
+    const guests = Number(count);
+    if (!Number.isInteger(guests) || guests < 1 || guests > 500) {
+      setError("Enter a guest count");
+      return;
+    }
     const { error: err } = await supabase.rpc("submit_booking_request", {
       p_restaurant_id: restaurantId,
       p_guest_name: name,
@@ -423,21 +450,46 @@ function BookingForm({ restaurantId }: { restaurantId: string }) {
   return (
     <section className="mx-5 mt-8 rounded-2xl bg-cloud p-5 text-ink">
       <h2 className="font-medium">Book this cart</h2>
+      <p className="mt-1 text-sm text-smoke">Ask for a place and date. The owner will accept or decline.</p>
       {done ? (
         <p className="mt-2 text-sm text-smoke">Request sent. The owner will get back to you.</p>
       ) : (
-        <div className="mt-3 space-y-2">
-          <input className="input" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
-          <input className="input" placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          <input className="input" placeholder="Place" value={place} onChange={(e) => setPlace(e.target.value)} />
-          <input className="input" placeholder="Guest count" value={count} onChange={(e) => setCount(e.target.value)} />
-          <textarea className="input min-h-20" placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <form
+          className="mt-3 space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          <label className="block text-sm">
+            Your name
+            <input className="input mt-1" required value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            Phone
+            <input className="input mt-1" required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            Date
+            <input className="input mt-1" required type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            Place
+            <input className="input mt-1" required value={place} onChange={(e) => setPlace(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            Guest count
+            <input className="input mt-1" required type="number" min={1} max={500} value={count} onChange={(e) => setCount(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            Notes
+            <textarea className="input mt-1 min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </label>
           {error && <p className="text-sm text-alert">{error}</p>}
-          <button type="button" className="btn-primary min-h-11 w-full" onClick={() => void send()}>
+          <button type="submit" className="btn-primary min-h-11 w-full">
             Send request
           </button>
-        </div>
+        </form>
       )}
     </section>
   );

@@ -312,7 +312,7 @@ export default function MenuEditorPage() {
   }
 
   async function deleteMenu() {
-    if (!(await askConfirm({ title: `Delete "${menu!.name}"?`, body: "Screens showing it will go blank.", action: "Delete menu", danger: true }))) return;
+    if (!(await askConfirm({ title: `Delete "${menu!.name}"?`, body: "Guests and the POS app will no longer see this menu.", action: "Delete menu", danger: true }))) return;
     if (await trySave(supabase.from("menus").delete().eq("id", menu!.id))) navigate("/app/menus");
   }
 
