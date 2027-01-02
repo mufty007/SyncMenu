@@ -55,9 +55,7 @@ console.log("PASS  all migrations apply");
 const only = process.argv[2];
 const tests = readdirSync(here).filter((f) => f.endsWith(".test.sql") && (!only || f.includes(only)));
 // Copying a template needs exclusive access to it, so clone one at a time.
-for (const [i] of tests.entries()) {
-  await must("postgres", `drop database if exists ${T}_${i} with (force);\ncreate database ${T}_${i} template ${T};\nalter database ${T}_${i} set search_path = public, extensions;`, "clone database");
-}
+await must("postgres", tests.map((_, i) => `drop database if exists ${T}_${i} with (force);\ncreate database ${T}_${i} template ${T};\nalter database ${T}_${i} set search_path = public, extensions;`).join("\n"), "clone database");
 const helpers = readFileSync(join(here, "helpers.sql"), "utf8");
 let failed = 0;
 await Promise.all(tests.map(async (f, i) => {
@@ -65,6 +63,6 @@ await Promise.all(tests.map(async (f, i) => {
   const passes = (r.out.match(/ok - /g) ?? []).length;
   if (r.ok && passes > 0) console.log(`PASS  ${f} (${passes} checks)`);
   else { failed++; console.error(`FAIL  ${f}\n${r.out}`); }
-  await psql("postgres", `drop database if exists ${T}_${i} with (force);`);
 }));
+await psql("postgres", tests.map((_, i) => `drop database if exists ${T}_${i} with (force);`).join("\n"));
 process.exit(failed ? 1 : 0);

@@ -39,8 +39,9 @@ export default function Privacy() {
         </p>
         <p>
           <strong>Bookings.</strong> If a cart turns bookings on, we store the
-          guest's name, phone number, date, place, party size, and notes so the
-          owner can accept or decline the request.
+          guest's name, phone number, email if they give one, date, time, place,
+          party size, and notes. We email the request to the owner, and we email
+          the owner's answer to the guest.
         </p>
         <p>
           <strong>Billing information.</strong> Payments are processed by

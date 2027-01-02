@@ -274,6 +274,10 @@ export function LoyaltyRecoverPage() {
           {error}
         </p>
       )}
+      <p className="mt-8 border-t border-mist pt-5 text-sm text-smoke">
+        No number on your card? Ask at the window, or{" "}
+        <Link to={`/loyalty/join?r=${restaurantId}`} className="font-medium text-ink underline underline-offset-4">start a new one</Link>.
+      </p>
     </div>
   );
 }

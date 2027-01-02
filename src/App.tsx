@@ -35,6 +35,7 @@ const StudioHomePage = lazy(() => import("./pages/studio/StudioHomePage"));
 const PlayerPage = lazy(() => import("./pages/player/PlayerPage"));
 const PublicMenuPage = lazy(() => import("./pages/PublicMenuPage"));
 const HubPage = lazy(() => import("./pages/HubPage"));
+const HandlePage = lazy(() => import("./pages/HubPage").then((m) => ({ default: m.HandlePage })));
 const PublicPagePage = lazy(() => import("./pages/dashboard/PublicPagePage"));
 const TvSetupPage = lazy(() => import("./pages/dashboard/TvSetupPage"));
 const PrintQrPage = lazy(() => import("./pages/PrintQrPage"));
@@ -331,6 +332,8 @@ export default function App() {
       <Route path="/loyalty/recover" element={<LoyaltyRecoverPage />} />
       <Route path="/loyalty/join" element={<LoyaltyJoinPage />} />
       <Route path="/loyalty/:token" element={<LoyaltyCardPage />} />
+      {/* /@name. Anything else here is a page that does not exist. */}
+      <Route path="/:handle" element={<HandlePage />} />
       <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>

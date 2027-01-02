@@ -130,8 +130,9 @@ New restaurants get a free trial (14 days by default). After the trial, an unpai
 - Kitchen board with realtime updates; cash / external / Clover tenders.
 - Guest card payments straight to the restaurant's own Stripe account (Stripe Connect), with full and partial refunds. SyncMenu takes an application fee on USD card charges.
 - Inventory counts that mark an item sold out at zero.
-- Cart booking requests for a place and time.
-- Public hub templates and a popular-items strip.
+- Booking requests for a date, time and place. The owner is emailed, and the guest is emailed the answer.
+- Link-in-bio public page: eight templates, cover photo, button shape, the owner's own links, a short `/@name` address, and a popular-items strip.
+- Opening hours, "closed today" and today's location with directions. The database refuses guest orders while closed.
 - Loyalty NFC join, and Apple / Google Wallet when issuer credentials are set.
 - Native tap-to-pay app for phone and tablet. The app pairs like the browser till and staff sign in with a PIN.
 - Sales reports with CSV export, and an end-of-day cash count.
@@ -141,4 +142,4 @@ New restaurants get a free trial (14 days by default). After the trial, an unpai
 
 ## 11. Future Considerations
 
-Opening hours and dayparting, general promo-code discounts, multi-location chain management, native TV apps, inventory recipes, booking deposits, delivery dispatch.
+Switching menus by time of day, general promo-code discounts, multi-location chain management, native TV apps, inventory recipes, booking deposits, delivery dispatch.

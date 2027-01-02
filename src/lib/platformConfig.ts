@@ -139,16 +139,10 @@ export function plansFromConfig(
 function perksFromLimits(plan: Plan, limits?: PlanLimitConfig): string[] {
   if (!limits) return plan.perks;
   return plan.perks.map((perk) => {
-    if (perk.match(/^\d+ screen/i) || /TV boards as an add-on/i.test(perk)) {
-      return limits.screens === 0
-        ? "TV boards as an add-on"
-        : limits.screens === 1
-          ? "1 screen with the TV add-on"
-          : `Up to ${limits.screens} screens with the TV add-on`;
+    if (/TV board/i.test(perk)) {
+      return limits.screens === 0 ? "No TV boards" : `${limits.screens} TV board${limits.screens === 1 ? "" : "s"} with the add-on`;
     }
-    if (perk.match(/saved menus/i)) {
-      return limits.menus >= 999 ? "Unlimited saved menus" : `${limits.menus} saved menus`;
-    }
+    if (/menus$/i.test(perk)) return limits.menus >= 999 ? "Unlimited menus" : `${limits.menus} menus`;
     return perk;
   });
 }

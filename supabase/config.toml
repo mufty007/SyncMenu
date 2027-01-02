@@ -44,3 +44,7 @@ verify_jwt = false
 # The native till sends a device token and staff session, not a user JWT.
 [functions.tap-pay]
 verify_jwt = false
+
+# Guests and owners both call this. It only sends what the database hands out.
+[functions.booking-email]
+verify_jwt = false

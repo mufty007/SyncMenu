@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Phone } from "lucide-react";
+import { CalendarDays, Mail, MessageSquare, Phone } from "lucide-react";
 import { EmptyState, Notice, PageHeader, Tabs } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { errorMessage, toast } from "../../lib/feedback";
+import { wallClock } from "../../lib/openHours";
 import { supabase } from "../../lib/supabase";
+import { formatDay } from "../../lib/timezone";
 
 interface Booking {
   id: string;
   guest_name: string;
   guest_phone: string;
+  guest_email: string | null;
   event_date: string;
+  event_time: string | null;
+  reply: string;
   place: string;
   guest_count: number;
   notes: string;
@@ -44,15 +49,6 @@ export default function BookingsPage() {
     return rows.filter((row) => row.status === filter);
   }, [rows, filter]);
 
-  async function setStatus(id: string, status: "accepted" | "declined") {
-    const { error: err } = await supabase.rpc("set_booking_status", { p_id: id, p_status: status });
-    if (err) setError(errorMessage(err));
-    else {
-      toast(status === "accepted" ? "Accepted" : "Declined");
-      await load();
-    }
-  }
-
   if (!restaurant) return null;
   const pending = rows?.filter((row) => row.status === "pending").length ?? 0;
 
@@ -60,7 +56,7 @@ export default function BookingsPage() {
     <div>
       <PageHeader
         title="Bookings"
-        subtitle="Requests from the public page. Turn bookings on under Public page."
+        subtitle="Event requests from your public page. We email you when one comes in."
         actions={
           <Link to="/app/public" className="btn-secondary">
             Public page
@@ -74,7 +70,7 @@ export default function BookingsPage() {
         <EmptyState
           icon={CalendarDays}
           title="No requests yet"
-          hint="Turn bookings on under Public page. When a guest asks to book the cart, it shows up here."
+          hint="Turn on event bookings under Public page. When a guest asks for a date, it shows up here."
         />
       ) : (
         <div className="space-y-4">
@@ -94,36 +90,73 @@ export default function BookingsPage() {
           ) : (
             <ul className="space-y-3">
               {visible.map((row) => (
-                <li key={row.id} className="card p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium">{row.guest_name}</p>
-                      <p className="mt-1 text-sm text-smoke">
-                        {row.event_date} · {row.place} · {row.guest_count} guests
-                      </p>
-                      <a className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-ink" href={`tel:${row.guest_phone}`}>
-                        <Phone size={14} /> {row.guest_phone}
-                      </a>
-                      {row.notes && <p className="mt-2 text-sm">{row.notes}</p>}
-                    </div>
-                    <p className="text-sm font-medium capitalize">{row.status}</p>
-                  </div>
-                  {row.status === "pending" && (
-                    <div className="mt-4 flex gap-2">
-                      <button type="button" className="btn-primary" onClick={() => void setStatus(row.id, "accepted")}>
-                        Accept
-                      </button>
-                      <button type="button" className="btn-secondary" onClick={() => void setStatus(row.id, "declined")}>
-                        Decline
-                      </button>
-                    </div>
-                  )}
-                </li>
+                <BookingCard key={row.id} row={row} onChange={load} />
               ))}
             </ul>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+function BookingCard({ row, onChange }: { row: Booking; onChange: () => Promise<void> }) {
+  const [reply, setReply] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function answer(status: "accepted" | "declined") {
+    setBusy(true);
+    const { error } = await supabase.rpc("set_booking_status", { p_id: row.id, p_status: status, p_reply: reply });
+    if (error) {
+      toast(errorMessage(error), true);
+      setBusy(false);
+      return;
+    }
+    const word = status === "accepted" ? "Accepted" : "Declined";
+    if (row.guest_email) {
+      const sent = await supabase.functions.invoke("booking-email", { body: { booking_id: row.id, kind: "reply" } });
+      if ((sent.data as { sent?: boolean } | null)?.sent) toast(`${word}. We emailed ${row.guest_name}.`);
+      else toast(`${word}, but the email didn't go out. Call or text ${row.guest_name}.`, true);
+    } else toast(`${word}. Call or text ${row.guest_name} to tell them.`);
+    await onChange();
+    setBusy(false);
+  }
+
+  const number = row.guest_phone.replace(/[^+\d]/g, "");
+  return (
+    <li className="card p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-lg font-semibold tracking-[-0.02em]">
+            {formatDay(row.event_date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+            {row.event_time && `, ${wallClock(row.event_time.slice(0, 5))}`}
+          </p>
+          <p className="mt-1 text-sm">{row.place} · {row.guest_count} guests</p>
+          <p className="mt-1 text-sm text-smoke">{row.guest_name}</p>
+        </div>
+        {row.status !== "pending" && <p className={`text-sm font-semibold capitalize ${row.status === "accepted" ? "text-[#0f7a4a]" : "text-smoke"}`}>{row.status}</p>}
+      </div>
+      {row.notes && <p className="mt-3 whitespace-pre-line rounded-2xl bg-cloud px-4 py-3 text-sm">{row.notes}</p>}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <a className="btn-secondary min-h-11" href={`tel:${number}`}><Phone size={15} /> {row.guest_phone}</a>
+        <a className="btn-secondary min-h-11" href={`sms:${number}`}><MessageSquare size={15} /> Text</a>
+        {row.guest_email && <a className="btn-secondary min-h-11" href={`mailto:${row.guest_email}`}><Mail size={15} /> Email</a>}
+      </div>
+      {row.reply && <p className="mt-3 text-sm text-smoke">You said: {row.reply}</p>}
+      {row.status === "pending" && (
+        <div className="mt-5 border-t border-mist pt-4">
+          {row.guest_email && (
+            <label className="block text-sm font-medium">
+              Message with your answer <span className="font-normal text-smoke">(optional)</span>
+              <textarea className="input mt-1.5 min-h-16" maxLength={500} placeholder="We'll set up by 5. The deposit is $100." value={reply} onChange={(e) => setReply(e.target.value)} />
+            </label>
+          )}
+          <div className="mt-3 flex gap-2">
+            <button type="button" className="btn-primary min-h-11" disabled={busy} onClick={() => void answer("accepted")}>Accept</button>
+            <button type="button" className="btn-secondary min-h-11" disabled={busy} onClick={() => void answer("declined")}>Decline</button>
+          </div>
+        </div>
+      )}
+    </li>
   );
 }

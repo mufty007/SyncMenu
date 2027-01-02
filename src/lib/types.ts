@@ -1,3 +1,5 @@
+import type { HubStyle, HubTemplateId } from "./hubTemplates";
+import type { OpenHours } from "./openHours";
 export type Orientation = "landscape" | "portrait";
 export type TemplateId =
   | "classic"
@@ -262,6 +264,9 @@ export interface AccountTransfer {
   resolved_at: string | null;
 }
 
+/** How the menu list is drawn. Each page template uses one of these. */
+export type HubLook = "classic" | "bold" | "cart";
+
 export interface Restaurant {
   id: string;
   owner_id: string | null;
@@ -279,8 +284,14 @@ export interface Restaurant {
   suspended_reason?: string | null;
   managed_by_studio_id?: string | null;
   created_by_studio_id?: string | null;
-  hub_template?: "classic" | "bold" | "cart";
+  hub_template?: HubTemplateId;
+  hub_style?: HubStyle;
+  page_handle?: string | null;
   bookings_enabled?: boolean;
+  open_hours?: OpenHours | null;
+  closed_until?: string | null;
+  place?: string;
+  place_until?: string | null;
   tv_grandfathered?: boolean;
 }
 

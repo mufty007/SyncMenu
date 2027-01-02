@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import Toggle from "../Toggle";
 import { formatPrice } from "../../lib/format";
 
 const usd = (n: number) => formatPrice(n, "USD");
@@ -31,12 +32,12 @@ export default function FeeCalculator({ orderCents, tipCents }: { orderCents: nu
         max={80}
         value={order}
         onChange={(e) => setOrder(Number(e.target.value))}
-        className="mt-3 h-11 w-full cursor-pointer accent-brand"
+        className="range mt-3"
+        style={{ "--fill": `${((order - 5) / 75) * 100}%` } as CSSProperties}
       />
-      <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm font-medium">
-        <input type="checkbox" className="size-5 accent-brand" checked={tipOn} onChange={(e) => setTipOn(e.target.checked)} />
-        Guest adds a 15% tip
-      </label>
+      <div className="flex min-h-11 items-center">
+        <Toggle label="Guest adds a 15% tip" checked={tipOn} onChange={setTipOn} />
+      </div>
       <dl className="mt-4 divide-y divide-mist border-t border-mist">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between py-3 text-sm">

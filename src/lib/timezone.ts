@@ -9,8 +9,8 @@ export function timezones(...extra: (string | null | undefined)[]): string[] {
 export const timezoneLabel = (zone: string) => zone.replace(/_/g, " ");
 
 /** Today's date at the restaurant, as YYYY-MM-DD. */
-export function todayIn(zone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+export function todayIn(zone: string, at = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
   const get = (type: string) => parts.find((p) => p.type === type)?.value;
   return `${get("year")}-${get("month")}-${get("day")}`;
 }

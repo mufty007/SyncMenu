@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Minus, Plus, X } from "lucide-react";
+import { textOn } from "../lib/color";
 import { formatPrice } from "../lib/format";
 import { addCartLine, hasOptions, optionNames } from "../lib/options";
 import type { GuestSubmit } from "../lib/guestCheckout";
@@ -149,22 +150,24 @@ export function GuestCartButton({
   subtotal,
   currency,
   accent,
+  dark = false,
   onClick,
 }: {
   count: number;
   subtotal: number;
   currency: string;
   accent: string;
+  dark?: boolean;
   onClick: () => void;
 }) {
   if (count <= 0) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg bg-gradient-to-t from-white via-white/90 to-transparent px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-8">
+    <div className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg bg-gradient-to-t ${dark ? "from-[#141b21] via-[#141b21]/90" : "from-white via-white/90"} to-transparent px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-8`}>
       <button
         type="button"
         onClick={onClick}
-        className="anim-fade pointer-events-auto flex min-h-14 w-full items-center gap-3 rounded-full pl-3 pr-6 text-base font-semibold text-white shadow-[0_16px_32px_-12px_rgba(31,41,51,0.5)] transition-transform active:scale-[0.98]"
-        style={{ background: accent }}
+        className="anim-fade pointer-events-auto flex min-h-14 w-full items-center gap-3 rounded-full pl-3 pr-6 text-base font-semibold shadow-[0_16px_32px_-12px_rgba(31,41,51,0.5)] transition-transform active:scale-[0.98]"
+        style={{ background: accent, color: textOn(accent) }}
       >
         <span>View order</span>
         <span className="-order-1 flex h-8 min-w-8 items-center justify-center rounded-full bg-white px-2 text-sm text-ink tabular-nums" aria-live="polite">
@@ -407,7 +410,7 @@ export function GuestCartSheet({
           {pay.card && total > 0 && (
             <button
               className="btn-primary min-h-13 w-full text-base"
-              style={{ background: accent, borderColor: accent }}
+              style={{ background: accent, borderColor: accent, color: textOn(accent) }}
               disabled={submitting || cart.length === 0}
               onClick={() => void submit("card")}
             >
@@ -427,7 +430,7 @@ export function GuestCartSheet({
               <>
                 <button
                   className="btn-primary min-h-13 w-full text-base"
-                  style={{ background: accent, borderColor: accent }}
+                  style={{ background: accent, borderColor: accent, color: textOn(accent) }}
                   disabled={submitting || cart.length === 0}
                   onClick={() => void submit("cash")}
                 >
@@ -477,7 +480,7 @@ export function GuestOrderSent({
             : "The kitchen has your order."}{" "}
         Pay at the counter.
       </p>
-      <a href={`/order-status/${order.id}`} className="btn-primary mt-8 min-h-13 w-full max-w-xs text-base" style={{ background: accent }}>
+      <a href={`/order-status/${order.id}`} className="btn-primary mt-8 min-h-13 w-full max-w-xs text-base" style={{ background: accent, color: textOn(accent) }}>
         Track order
       </a>
       <button type="button" className="btn-secondary mt-3 min-h-13 w-full max-w-xs text-base" onClick={onMore}>

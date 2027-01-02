@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, ImagePlus, Plug } from "lucide-react";
 import AuthShell from "../../components/AuthShell";
-import ScaledFrame from "../../components/ScaledFrame";
-import MenuBoard, { TEMPLATES } from "../../templates/MenuBoard";
+import PagePreview from "../../components/hub/PagePreview";
+import { DEMO_PAGES } from "../../lib/demoPages";
+import { HUB_TEMPLATES, type HubTemplateId } from "../../lib/hubTemplates";
 import { supabase } from "../../lib/supabase";
 import { browserTimezone } from "../../lib/timezone";
 import { buildBillingPath, parseBillingParams, saveBillingIntent } from "../../lib/billingParams";
 import { useAuth } from "../../context/AuthContext";
 import { usePlatformSettings } from "../../lib/usePlatformSettings";
-import type { TemplateId } from "../../lib/types";
 
 const CURRENCIES = ["USD", "GBP", "EUR", "CAD", "AUD"];
 const COLOR_PRESETS = ["#FF6B2C", "#E5484D", "#22B573", "#2563EB", "#7C3AED", "#1F2933"];
@@ -65,7 +65,7 @@ export default function Onboarding() {
   const [currency, setCurrency] = useState("USD");
   const [brandColor, setBrandColor] = useState("#FF6B2C");
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [templateId, setTemplateId] = useState<TemplateId>("spotlight");
+  const [templateId, setTemplateId] = useState<HubTemplateId>("classic");
   const logoRef = useRef<HTMLInputElement>(null);
 
   const logoPreview = useMemo(
@@ -100,33 +100,6 @@ export default function Onboarding() {
       saveBillingIntent(billingIntent);
     }
   }, [billingIntent.addon, billingIntent.plan, billingIntent.interval]);
-
-  // sample data for the template previews on step 3
-  const previewData = useMemo(
-    () => ({
-      restaurantName: name.trim() || "Your Restaurant",
-      logoUrl: logoPreview,
-      currency,
-      menuName: "Main Menu",
-      sections: STARTER_SECTIONS.map((s, si) => ({
-        id: `s${si}`,
-        menu_id: "preview",
-        name: s.name,
-        sort_order: si,
-        items: s.items.map(([iname, description, price], ii) => ({
-          id: `s${si}i${ii}`,
-          section_id: `s${si}`,
-          name: iname,
-          description,
-          price,
-          image_url: null,
-          available: true,
-          sort_order: ii,
-        })),
-      })),
-    }),
-    [name, currency, logoPreview]
-  );
 
   if (!session) return <Navigate to="/login" replace />;
   if (isDesigner) return <Navigate to="/studio" replace />;
@@ -165,6 +138,8 @@ export default function Onboarding() {
         await supabase.from("restaurants").update({ logo_url: pub.publicUrl }).eq("id", r.id);
       }
     }
+    // The look can be changed later, so a failure here must not stop signup.
+    await supabase.rpc("save_public_page", { p_restaurant_id: r.id, p_hub_template: templateId });
     return r.id as string;
   }
 
@@ -174,7 +149,7 @@ export default function Onboarding() {
       .insert({
         restaurant_id: restaurantId,
         name: "Main Menu",
-        template_id: templateId,
+        template_id: "spotlight",
         template_config: { accent: brandColor },
       })
       .select()
@@ -466,46 +441,17 @@ export default function Onboarding() {
 
               {menuSource === "sample" && (
                 <>
-                  <p className="mt-6 text-sm font-medium">Pick a look</p>
-                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {TEMPLATES.filter((t) => t.id !== "custom").map((t) => {
-                      const recommended = t.id === "spotlight" || t.id === "vivid";
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setTemplateId(t.id)}
-                          className={`rounded-xl border p-2 text-left transition-colors ${
-                            templateId === t.id
-                              ? "border-brand bg-brand/5 ring-1 ring-brand"
-                              : "border-mist hover:border-smoke/40"
-                          }`}
-                        >
-                          <div className="overflow-hidden rounded-lg border border-mist/60">
-                            <ScaledFrame designWidth={1920} designHeight={1080}>
-                              <MenuBoard
-                                data={previewData}
-                                templateId={t.id}
-                                config={{ accent: brandColor }}
-                                orientation="landscape"
-                              />
-                            </ScaledFrame>
-                          </div>
-                          <p
-                            className={`mt-2 text-sm font-semibold ${
-                              templateId === t.id ? "text-brand" : ""
-                            }`}
-                          >
-                            {t.name}
-                            {recommended && (
-                              <span className="ml-1.5 rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
-                                Recommended
-                              </span>
-                            )}
-                          </p>
-                        </button>
-                      );
-                    })}
+                  <p className="mt-6 text-sm font-medium">Pick a look for your page</p>
+                  <p className="text-xs text-smoke">You can change it any time, and add photos and links.</p>
+                  <div role="radiogroup" aria-label="Page look" className="mt-3 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+                    {HUB_TEMPLATES.map((t) => (
+                      <button key={t.id} type="button" role="radio" aria-checked={templateId === t.id} className="text-left" onClick={() => setTemplateId(t.id)}>
+                        <span className={`block overflow-hidden rounded-[1.4rem] ring-2 ring-offset-2 ${templateId === t.id ? "ring-brand" : "ring-mist"}`}>
+                          <PagePreview {...DEMO_PAGES[2]} template={t.id} name={name.trim() || "Your restaurant"} about="" accent={brandColor} logo={logoPreview} height={600} />
+                        </span>
+                        <span className="mt-2.5 block text-sm font-semibold">{t.name}</span>
+                      </button>
+                    ))}
                   </div>
                 </>
               )}

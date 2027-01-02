@@ -1,6 +1,6 @@
 # Ordering + POS — UAT checklist
 
-Run migrations `0018_ordering_pos.sql` through `0040_booking_timezone_emails.sql` first, then deploy
+Run migrations `0018_ordering_pos.sql` through `0043_booking_replies.sql` first, then deploy
 the app and the `email-receipt`, `tap-pay`, and `loyalty-wallet` functions. The Clover payment functions are not deployed and are not needed.
 
 ## Entitlement
@@ -157,9 +157,19 @@ Problems
 - [ ] A tracked count of 0 marks the item sold out on the guest menu, till, and kitchen
 - [ ] An untracked item can still be sold out from the kitchen **Sold out** control
 
+## Public page
+
+- [ ] Each of the eight templates looks right on a real iPhone and Android phone
+- [ ] A cover photo uploads and shows on Cover and Full photo
+- [ ] `/@your-name` opens the page, and the printed QR code still works after changing it
+- [ ] **Close for today** stops guest orders at once, and **Open again** brings them back
+- [ ] Outside opening hours guests can read the menu but not order
+- [ ] **Directions** opens the maps app at today's spot
+
 ## Bookings
 
-- [ ] Turn on **Let guests request a booking** under Public page and save
+- [ ] Turn on **Show "Book us for an event"** under Public page, Hours and bookings, and save
+- [ ] A new request emails the owner. Accepting or declining emails the guest when they left an address
 - [ ] A guest can submit a request from `/r/<restaurantId>` with name, phone, date, place, and party size. A past date is refused.
 - [ ] A pending booking badges Bookings in the dashboard
 - [ ] `/app/bookings` shows the request under Pending. The phone number is a tap-to-call link

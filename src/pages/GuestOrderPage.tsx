@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import Logo from "../components/Logo";
+import Today from "../components/hub/Today";
 import CustomerMenuList from "../components/CustomerMenuList";
 import {
   GuestCartButton,
@@ -13,6 +14,7 @@ import { useGuestCheckout } from "../lib/guestCheckout";
 import type { GuestPayOptions } from "../lib/payments";
 import { usePageTitle } from "../lib/pageTitle";
 import { subscribe } from "../lib/live";
+import { useTurnover, type PageToday } from "../lib/openHours";
 import { supabase } from "../lib/supabase";
 import type { LoyaltyOffer } from "../lib/loyalty";
 import type { MenuItem, MenuSection, TemplateConfig } from "../lib/types";
@@ -27,6 +29,7 @@ interface OrderingContext {
   accept_qr_orders?: boolean;
   pay?: GuestPayOptions;
   loyalty?: LoyaltyOffer;
+  today?: PageToday;
   restaurant?: {
     id: string;
     name: string;
@@ -71,6 +74,7 @@ export default function GuestOrderPage() {
   useEffect(() => {
     void load();
   }, [load]);
+  useTurnover(ctx?.today, load);
   const liveId = ctx?.restaurant?.id;
   useEffect(() => {
     if (liveId) return subscribe(liveId, "setup_updated", () => void load());
@@ -120,6 +124,8 @@ export default function GuestOrderPage() {
     );
   }
 
+  const open = ctx.today?.open !== false;
+
   if (done) {
     return <GuestOrderSent order={done} tableLabel={ctx.table?.label} accent={accent} onMore={() => setDone(null)} restaurantId={restaurant.id} loyalty={ctx.loyalty} />;
   }
@@ -136,7 +142,14 @@ export default function GuestOrderPage() {
             {ctx.table && <p className="mt-0.5 font-medium">Table {ctx.table.label}</p>}
           </div>
         </div>
-        <p className="mt-4 text-sm text-ink/80">Tap + to add something, then send your order from here.</p>
+        {open ? (
+          <p className="mt-4 text-sm text-ink/80">Tap + to add something, then send your order from here.</p>
+        ) : (
+          <div className="mt-4">
+            <Today today={ctx.today && { ...ctx.today, place: null }} />
+            <p className="mt-3 text-sm text-ink/80">You can look at the menu now and order when we open.</p>
+          </div>
+        )}
       </header>
 
       {menus.length > 1 && (
@@ -161,7 +174,7 @@ export default function GuestOrderPage() {
             sections={menu.sections}
             accent={accent}
             currency={restaurant.currency}
-            orderable
+            orderable={open}
             onAddItem={(item) => cartApi.addItem(item)}
           />
         ) : (
@@ -171,14 +184,14 @@ export default function GuestOrderPage() {
 
       <GuestOptionsSheet cartApi={cartApi} currency={restaurant.currency} accent={accent} />
       <GuestCartButton
-        count={cartApi.count}
+        count={open ? cartApi.count : 0}
         subtotal={cartApi.subtotal}
         currency={restaurant.currency}
         accent={accent}
         onClick={() => cartApi.setOpen(true)}
       />
       <GuestCartSheet
-        open={cartApi.open}
+        open={open && cartApi.open}
         onClose={() => cartApi.setOpen(false)}
         cart={cartApi.cart}
         setCart={cartApi.setCart}

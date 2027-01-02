@@ -97,7 +97,10 @@ Shipped in this roadmap build:
 - Dashboard tour, phone tabs, and menus shortcuts aimed at the public page, orders, loyalty, and the till
 - NFC loyalty join, with copyable tag URLs on Loyalty and Public page
 - Signed Apple Wallet passes and Google Wallet save links when issuer credentials are set
-- Public hub templates and popular items
+- Link-in-bio public page with eight templates, own links, cover photo, `/@name` address and popular items
+- Opening hours, "closed today" and today's location
+- Booking emails to the owner and the guest
+- Tap to Pay charges only what is due and recovers payments after a lost connection
 - Tap-to-pay app that pairs like the browser till and signs in with a staff PIN
 - Inventory counts, receive stock, and sold-out at zero
 - Booking requests with pending, accepted, and declined lists, using the restaurant's local date
