@@ -10,6 +10,7 @@ export default function SettingsTabs() {
       tabs={[
         { to: "/app/settings", label: "Business", end: true },
         { to: "/app/ordering", label: "Ordering and printers" },
+        { to: "/app/billing", label: "Billing" },
         ...(canDesign ? [{ to: "/app/settings/integrations", label: "Integrations" }] : []),
       ]}
     />

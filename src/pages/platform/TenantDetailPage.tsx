@@ -9,6 +9,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { askConfirm, saved } from "../../lib/feedback";
+import { Tabs } from "../../components/ui";
+import { useTabParam } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import { stripeCustomerUrl } from "../../lib/stripeLinks";
 import { StatusBadge } from "./ui";
@@ -42,6 +44,7 @@ interface TenantDetail {
 const PLANS = ["starter", "growth", "pro", "partner", "partner_growth", "partner_pro"] as const;
 
 export default function TenantDetailPage() {
+  const [tab, setTab] = useTabParam(["account", "addons", "edit"] as const);
   const { id } = useParams();
   const [tenant, setTenant] = useState<TenantDetail | null>(null);
   const [busy, setBusy] = useState(false);
@@ -290,7 +293,11 @@ export default function TenantDetailPage() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-5">
+        <Tabs label="Restaurant" value={tab} onChange={setTab} tabs={[{ id: "account", label: "Account" }, { id: "addons", label: "Add-ons" }, { id: "edit", label: "Edit and billing" }]} />
+      </div>
+      <div className="mt-6 max-w-3xl space-y-6">
+        {tab === "account" && (
         <div className="card p-6">
           <h2 className="font-semibold">Account</h2>
           <dl className="mt-4 space-y-3 text-sm">
@@ -312,8 +319,11 @@ export default function TenantDetailPage() {
             </a>
           )}
         </div>
+        )}
 
-        <div className="card p-6 lg:col-span-2">
+        {tab === "addons" && (
+        <>
+        <div className="card p-6">
           <h2 className="font-semibold">Clover delivery sync</h2>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>
@@ -388,7 +398,7 @@ export default function TenantDetailPage() {
           </p>
         </div>
 
-        <div className="card p-6 lg:col-span-2">
+        <div className="card p-6">
           <h2 className="font-semibold">Ordering + POS</h2>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>
@@ -432,7 +442,10 @@ export default function TenantDetailPage() {
             Platform settings to disable Ordering for everyone.
           </p>
         </div>
+        </>
+        )}
 
+        {tab === "edit" && (
         <div className="card p-6">
           <h2 className="font-semibold">Edit restaurant</h2>
           <div className="mt-4 space-y-3">
@@ -564,6 +577,7 @@ export default function TenantDetailPage() {
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

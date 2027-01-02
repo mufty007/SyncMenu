@@ -5,6 +5,7 @@ const HOME = "SyncMenu: phone ordering for food carts and restaurants";
 
 /** Longest match wins. Guest pages and paired devices set their own titles. */
 const TITLES: [path: string, title: string][] = [
+  ["/app/home", "Home"],
   ["/app/menus", "Menus"],
   ["/app/screens", "Screens"],
   ["/app/setup-tv", "Set up a TV"],
@@ -20,7 +21,7 @@ const TITLES: [path: string, title: string][] = [
   ["/app/kitchen", "Kitchen"],
   ["/app/pos", "Point of sale"],
   ["/app/floor", "Tables"],
-  ["/app/ordering", "Ordering and printers"],
+  ["/app/ordering", "Ordering"],
   ["/app/print-station", "Print station"],
   ["/app/print-qr", "Print QR codes"],
   ["/app/settings", "Settings"],

@@ -9,6 +9,7 @@ import { errorMessage, toast } from "../../lib/feedback";
 import { formatPrice } from "../../lib/format";
 import { useLive } from "../../lib/live";
 import { PAYMENT_LABEL } from "../../lib/payments";
+import { useTabParam } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import { addDays, browserTimezone, formatDay, timezoneLabel, timezones, todayIn } from "../../lib/timezone";
 import type { Restaurant } from "../../lib/types";
@@ -45,7 +46,7 @@ const orders = (n: number) => `${n} order${n === 1 ? "" : "s"}`;
 
 export default function ReportsPage() {
   const { restaurant } = useAuth();
-  const [view, setView] = useState<"sales" | "cash">("sales");
+  const [view, setView] = useTabParam(["sales", "cash"] as const);
   if (!restaurant) return null;
   const zone = restaurant.timezone;
   return (

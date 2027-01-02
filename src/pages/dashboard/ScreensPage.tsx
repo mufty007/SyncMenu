@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ListVideo, MonitorPlay, MonitorX, Plus, Trash2 } from "lucide-react";
 import MenuThumb, { MENU_WITH_SECTIONS, type MenuWithSections } from "../../components/MenuThumb";
 import { EmptyState, Notice, PageHeader, Pill, Skeletons } from "../../components/ui";
+import TvTabs from "../../components/TvTabs";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { usePlanLimits } from "../../lib/usePlanLimits";
@@ -80,7 +81,7 @@ export default function ScreensPage() {
   return (
     <div>
       <PageHeader
-        title="Screens"
+        title="TV screens"
         subtitle="Every TV, tablet or display running your menus."
         actions={
           <button className="btn-primary" onClick={() => setShowAdd((v) => !v)} disabled={atLimit} aria-expanded={showAdd}>
@@ -88,6 +89,7 @@ export default function ScreensPage() {
           </button>
         }
       />
+      <TvTabs />
       {atLimit && (
         <Notice className="mb-6">
           {screenLimit === 0

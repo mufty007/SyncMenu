@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Film, ImagePlus, Link2, Loader2, Trash2 } from "lucide-react";
+import TvTabs from "../../components/TvTabs";
+import { usePaged } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { askConfirm, errorMessage, saved } from "../../lib/feedback";
@@ -11,7 +13,7 @@ import {
 } from "../../lib/uploadMedia";
 import BlurInput from "../../components/BlurInput";
 import Toggle from "../../components/Toggle";
-import { EmptyState, Notice, PageHeader, Skeletons } from "../../components/ui";
+import { EmptyState, Notice, PageHeader, Pager, SearchBox, Skeletons } from "../../components/ui";
 
 export default function MediaLibraryPage() {
   const { restaurant } = useAuth();
@@ -21,6 +23,9 @@ export default function MediaLibraryPage() {
   const [error, setError] = useState<string | null>(null);
   const [usedMb, setUsedMb] = useState(0);
   const [limitMb, setLimitMb] = useState(100);
+  const [query, setQuery] = useState("");
+  const shown = assets.filter((a) => a.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const { rows, pager } = usePaged(shown, 12, query);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -94,7 +99,7 @@ export default function MediaLibraryPage() {
   return (
     <div>
       <PageHeader
-        title="Media"
+        title="TV screens"
         subtitle="Photos, GIFs and short videos for promo slides in your playlists."
         actions={
           <button className="btn-primary" onClick={() => fileRef.current?.click()} disabled={uploading}>
@@ -103,6 +108,7 @@ export default function MediaLibraryPage() {
           </button>
         }
       />
+      <TvTabs />
       {!loading && (
         <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-smoke">
           <div
@@ -156,8 +162,11 @@ export default function MediaLibraryPage() {
           />
         </div>
       ) : (
+        <>
+        {assets.length > 6 && <SearchBox className="mb-4" label="Search media" value={query} onChange={setQuery} />}
+        {!shown.length && <p className="py-10 text-center text-sm text-smoke">No file is called "{query.trim()}".</p>}
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {assets.map((asset) => (
+          {rows.map((asset) => (
             <li key={asset.id} className="card overflow-hidden">
               <div className="relative aspect-video bg-ink">
                 {asset.kind === "video" && !asset.thumbnail_url ? (
@@ -216,6 +225,8 @@ export default function MediaLibraryPage() {
             </li>
           ))}
         </ul>
+        <Pager {...pager} className="mt-4 px-0" />
+        </>
       )}
     </div>
   );

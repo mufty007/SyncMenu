@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Palette, Search } from "lucide-react";
+import { Palette } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { formatBytes, timeAgo } from "../../lib/format";
+import { Pager, SearchBox } from "../../components/ui";
 import { EmptyState, PageHeader } from "./ui";
 
 interface StudioRow {
@@ -26,27 +27,36 @@ export default function StudiosPage() {
   const [debounced, setDebounced] = useState("");
   const [rows, setRows] = useState<StudioRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(search), 300);
+    const t = setTimeout(() => {
+      setDebounced(search);
+      setPage(0);
+    }, 300);
     return () => clearTimeout(t);
   }, [search]);
 
   useEffect(() => {
+    let current = true;
     setLoading(true);
     void (async () => {
       const { data } = await supabase.rpc("admin_list_studios", {
         p_search: debounced || null,
-        p_limit: 50,
-        p_offset: 0,
+        p_limit: 25,
+        p_offset: page * 25,
       });
+      if (!current) return;
       const result = data as { total: number; rows: StudioRow[] };
       setTotal(result?.total ?? 0);
       setRows(result?.rows ?? []);
       setLoading(false);
     })();
-  }, [debounced]);
+    return () => {
+      current = false;
+    };
+  }, [debounced, page]);
 
   return (
     <div>
@@ -55,20 +65,12 @@ export default function StudiosPage() {
         subtitle={`${total} studio${total === 1 ? "" : "s"} bringing restaurants onto SyncMenu.`}
       />
 
-      <div className="relative mt-6 max-w-md">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-smoke/60" />
-        <input
-          className="input pl-9"
-          placeholder="Search studio, designer email, or restaurant…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+      <SearchBox className="sm:max-w-md" label="Search studio, email or restaurant" value={search} onChange={setSearch} />
 
-      <div className="card mt-6 overflow-hidden">
+      <div className="card mt-4 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-mist bg-cloud/50 text-xs uppercase tracking-wide text-smoke">
+            <thead className="border-b border-mist bg-cloud/50 text-xs text-smoke">
               <tr>
                 <th className="px-4 py-3 font-medium">Studio</th>
                 <th className="px-4 py-3 font-medium">Designer</th>
@@ -111,7 +113,7 @@ export default function StudiosPage() {
                     <td className="px-4 py-3">
                       <Link
                         to={`/platform/studios/${r.id}`}
-                        className="font-medium text-brand hover:text-ember"
+                        className="font-medium text-ink hover:underline"
                       >
                         {r.name}
                       </Link>
@@ -153,6 +155,7 @@ export default function StudiosPage() {
             </tbody>
           </table>
         </div>
+        <Pager page={page} size={25} total={total} onPage={setPage} className="border-t border-mist" />
       </div>
     </div>
   );

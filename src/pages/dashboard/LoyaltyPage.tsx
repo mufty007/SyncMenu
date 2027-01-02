@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, Gift } from "lucide-react";
 import Toggle from "../../components/Toggle";
-import { EmptyState, Notice, PageHeader, Section } from "../../components/ui";
+import { EmptyState, Notice, PageHeader, Pager, SearchBox, Section, Skeletons, Tabs } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { errorMessage, toast } from "../../lib/feedback";
+import { usePaged, useTabParam } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 
 interface MenuItemOption {
@@ -51,7 +52,8 @@ export default function LoyaltyPage() {
   const [setup, setSetup] = useState<Setup | null>(null);
   const [items, setItems] = useState<MenuItemOption[]>([]);
   const [query, setQuery] = useState("");
-  const [cards, setCards] = useState<CardRow[]>([]);
+  const [cards, setCards] = useState<CardRow[] | null>(null);
+  const [tab, setTab] = useTabParam(["program", "punch", "points", "cards", "tag"] as const);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -101,19 +103,25 @@ export default function LoyaltyPage() {
     toast("Saved");
   }
 
-  async function search() {
+  const search = useCallback(async () => {
     if (!restaurant) return;
     const { data, error: err } = await supabase.rpc("list_loyalty_cards", { p_restaurant_id: restaurant.id, p_query: query });
     if (err) setError(errorMessage(err));
     else setCards((data as CardRow[]) ?? []);
-  }
+  }, [restaurant, query]);
+  useEffect(() => {
+    if (tab !== "cards") return;
+    const t = setTimeout(() => void search(), 250);
+    return () => clearTimeout(t);
+  }, [tab, search]);
+  const { rows: cardRows, pager } = usePaged(cards ?? [], 20, query);
 
   if (!restaurant) return null;
   if (!setup) {
     return (
       <div>
         <PageHeader title="Loyalty" subtitle="Punch cards and points for regulars." />
-        {error && <Notice tone="red">{error}</Notice>}
+        {error ? <Notice tone="red">{error}</Notice> : <Skeletons count={1} className="h-72" />}
       </div>
     );
   }
@@ -121,15 +129,31 @@ export default function LoyaltyPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Loyalty" subtitle="Guests keep a card on their phone. Staff scan it to add a visit or apply a reward." />
+      <Tabs
+        label="Loyalty"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "program", label: "Program" },
+          { id: "punch", label: "Punch card" },
+          { id: "points", label: "Points" },
+          { id: "cards", label: "Guest cards" },
+          { id: "tag", label: "NFC tag" },
+        ]}
+      />
       {error && <Notice tone="red">{error}</Notice>}
+      <div className="max-w-3xl">
 
+      {tab === "tag" && (
       <Section
         title="NFC tag"
-        hint="Write this URL to a blank NFC tag with a phone NFC app. A tap opens the guest's existing card, or creates one. Turn loyalty on below before you put the tag on the cart."
+        hint="Write this URL to a blank NFC tag with a phone NFC app. A tap opens the guest's existing card, or creates one. Turn loyalty on under Program before you put the tag on the cart."
       >
         <NfcUrl url={`${window.location.origin}/loyalty/join?r=${restaurant.id}`} />
       </Section>
+      )}
 
+      {tab === "program" && (
       <Section title="Program" hint="Turn loyalty on after you set what a visit earns.">
         <div className="space-y-4">
           <Toggle
@@ -156,8 +180,11 @@ export default function LoyaltyPage() {
           </label>
         </div>
       </Section>
+      )}
 
+      {/* Hidden, not removed, so half-finished edits survive looking at another tab. */}
       {punch && (
+        <div hidden={tab !== "punch"}>
         <ProgramEditor
           title="Punch card"
           program={punch}
@@ -185,9 +212,11 @@ export default function LoyaltyPage() {
             })
           }
         />
+        </div>
       )}
 
       {points && (
+        <div hidden={tab !== "points"}>
         <ProgramEditor
           title="Points"
           program={points}
@@ -217,22 +246,19 @@ export default function LoyaltyPage() {
           }
           onDeleteReward={(id) => void rpc("delete_loyalty_reward", { p_restaurant_id: restaurant.id, p_id: id })}
         />
+        </div>
       )}
 
-      <Section title="Cards" hint="Look up a short code or a recovery phone number.">
-        <div className="flex gap-2">
-          <input className="input min-h-11 flex-1" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Code or phone" />
-          <button type="button" className="btn-secondary" onClick={() => void search()}>
-            Search
-          </button>
-        </div>
-        {cards.length === 0 ? (
+      {tab === "cards" && (
+      <Section title="Guest cards" hint="Look up a short code or a recovery phone number.">
+        <SearchBox label="Code or phone" value={query} onChange={setQuery} />
+        {!cards ? null : cards.length === 0 ? (
           <div className="mt-4">
-            <EmptyState icon={Gift} title="No cards in this search" hint="Cards appear after a guest saves one." />
+            <EmptyState icon={Gift} title={query ? "No card with that code or phone" : "No cards yet"} hint="Cards appear after a guest saves one." />
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-mist">
-            {cards.map((card) => (
+            {cardRows.map((card) => (
               <li key={card.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div>
                   <p className="font-medium">{card.short_code}</p>
@@ -244,6 +270,7 @@ export default function LoyaltyPage() {
                 <button
                   type="button"
                   className="btn-secondary"
+                  disabled={card.punch_count === 0}
                   onClick={() =>
                     void rpc("adjust_loyalty_card", {
                       p_restaurant_id: restaurant.id,
@@ -260,7 +287,10 @@ export default function LoyaltyPage() {
             ))}
           </ul>
         )}
+        <Pager {...pager} className="px-0" />
       </Section>
+      )}
+      </div>
     </div>
   );
 }

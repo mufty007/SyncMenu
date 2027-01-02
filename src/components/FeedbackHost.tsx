@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useFeedback } from "../lib/feedback";
 
 export default function FeedbackHost() {
@@ -20,7 +21,8 @@ export default function FeedbackHost() {
     question?.answer(yes);
   }
 
-  return (
+  // Outside the page, which goes quiet while a side panel is open.
+  return createPortal(
     <>
       {question && (
         <dialog
@@ -55,6 +57,7 @@ export default function FeedbackHost() {
           {toast.text}
         </div>
       )}
-    </>
+    </>,
+    document.body
   );
 }

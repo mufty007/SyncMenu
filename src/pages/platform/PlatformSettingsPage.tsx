@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
+import { Tabs } from "../../components/ui";
+import { useTabParam } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import {
   DEFAULT_PLATFORM_CONFIG,
@@ -13,6 +15,7 @@ const PLAN_IDS = ["trial", "free", "starter", "growth", "pro", "partner", "partn
 const PAID_PLAN_IDS = ["starter", "growth", "pro", "partner", "partner_growth", "partner_pro"] as const;
 
 export default function PlatformSettingsPage() {
+  const [tab, setTab] = useTabParam(["general", "limits", "pricing", "addons"] as const);
   const [config, setConfig] = useState<PlatformConfig>(DEFAULT_PLATFORM_CONFIG);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -98,7 +101,14 @@ export default function PlatformSettingsPage() {
       )}
       {error && <p className="mt-4 text-sm text-alert">{error}</p>}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <Tabs
+        label="Platform settings"
+        value={tab}
+        onChange={setTab}
+        tabs={[{ id: "general", label: "General" }, { id: "limits", label: "Plan limits" }, { id: "pricing", label: "Prices" }, { id: "addons", label: "Add-ons and fees" }]}
+      />
+      <div className="mt-6 max-w-4xl space-y-6">
+        {tab === "general" && (
         <section className="card p-6">
           <h2 className="font-semibold">Trial & platform</h2>
           <div className="mt-4 space-y-4">
@@ -154,11 +164,13 @@ export default function PlatformSettingsPage() {
             </div>
           </div>
         </section>
+        )}
 
+        {tab === "limits" && (
         <section className="card p-6">
           <h2 className="font-semibold">Plan limits</h2>
           <p className="mt-1 text-sm text-smoke">Enforced on screen pairing and menu creation.</p>
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {PLAN_IDS.map((plan) => (
               <div key={plan} className="rounded-xl bg-cloud p-4">
                 <p className="text-sm font-medium">{plan.replace(/_/g, " ")}</p>
@@ -188,8 +200,10 @@ export default function PlatformSettingsPage() {
             ))}
           </div>
         </section>
+        )}
 
-        <section className="card p-6 lg:col-span-2">
+        {tab === "pricing" && (
+        <section className="card p-6">
           <h2 className="font-semibold">Pricing (display & checkout labels)</h2>
           <p className="mt-1 text-sm text-smoke">
             Shown on the landing page and billing screen. Stripe charges use Dashboard price
@@ -226,6 +240,12 @@ export default function PlatformSettingsPage() {
               </div>
             ))}
           </div>
+        </section>
+        )}
+
+        {tab === "addons" && (
+        <section className="card p-6">
+          <h2 className="font-semibold">Add-ons and fees</h2>
           <div className="mt-4 rounded-xl border border-mist bg-cloud p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -344,6 +364,7 @@ export default function PlatformSettingsPage() {
             </div>
           </div>
         </section>
+        )}
       </div>
     </div>
   );

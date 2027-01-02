@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Mail, MessageSquare, Phone } from "lucide-react";
-import { EmptyState, Notice, PageHeader, Tabs } from "../../components/ui";
+import { EmptyState, Notice, PageHeader, Pager, SearchBox, Skeletons, Tabs } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { errorMessage, toast } from "../../lib/feedback";
 import { wallClock } from "../../lib/openHours";
+import { usePaged } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import { formatDay } from "../../lib/timezone";
 
@@ -28,6 +29,7 @@ export default function BookingsPage() {
   const { restaurant } = useAuth();
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("pending");
 
   const load = useCallback(async () => {
@@ -43,14 +45,15 @@ export default function BookingsPage() {
     return () => clearInterval(t);
   }, [load]);
 
-  const visible = useMemo(() => {
-    if (!rows) return [];
-    if (filter === "all") return rows;
-    return rows.filter((row) => row.status === filter);
-  }, [rows, filter]);
+  const found = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return (rows ?? []).filter((r) => !needle || [r.guest_name, r.place, r.guest_phone, r.guest_email ?? "", r.event_date].some((t) => t.toLowerCase().includes(needle)));
+  }, [rows, query]);
+  const visible = filter === "all" ? found : found.filter((r) => r.status === filter);
+  const { rows: shown, pager } = usePaged(visible, 10, `${filter}|${query}`);
 
   if (!restaurant) return null;
-  const pending = rows?.filter((row) => row.status === "pending").length ?? 0;
+  const count = (status: Filter) => found.filter((r) => r.status === status).length;
 
   return (
     <div>
@@ -65,7 +68,7 @@ export default function BookingsPage() {
       />
       {error && <Notice tone="red">{error}</Notice>}
       {!rows ? (
-        <p className="text-sm text-smoke">Loading…</p>
+        <Skeletons count={1} className="h-72" />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={CalendarDays}
@@ -79,21 +82,23 @@ export default function BookingsPage() {
             value={filter}
             onChange={setFilter}
             tabs={[
-              { id: "pending", label: pending ? `Pending (${pending})` : "Pending" },
-              { id: "accepted", label: "Accepted" },
-              { id: "declined", label: "Declined" },
+              { id: "pending", label: "Pending", count: count("pending") },
+              { id: "accepted", label: "Accepted", count: count("accepted") },
+              { id: "declined", label: "Declined", count: count("declined") },
               { id: "all", label: "All" },
             ]}
           />
+          {rows.length > 5 && <SearchBox label="Search name, place or date" value={query} onChange={setQuery} />}
           {visible.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="No bookings in this list" hint="Choose another status to see the rest." />
+            <EmptyState icon={CalendarDays} title={query ? "No matching bookings" : "No bookings in this list"} hint="Choose another status to see the rest." />
           ) : (
-            <ul className="space-y-3">
-              {visible.map((row) => (
+            <ul className="grid items-start gap-4 xl:grid-cols-2">
+              {shown.map((row) => (
                 <BookingCard key={row.id} row={row} onChange={load} />
               ))}
             </ul>
           )}
+          <Pager {...pager} className="px-0" />
         </div>
       )}
     </div>

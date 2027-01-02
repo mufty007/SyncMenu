@@ -73,7 +73,7 @@ export default function StripeConnect({
       void load();
       return;
     }
-    setSearch({}, { replace: true });
+    setSearch({ tab: "payments" }, { replace: true });
     void run(from === "again" ? "start" : "refresh");
   }, [load, run, setSearch]);
 

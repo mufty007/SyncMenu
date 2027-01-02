@@ -31,6 +31,9 @@ export async function optimizeImageForUpload(file: File): Promise<File> {
     bitmap.close();
     return file;
   }
+  // JPEG has no transparency, and would show it as black.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, width, height);
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 

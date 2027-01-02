@@ -20,6 +20,7 @@ const Onboarding = lazy(() => import("./pages/auth/Onboarding"));
 const StudioSetup = lazy(() => import("./pages/auth/StudioSetup"));
 const InvitePage = lazy(() => import("./pages/auth/InvitePage"));
 const DashboardLayout = lazy(() => import("./pages/dashboard/DashboardLayout"));
+const HomePage = lazy(() => import("./pages/dashboard/HomePage"));
 const MenusPage = lazy(() => import("./pages/dashboard/MenusPage"));
 const MenuEditorPage = lazy(() => import("./pages/dashboard/MenuEditorPage"));
 const ScreensPage = lazy(() => import("./pages/dashboard/ScreensPage"));
@@ -130,7 +131,7 @@ function Protected({ children }: { children: ReactNode }) {
 function DesignerOnly({ children }: { children: ReactNode }) {
   const { canDesign, loading } = useAuth();
   if (loading) return <Spinner />;
-  if (!canDesign) return <Navigate to="/app/menus" replace />;
+  if (!canDesign) return <Navigate to="/app/home" replace />;
   return <>{children}</>;
 }
 
@@ -239,7 +240,8 @@ export default function App() {
           </Protected>
         }
       >
-        <Route index element={<Navigate to="/app/menus" replace />} />
+        <Route index element={<Navigate to="/app/home" replace />} />
+        <Route path="home" element={<HomePage />} />
         <Route path="menus" element={<MenusPage />} />
         <Route path="menus/:menuId" element={<MenuEditorPage />} />
         <Route path="screens" element={<ScreensPage />} />

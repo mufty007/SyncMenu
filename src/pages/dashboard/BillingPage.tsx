@@ -1,3 +1,4 @@
+import SettingsTabs from "../../components/SettingsTabs";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Check, ExternalLink, Plug } from "lucide-react";
@@ -201,7 +202,7 @@ export default function BillingPage() {
   return (
     <div>
       <PageHeader
-        title="Billing"
+        title="Settings"
         subtitle={
           restaurant?.managed_by_studio_id
             ? "Partner pricing for this shop. The restaurant pays, and the studio is free."
@@ -216,6 +217,7 @@ export default function BillingPage() {
           )
         }
       />
+      <SettingsTabs />
 
       {justSucceeded && (
         <div className="mt-6 rounded-xl border border-live/30 bg-live/10 p-4 text-sm">

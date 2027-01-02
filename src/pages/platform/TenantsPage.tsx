@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Building2, Search } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { Pager, SearchBox } from "../../components/ui";
 import { EmptyState, PageHeader, StatusBadge } from "./ui";
 
 interface TenantRow {
@@ -24,28 +25,37 @@ export default function TenantsPage() {
   const [debounced, setDebounced] = useState("");
   const [rows, setRows] = useState<TenantRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // debounce so we don't hit the DB on every keystroke
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(search), 300);
+    const t = setTimeout(() => {
+      setDebounced(search);
+      setPage(0);
+    }, 300);
     return () => clearTimeout(t);
   }, [search]);
 
   useEffect(() => {
+    let current = true;
     setLoading(true);
     void (async () => {
       const { data } = await supabase.rpc("admin_list_tenants", {
         p_search: debounced || null,
-        p_limit: 50,
-        p_offset: 0,
+        p_limit: 25,
+        p_offset: page * 25,
       });
+      if (!current) return;
       const result = data as { total: number; rows: TenantRow[] };
       setTotal(result?.total ?? 0);
       setRows(result?.rows ?? []);
       setLoading(false);
     })();
-  }, [debounced]);
+    return () => {
+      current = false;
+    };
+  }, [debounced, page]);
 
   function planLabel(r: TenantRow) {
     if (r.plan_id) return r.plan_id;
@@ -59,20 +69,12 @@ export default function TenantsPage() {
         subtitle={`${total} restaurant${total === 1 ? "" : "s"} on the platform.`}
       />
 
-      <div className="relative mt-6 max-w-md">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-smoke/60" />
-        <input
-          className="input pl-9"
-          placeholder="Search by name or email…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
+      <SearchBox className="sm:max-w-md" label="Search by name or email" value={search} onChange={setSearch} />
 
-      <div className="card mt-6 overflow-hidden">
+      <div className="card mt-4 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="border-b border-mist bg-cloud/50 text-xs uppercase tracking-wide text-smoke">
+            <thead className="border-b border-mist bg-cloud/50 text-xs text-smoke">
               <tr>
                 <th className="px-4 py-3 font-medium">Restaurant</th>
                 <th className="px-4 py-3 font-medium">Owner</th>
@@ -114,7 +116,7 @@ export default function TenantsPage() {
                     <td className="px-4 py-3">
                       <Link
                         to={`/platform/tenants/${r.id}`}
-                        className="font-medium text-brand hover:text-ember"
+                        className="font-medium text-ink hover:underline"
                       >
                         {r.name}
                       </Link>
@@ -149,6 +151,7 @@ export default function TenantsPage() {
             </tbody>
         </table>
         </div>
+        <Pager page={page} size={25} total={total} onPage={setPage} className="border-t border-mist" />
       </div>
     </div>
   );

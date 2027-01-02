@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ScrollText } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { Pager, SearchBox } from "../../components/ui";
+import { usePaged } from "../../lib/paging";
 import { EmptyState, PageHeader } from "./ui";
 
 interface AuditRow {
@@ -31,7 +33,8 @@ function actionLabel(action: string) {
 }
 
 export default function AuditPage() {
-  const [rows, setRows] = useState<AuditRow[] | null>(null);
+  const [all, setRows] = useState<AuditRow[] | null>(null);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     void (async () => {
@@ -40,6 +43,11 @@ export default function AuditPage() {
     })();
   }, []);
 
+  const needle = query.trim().toLowerCase();
+  const found = (all ?? []).filter((r) => !needle || `${r.admin_email} ${actionLabel(r.action)} ${r.target_type ?? ""} ${JSON.stringify(r.metadata ?? "")}`.toLowerCase().includes(needle));
+  const { rows: shown, pager } = usePaged(found, 25, query);
+  const rows = all && shown;
+
   return (
     <div>
       <PageHeader
@@ -47,10 +55,11 @@ export default function AuditPage() {
         subtitle="Every platform admin action is recorded here."
       />
 
-      <div className="card mt-8 overflow-hidden">
+      <SearchBox label="Search admin or action" value={query} onChange={setQuery} />
+      <div className="card mt-4 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="border-b border-mist bg-cloud/50 text-xs uppercase tracking-wide text-smoke">
+            <thead className="border-b border-mist bg-cloud/50 text-xs text-smoke">
               <tr>
                 <th className="px-4 py-3 font-medium">When</th>
                 <th className="px-4 py-3 font-medium">Admin</th>
@@ -72,7 +81,7 @@ export default function AuditPage() {
                   <td colSpan={4}>
                     <EmptyState
                       icon={ScrollText}
-                      title="No activity yet"
+                      title={query ? "No matches" : "No activity yet"}
                       hint="Admin actions like suspensions and trial extensions will show up here."
                     />
                   </td>
@@ -112,6 +121,7 @@ export default function AuditPage() {
             </tbody>
         </table>
         </div>
+        <Pager {...pager} className="border-t border-mist" />
       </div>
     </div>
   );

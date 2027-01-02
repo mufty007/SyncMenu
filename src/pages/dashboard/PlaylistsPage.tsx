@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight, ListVideo, Plus } from "lucide-react";
-import { EmptyState, PageHeader, Skeletons } from "../../components/ui";
+import { EmptyState, PageHeader, Pager, SearchBox, Skeletons } from "../../components/ui";
+import TvTabs from "../../components/TvTabs";
+import { usePaged } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import type { Playlist } from "../../lib/types";
@@ -11,6 +13,9 @@ type PlaylistWithCount = Playlist & { playlist_slides: { count: number }[] };
 export default function PlaylistsPage() {
   const { restaurant } = useAuth();
   const [playlists, setPlaylists] = useState<PlaylistWithCount[] | null>(null);
+  const [query, setQuery] = useState("");
+  const shown = (playlists ?? []).filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const { rows, pager } = usePaged(shown, 20, query);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -36,7 +41,7 @@ export default function PlaylistsPage() {
   return (
     <div>
       <PageHeader
-        title="Playlists"
+        title="TV screens"
         subtitle="Rotate several menus and promos on one screen."
         actions={
           <button className="btn-primary" onClick={() => void createPlaylist()}>
@@ -44,6 +49,7 @@ export default function PlaylistsPage() {
           </button>
         }
       />
+      <TvTabs />
       {playlists === null ? (
         <div className="space-y-3">
           <Skeletons className="h-18" />
@@ -62,8 +68,11 @@ export default function PlaylistsPage() {
           />
         </div>
       ) : (
+        <>
+        {playlists.length > 6 && <SearchBox className="mb-4" label="Search playlists" value={query} onChange={setQuery} />}
+        {!shown.length && <p className="py-10 text-center text-sm text-smoke">No playlist is called "{query.trim()}".</p>}
         <ul className="card divide-y divide-mist overflow-hidden">
-          {playlists.map((p) => {
+          {rows.map((p) => {
             const slides = p.playlist_slides?.[0]?.count ?? 0;
             return (
               <li key={p.id}>
@@ -86,6 +95,8 @@ export default function PlaylistsPage() {
             );
           })}
         </ul>
+        <Pager {...pager} className="px-0" />
+        </>
       )}
     </div>
   );

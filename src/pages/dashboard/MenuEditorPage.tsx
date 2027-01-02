@@ -619,7 +619,7 @@ export default function MenuEditorPage() {
         </div>
 
         {/* -------- design panel + preview -------- */}
-        <div className="space-y-5 xl:sticky xl:top-8 xl:self-start">
+        <div className="space-y-5 xl:sticky xl:top-24 xl:self-start">
           <div className="card overflow-hidden p-3">
             <ScaledFrame designWidth={width} designHeight={height} className="rounded-lg">
               <MenuBoard

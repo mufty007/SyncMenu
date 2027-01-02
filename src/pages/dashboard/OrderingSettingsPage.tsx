@@ -7,6 +7,7 @@ import { Notice, PageHeader, Skeletons } from "../../components/ui";
 import BlurInput from "../../components/BlurInput";
 import { askConfirm, saved, toast } from "../../lib/feedback";
 import { useAuth } from "../../context/AuthContext";
+import { useTabParam } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import type {
   PrintBridgeDevice,
@@ -29,6 +30,7 @@ const defaultSettings = (restaurantId: string): RestaurantOrderingSettings => ({
 });
 
 export default function OrderingSettingsPage() {
+  const [tab, setTab] = useTabParam(["orders", "printers"] as const);
   const { restaurant } = useAuth();
   const [settings, setSettings] = useState<RestaurantOrderingSettings | null>(null);
   const [printers, setPrinters] = useState<PrinterRow[]>([]);
@@ -162,11 +164,16 @@ export default function OrderingSettingsPage() {
       <PageHeader title="Settings" subtitle="Ordering, tax and where tickets print. Changes save by themselves." />
       <SettingsTabs />
       <div className="max-w-3xl space-y-6">
+      <div role="group" aria-label="Ordering settings" className="flex gap-2">
+        {([["orders", "Ordering and tax"], ["printers", "Printers"]] as const).map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={tab === id} className={`choice ${tab === id ? "choice-active" : ""}`} onClick={() => setTab(id)}>{label}</button>
+        ))}
+      </div>
       {message && (
         <Notice tone={/^(Saved|Bridge token|Test print)/.test(message) ? "green" : "red"}>{message}</Notice>
       )}
 
-      {!settings.enabled && (
+      {tab === "orders" && !settings.enabled && (
         <div className="card border-brand/30 bg-brand/5 p-5 sm:p-6">
           <h2 className="text-base font-semibold">Take your first order</h2>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-smoke marker:font-semibold marker:text-ink">
@@ -180,6 +187,7 @@ export default function OrderingSettingsPage() {
         </div>
       )}
 
+      {tab === "orders" && (
       <section className="card space-y-4 p-5 sm:p-6">
         <h2 className="text-base font-semibold">Ordering</h2>
         <Toggle label="Take orders" checked={settings.enabled} onChange={(v) => void saveSettings({ enabled: v })} />
@@ -224,7 +232,10 @@ export default function OrderingSettingsPage() {
           {saving ? "Saving…" : "Saved automatically"}
         </p>
       </section>
+      )}
 
+      {tab === "printers" && (
+      <>
       <section className="card space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Printers</h2>
@@ -358,6 +369,8 @@ export default function OrderingSettingsPage() {
           </div>
         ))}
       </section>
+      </>
+      )}
       </div>
     </div>
   );

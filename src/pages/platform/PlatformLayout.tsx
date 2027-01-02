@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 import {
   Building2,
   CreditCard,
@@ -12,7 +12,7 @@ import {
   Shield,
   Users,
 } from "lucide-react";
-import Logo from "../../components/Logo";
+import Logo, { SyncIcon } from "../../components/Logo";
 import AppShell, { type ShellNavGroup } from "../../components/AppShell";
 import { useAuth } from "../../context/AuthContext";
 
@@ -47,26 +47,22 @@ export default function PlatformLayout() {
     </span>
   );
 
-  const footer = (
+  const row = "flex min-h-11 w-full items-center gap-3 rounded-xl text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white lg:min-h-10";
+  const home = isDesigner ? "Studio" : "Owner dashboard";
+  const footer = (collapsed: boolean) => (
     <>
-      <p className="truncate px-3 text-xs text-white/60">{session?.user.email}</p>
-      <NavLink
-        to={isDesigner ? "/studio" : "/app/menus"}
-        className="mt-1 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white lg:min-h-10"
-      >
-        <Users size={16} /> {isDesigner ? "Studio" : "Owner dashboard"}
-      </NavLink>
-      <button
-        onClick={() => void signOut()}
-        className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white lg:min-h-10"
-      >
-        <LogOut size={16} /> Sign out
+      {!collapsed && <p className="mb-1 truncate px-3 text-xs text-white/60">{session?.user.email}</p>}
+      <Link to={isDesigner ? "/studio" : "/app"} aria-label={home} title={collapsed ? home : undefined} className={`${row} ${collapsed ? "justify-center" : "px-3"}`}>
+        <Users size={17} /> {!collapsed && home}
+      </Link>
+      <button type="button" onClick={() => void signOut()} aria-label="Sign out" title={collapsed ? "Sign out" : undefined} className={`${row} ${collapsed ? "justify-center" : "px-3"}`}>
+        <LogOut size={17} /> {!collapsed && "Sign out"}
       </button>
     </>
   );
 
   return (
-    <AppShell brand={brand} groups={GROUPS} footer={footer} variant="dark">
+    <AppShell brand={brand} groups={GROUPS} footer={footer} variant="dark" storageKey="syncmenu.platform" brandSmall={<SyncIcon size={30} />}>
       <Outlet />
     </AppShell>
   );

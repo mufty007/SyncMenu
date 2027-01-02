@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ChefHat, ExternalLink, Plus, Tablet } from "lucide-react";
 import StripeConnect from "../../components/pos/StripeConnect";
 import Toggle from "../../components/Toggle";
-import { Notice, PageHeader, Pill } from "../../components/ui";
+import { Notice, PageHeader, Pill, Tabs } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { timeAgo } from "../../lib/format";
+import { useTabParam } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import type { GuestPaymentMethod, PaymentMethod, PosDevice, PosStaff, ServiceStyle } from "../../lib/types";
 
@@ -22,6 +23,9 @@ const METHODS: { id: PaymentMethod; label: string; hint: string }[] = [
 export default function PosSetupPage() {
   const { restaurant } = useAuth();
   const navigate = useNavigate();
+  const [asked, setTab] = useTabParam(["devices", "staff", "payments", "service"] as const);
+  // Stripe sends the owner back to this page without saying which tab.
+  const tab = useSearchParams()[0].has("stripe") ? "payments" : asked;
   const [devices, setDevices] = useState<PosDevice[] | null>(null);
   const [staff, setStaff] = useState<PosStaff[]>([]);
   const [style, setStyle] = useState<ServiceStyle>("counter");
@@ -110,14 +114,25 @@ export default function PosSetupPage() {
         title="Point of sale"
         subtitle="Pair a phone or tablet for the POS app, a kitchen screen, or Tap to Pay. Staff sign in with a 4-digit PIN."
         actions={
-          <Link to="/app/ordering" className="btn-secondary">
-            Tax and printers
-          </Link>
+          <a href="/pos" target="_blank" rel="noreferrer" className="btn-secondary">
+            Open POS app <ExternalLink size={15} />
+          </a>
         }
       />
       {error && <Notice tone="red" className="mb-6">{error}</Notice>}
-      <div className="grid items-start gap-6 xl:grid-cols-2">
-      <div className="space-y-6">
+      <Tabs
+        label="Point of sale"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "devices", label: "Devices", count: devices?.length },
+          { id: "staff", label: "Staff", count: devices ? staff.length : undefined },
+          { id: "payments", label: "Payments" },
+          { id: "service", label: "How you serve" },
+        ]}
+      />
+      <div className="mt-6 max-w-3xl space-y-6">
+      {tab === "devices" && (
       <section className="card p-5 sm:p-6">
         <h2 className="text-base font-semibold">Connect a device</h2>
         <p className="mt-1 text-sm text-smoke">
@@ -186,7 +201,9 @@ export default function PosSetupPage() {
           <p className="text-sm text-smoke">It signs out right away, and anything not sent from it is lost.</p>
         )}
       </section>
+      )}
 
+      {tab === "staff" && (
       <section className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -230,9 +247,9 @@ export default function PosSetupPage() {
           </ul>
         )}
       </section>
+      )}
 
-      </div>
-      <div className="space-y-6">
+      {tab === "service" && (
       <section className="card p-5 sm:p-6">
         <h2 className="text-base font-semibold">How you serve</h2>
         <div className="mt-4 grid gap-2" role="radiogroup" aria-label="How you serve">
@@ -262,7 +279,10 @@ export default function PosSetupPage() {
           </Link>
         )}
       </section>
+      )}
 
+      {tab === "payments" && (
+      <>
       <section className="card p-5 sm:p-6">
         <h2 className="text-base font-semibold">Ways to pay at the counter</h2>
         <div className="mt-2 divide-y divide-mist">
@@ -285,7 +305,8 @@ export default function PosSetupPage() {
         methods={guestMethods}
         onMethods={(m) => void saveSettings({ guest_payment_methods: m })}
       />
-      </div>
+      </>
+      )}
       </div>
     </div>
   );

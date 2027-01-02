@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Copy, Plus, MonitorSmartphone, Search } from "lucide-react";
+import { Copy, Plus, MonitorSmartphone } from "lucide-react";
 import MenuThumb, { MENU_WITH_SECTIONS, type MenuWithSections } from "../../components/MenuThumb";
-import { EmptyState, Notice, PageHeader, Skeletons } from "../../components/ui";
+import { EmptyState, Notice, PageHeader, Pager, SearchBox, Skeletons } from "../../components/ui";
 import { subscribe } from "../../lib/live";
+import { usePaged } from "../../lib/paging";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../context/AuthContext";
 import { loadRestaurantOptions } from "../../lib/options";
@@ -127,6 +128,7 @@ export default function MenusPage() {
   }
 
   const shown = menus?.filter((m) => m.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const { rows, pager } = usePaged(shown ?? [], 12, query);
 
   return (
     <div>
@@ -146,31 +148,8 @@ export default function MenusPage() {
         }
       />
       {error && <Notice tone="red" className="mb-6">{error}</Notice>}
-      {restaurant && (
-        <div className="mb-6 flex flex-wrap gap-2">
-          <Link to="/app/public" className="btn-secondary">
-            Share the public page
-          </Link>
-          <Link to="/app/pos" className="btn-secondary">
-            Point of sale
-          </Link>
-          <Link to="/app/loyalty" className="btn-secondary">
-            Loyalty
-          </Link>
-        </div>
-      )}
       {menus && menus.length > 6 && (
-        <div className="relative mb-6 max-w-sm">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-smoke" />
-          <input
-            className="input pl-10"
-            type="search"
-            aria-label="Search menus"
-            placeholder="Search menus"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+        <SearchBox className="mb-6" label="Search menus" value={query} onChange={setQuery} />
       )}
 
       {!menus || !shown || !restaurant ? (
@@ -200,7 +179,7 @@ export default function MenusPage() {
         <p className="py-10 text-center text-sm text-smoke">No menu is called "{query.trim()}".</p>
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((menu, index) => {
+          {rows.map((menu, index) => {
             const items = menu.sections.reduce((n, s) => n + s.items.length, 0);
             return (
               <li
@@ -240,6 +219,7 @@ export default function MenusPage() {
           })}
         </ul>
       )}
+      <Pager {...pager} className="mt-4 px-0" />
     </div>
   );
 }

@@ -348,7 +348,7 @@ function Editor({ restaurant }: { restaurant: Restaurant }) {
           </form>
         </div>
 
-        <aside className="hidden lg:sticky lg:top-8 lg:block" aria-label="Preview">
+        <aside className="hidden lg:sticky lg:top-24 lg:block" aria-label="Preview">
           <Phone>
             <PagePreview {...preview} template={draft.template} />
           </Phone>
